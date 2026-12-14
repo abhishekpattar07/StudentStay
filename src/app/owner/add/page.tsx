@@ -1,0 +1,572 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { addDoc, collection } from 'firebase/firestore';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  PlusCircle,
+  Save,
+} from 'lucide-react';
+import { useApp } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { MultiPhotoUploader } from '@/components/MultiPhotoUploader';
+import { Button } from '@/components/ui/Button';
+import {
+  Facility,
+  GenderType,
+  ListingStatus,
+  PropertyType,
+  SharingType,
+} from '@/types/studentstay';
+
+const ALL_FACILITIES: Facility[] = [
+  'Wi-Fi',
+  'Laundry',
+  'AC',
+  'CCTV',
+  'Parking',
+  'Power Backup',
+  'Study Room',
+  '24x7 Water',
+  'Biometric Entry',
+];
+
+const STEPS = [
+  '1. Basic Info',
+  '2. Location',
+  '3. Rooms & Pricing',
+  '4. Amenities & Food',
+  '5. Photos & Video',
+  '6. Rules & Verification',
+  '7. Preview & Publish',
+];
+
+export default function AddPropertyWizardPage() {
+  const router = useRouter();
+  const { addProperty } = useApp();
+  const { user, profile } = useAuth();
+
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState('');
+  const [type, setType] = useState<PropertyType>('PG');
+  const [description, setDescription] = useState('');
+  const [ownerName, setOwnerName] = useState(profile?.name || '');
+  const [ownerPhone, setOwnerPhone] = useState(profile?.phone || '');
+
+  const [stateName, setStateName] = useState('Karnataka');
+  const [city, setCity] = useState('Vijayapura');
+  const [locality, setLocality] = useState('');
+  const [address, setAddress] = useState('');
+  const [pincode, setPincode] = useState('');
+
+  const [gender, setGender] = useState<GenderType>('Boys');
+  const [sharing, setSharing] = useState<SharingType>('Double');
+  const [monthlyRent, setMonthlyRent] = useState(5500);
+  const [foodCharge, setFoodCharge] = useState(1800);
+  const [securityDeposit, setSecurityDeposit] = useState(6000);
+  const [totalBeds, setTotalBeds] = useState(16);
+
+  const [facilities, setFacilities] = useState<Facility[]>([
+    'Wi-Fi',
+    'CCTV',
+    '24x7 Water',
+  ]);
+  const [foodAvailable, setFoodAvailable] = useState(true);
+  const [photos, setPhotos] = useState<string[]>([
+    'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
+  ]);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [rulesText, setRulesText] = useState(
+    'Student ID mandatory\nGate closes at 10:30 PM'
+  );
+  const [verificationDocRef, setVerificationDocRef] = useState('');
+  const [validationError, setValidationError] = useState('');
+  const [publishing, setPublishing] = useState(false);
+
+  const toggleFacility = (fac: Facility) => {
+    setFacilities((prev) =>
+      prev.includes(fac) ? prev.filter((f) => f !== fac) : [...prev, fac]
+    );
+  };
+
+  const handleStepNext = () => {
+    setValidationError('');
+    if (step === 0 && !name.trim()) {
+      setValidationError('Please enter the property name.');
+      return;
+    }
+    if (step === 1 && (!city.trim() || !locality.trim() || !pincode.trim())) {
+      setValidationError('Please fill City, Locality, and PIN Code.');
+      return;
+    }
+    setStep((s) => Math.min(STEPS.length - 1, s + 1));
+  };
+
+  const submitListing = async (listingStatus: ListingStatus) => {
+    setValidationError('');
+    if (!name.trim() || !city.trim() || !locality.trim() || !pincode.trim()) {
+      setValidationError('Property Name, City, Locality, and PIN Code are required.');
+      return;
+    }
+    setPublishing(true);
+
+    const payload = {
+      name: name.trim(),
+      ownerId: user?.uid || 'own-local',
+      ownerName: ownerName.trim() || 'Property Owner',
+      ownerPhone: ownerPhone.trim() || '+91 98000 00000',
+      type,
+      gender,
+      city: city.trim(),
+      locality: locality.trim(),
+      address:
+        address.trim() || `${locality.trim()}, ${city.trim()}, ${stateName}`,
+      pincode: pincode.trim(),
+      lat: 16.8302,
+      lng: 75.71,
+      nearbyCollegeIds: [],
+      description:
+        description.trim() ||
+        `Student-friendly ${gender} ${type} located in ${locality}, ${city}.`,
+      foodAvailable,
+      mealTypes: foodAvailable
+        ? (['Veg', 'South Indian'] as ('Veg' | 'South Indian')[])
+        : [],
+      facilities,
+      rules: rulesText
+        .split('\n')
+        .map((r) => r.trim())
+        .filter(Boolean),
+      photos:
+        photos.length > 0
+          ? photos
+          : [
+              'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
+            ],
+      videoUrl: videoUrl.trim() || undefined,
+      roomTypes: [
+        {
+          id: `rm-${Date.now()}`,
+          sharing,
+          monthlyRent,
+          foodCharge: foodAvailable ? foodCharge : 0,
+          electricityCharge: 300,
+          maintenanceCharge: 200,
+          otherCharges: 0,
+          securityDeposit,
+          totalBeds,
+          availableBeds: totalBeds,
+          maintenanceBeds: 0,
+        },
+      ],
+      listingStatus,
+      // Owners cannot falsely self-verify properties
+      verificationStatus: 'Pending' as const,
+      verificationNotes: verificationDocRef.trim()
+        ? `Private doc ref submitted (${verificationDocRef.trim()}) — awaiting Admin review`
+        : 'Submitted via Owner Wizard — awaiting verification',
+    };
+
+    addProperty(payload);
+
+    if (isFirebaseConfigured && db && user) {
+      try {
+        await addDoc(collection(db, 'properties'), {
+          ...payload,
+          createdAt: new Date().toISOString(),
+        });
+      } catch {
+        // Fallback to local state if Firestore write is rejected
+      }
+    }
+
+    setPublishing(false);
+    router.push('/owner/properties');
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 pb-16">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/owner/properties"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#656E69] hover:text-[#0B5B46]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to My Properties
+        </Link>
+        <span className="rounded-full bg-[#DCEFE6] px-3 py-1 text-xs font-bold text-[#073D32]">
+          Step {step + 1} of {STEPS.length}
+        </span>
+      </div>
+
+      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
+        <h1 className="font-heading text-2xl font-extrabold text-[#1E2421]">
+          {STEPS[step]}
+        </h1>
+        <div className="mt-3 grid grid-cols-7 gap-1.5">
+          {STEPS.map((label, idx) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setStep(idx)}
+              className={`h-2 rounded-full transition ${
+                idx <= step ? 'bg-[#0B5B46]' : 'bg-[#DCEFE6]'
+              }`}
+              aria-label={label}
+            />
+          ))}
+        </div>
+
+        {validationError && (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+            {validationError}
+          </div>
+        )}
+
+        <div className="mt-6 space-y-4">
+          {step === 0 && (
+            <>
+              <div>
+                <label className="text-xs font-semibold">Property Name *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Vidya Sagar Boys PG"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(['PG', 'Hostel', 'Co-living'] as PropertyType[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setType(t)}
+                    className={`rounded-xl border py-2.5 text-xs font-bold ${
+                      type === t
+                        ? 'border-[#0B5B46] bg-[#DCEFE6] text-[#073D32]'
+                        : 'border-[#E5E7E1] bg-[#FAF8F2] text-[#656E69]'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Owner Full Name"
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(e.target.value)}
+                  className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                />
+                <input
+                  type="tel"
+                  placeholder="Owner Contact (+91...)"
+                  value={ownerPhone}
+                  onChange={(e) => setOwnerPhone(e.target.value)}
+                  className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <textarea
+                rows={3}
+                placeholder="Describe proximity to colleges, atmosphere, and highlights..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              />
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="text-xs font-semibold">State</label>
+                  <input
+                    type="text"
+                    value={stateName}
+                    onChange={(e) => setStateName(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">City *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Vijayapura"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">PIN Code *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 586103"
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Locality / Area *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Ashram Road, Koramangala"
+                  value={locality}
+                  onChange={(e) => setLocality(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Full Street Address</label>
+                <input
+                  type="text"
+                  placeholder="Plot / House no., Landmark"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-semibold">Accommodation For</label>
+                  <select
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value as GenderType)}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  >
+                    <option value="Boys">Boys</option>
+                    <option value="Girls">Girls</option>
+                    <option value="Co-living">Co-living</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">Primary Room Sharing</label>
+                  <select
+                    value={sharing}
+                    onChange={(e) => setSharing(e.target.value as SharingType)}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  >
+                    <option value="Single">Single</option>
+                    <option value="Double">Double</option>
+                    <option value="Triple">Triple</option>
+                    <option value="Four-Sharing">Four-Sharing</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-semibold">Monthly Rent (₹)</label>
+                  <input
+                    type="number"
+                    value={monthlyRent}
+                    onChange={(e) => setMonthlyRent(Number(e.target.value))}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">Security Deposit (₹)</label>
+                  <input
+                    type="number"
+                    value={securityDeposit}
+                    onChange={(e) => setSecurityDeposit(Number(e.target.value))}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">Monthly Food Charge (₹)</label>
+                  <input
+                    type="number"
+                    value={foodCharge}
+                    onChange={(e) => setFoodCharge(Number(e.target.value))}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">Total Available Beds</label>
+                  <input
+                    type="number"
+                    value={totalBeds}
+                    onChange={(e) => setTotalBeds(Number(e.target.value))}
+                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <label className="flex items-center gap-2 rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-3.5 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={foodAvailable}
+                  onChange={(e) => setFoodAvailable(e.target.checked)}
+                  className="h-4 w-4 accent-[#0B5B46]"
+                />
+                Meals / Food Included or Available
+              </label>
+
+              <div>
+                <div className="mb-2 text-xs font-semibold">Select Facilities</div>
+                <div className="flex flex-wrap gap-2">
+                  {ALL_FACILITIES.map((fac) => {
+                    const active = facilities.includes(fac);
+                    return (
+                      <button
+                        key={fac}
+                        type="button"
+                        onClick={() => toggleFacility(fac)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? 'border-[#0B5B46] bg-[#0B5B46] text-white'
+                            : 'border-[#E5E7E1] bg-[#FAF8F2] text-[#656E69]'
+                        }`}
+                      >
+                        {fac}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {step === 4 && (
+            <>
+              <MultiPhotoUploader
+                photos={photos}
+                onChange={setPhotos}
+                maxPhotos={6}
+              />
+              <div>
+                <label className="text-xs font-semibold">
+                  Walkthrough Video URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+            </>
+          )}
+
+          {step === 5 && (
+            <>
+              <div>
+                <label className="text-xs font-semibold">
+                  House Rules (one per line)
+                </label>
+                <textarea
+                  rows={4}
+                  value={rulesText}
+                  onChange={(e) => setRulesText(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div className="rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-4">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E2421]">
+                  <FileText className="h-4 w-4 text-[#0B5B46]" />
+                  Verification Evidence (Private — Admin Only)
+                </div>
+                <p className="mt-1 text-[11px] text-[#656E69]">
+                  Provide municipal trade license number or utility bill
+                  reference. Verification is reviewed independently by Admin.
+                </p>
+                <input
+                  type="text"
+                  placeholder="e.g. Municipal License # / Electricity Bill Consumer ID"
+                  value={verificationDocRef}
+                  onChange={(e) => setVerificationDocRef(e.target.value)}
+                  className="mt-2 w-full rounded-xl border border-[#E5E7E1] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            </>
+          )}
+
+          {step === 6 && (
+            <div className="space-y-3 rounded-2xl border border-[#DCEFE6] bg-[#FAF8F2] p-4 text-sm">
+              <div className="flex items-center gap-2 font-bold text-[#0B5B46]">
+                <CheckCircle2 className="h-5 w-5" />
+                Preview Listing Before Publishing
+              </div>
+              <div>
+                <b>Property:</b> {name || '(Missing name)'} ({gender} • {type})
+              </div>
+              <div>
+                <b>Location:</b> {locality || '(Missing locality)'}, {city} –{' '}
+                {pincode || '(Missing PIN)'}
+              </div>
+              <div>
+                <b>Pricing:</b> ₹{monthlyRent.toLocaleString('en-IN')}/mo rent •
+                Deposit ₹{securityDeposit.toLocaleString('en-IN')} • {totalBeds}{' '}
+                beds ({sharing})
+              </div>
+              <div>
+                <b>Amenities:</b> {facilities.join(', ')}
+              </div>
+              <div className="text-xs text-[#656E69]">
+                Note: All new listings enter <b>Pending Verification</b> until
+                verified by platform trust checks.
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7E1] pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={step === 0}
+            onClick={() => setStep((s) => Math.max(0, s - 1))}
+          >
+            <ArrowLeft className="h-4 w-4" /> Previous
+          </Button>
+
+          {step < STEPS.length - 1 ? (
+            <Button type="button" onClick={handleStepNext}>
+              Next <ArrowRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={publishing}
+                onClick={() => submitListing('Draft')}
+              >
+                <Save className="h-4 w-4" /> Save Draft
+              </Button>
+              <Button
+                type="button"
+                disabled={publishing}
+                onClick={() => submitListing('Active')}
+              >
+                <PlusCircle className="h-4 w-4" />
+                {publishing ? 'Submitting...' : 'Submit & Publish Free'}
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

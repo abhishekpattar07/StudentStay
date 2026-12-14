@@ -1,0 +1,87 @@
+'use client';
+
+import React, { useState } from 'react';
+import { CheckCircle2, LogOut, User } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
+
+export default function OwnerProfilePage() {
+  const { profile, user, updateProfile, signOut } = useAuth();
+  const [name, setName] = useState(profile?.name || '');
+  const [phone, setPhone] = useState(profile?.phone || '');
+  const [city, setCity] = useState(profile?.city || 'Vijayapura');
+  const [saved, setSaved] = useState(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateProfile({ name, phone, city, profileCompleted: true });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0B5B46] text-white">
+            <User className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="font-heading text-xl font-extrabold text-[#1E2421]">
+              Owner Profile &amp; Contact
+            </h1>
+            <p className="text-xs text-[#656E69]">
+              {profile?.email || user?.email} • Verified Partner Role
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSave} className="mt-6 space-y-4">
+          <div>
+            <label className="text-xs font-semibold">Owner Full Name</label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-xs font-semibold">Contact Phone</label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold">Primary City</label>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+
+          {saved && (
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B5B46]">
+              <CheckCircle2 className="h-4 w-4" /> Profile updated!
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Button type="submit">Save Profile</Button>
+            <Button type="button" variant="outline" onClick={signOut}>
+              <LogOut className="h-4 w-4" /> Sign Out
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

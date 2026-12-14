@@ -1,0 +1,242 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  AlertCircle,
+  BedDouble,
+  CalendarCheck,
+  CheckCircle2,
+  XCircle,
+} from 'lucide-react';
+import { useApp } from '@/context/AppContext';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/States';
+
+export default function OwnerBookingsPage() {
+  const { properties, bookings, processBookingAllocation } = useApp();
+
+  const [roomPick, setRoomPick] = useState<Record<string, string>>({});
+  const [bedLabel, setBedLabel] = useState<Record<string, string>>({});
+  const [checkIn, setCheckIn] = useState<Record<string, string>>({});
+  const [checkOut, setCheckOut] = useState<Record<string, string>>({});
+  const [feedback, setFeedback] = useState<{
+    type: 'ok' | 'err';
+    msg: string;
+  } | null>(null);
+
+  const handleAction = (
+    bookingId: string,
+    action: 'confirm' | 'reject' | 'cancel',
+    defaultRoomId?: string
+  ) => {
+    const res = processBookingAllocation(bookingId, action, {
+      roomId: roomPick[bookingId] || defaultRoomId,
+      bedLabel: bedLabel[bookingId],
+      checkInDate: checkIn[bookingId],
+      checkOutDate: checkOut[bookingId],
+    });
+    if (!res.ok) {
+      setFeedback({ type: 'err', msg: res.error || 'Operation failed.' });
+    } else {
+      setFeedback({
+        type: 'ok',
+        msg:
+          action === 'confirm'
+            ? 'Booking confirmed and bed allocated!'
+            : action === 'reject'
+            ? 'Booking request rejected.'
+            : 'Booking cancelled and bed released.',
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-10">
+      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
+        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#1E2421]">
+          <CalendarCheck className="h-6 w-6 text-[#0B5B46]" />
+          Booking Requests &amp; Bed Allocation ({bookings.length})
+        </h1>
+        <p className="mt-1 text-sm text-[#656E69]">
+          Accept or reject stay requests, assign vacant beds with double-booking
+          protection, and manage check-in / check-out history.
+        </p>
+      </div>
+
+      {feedback && (
+        <div
+          className={`flex items-center gap-2 rounded-2xl p-3.5 text-xs font-semibold ${
+            feedback.type === 'ok'
+              ? 'bg-[#DCEFE6] text-[#073D32]'
+              : 'bg-rose-50 text-rose-700'
+          }`}
+        >
+          {feedback.type === 'ok' ? (
+            <CheckCircle2 className="h-4 w-4 text-[#0B5B46]" />
+          ) : (
+            <AlertCircle className="h-4 w-4 text-rose-600" />
+          )}
+          <span>{feedback.msg}</span>
+        </div>
+      )}
+
+      {bookings.length === 0 ? (
+        <EmptyState
+          title="No booking requests yet"
+          description="Requests submitted by students or converted from your Enquiry Inbox will appear here."
+        />
+      ) : (
+        <div className="space-y-4">
+          {bookings.map((bk) => {
+            const prop = properties.find((p) => p.id === bk.propertyId);
+            const rooms = prop?.roomTypes ?? [];
+            const defaultRoom =
+              rooms.find((r) => r.sharing === bk.sharing) ?? rooms[0];
+            const isPending =
+              bk.status === 'Requested' || bk.status === 'Owner Review';
+
+            return (
+              <div
+                key={bk.id}
+                className="rounded-3xl border border-[#E5E7E1] bg-white p-5 shadow-sm"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-heading text-base font-bold text-[#1E2421]">
+                        {bk.studentName}
+                      </h2>
+                      <Badge
+                        variant={
+                          bk.status === 'Confirmed'
+                            ? 'forest'
+                            : bk.status === 'Cancelled' || bk.status === 'Rejected'
+                            ? 'danger'
+                            : 'amber'
+                        }
+                      >
+                        {bk.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-[#656E69]">
+                      {bk.propertyName} • {bk.sharing} • {bk.studentPhone} •
+                      Move-in: {bk.moveInDate}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-[#0B5B46]">
+                      Rent: ₹{bk.monthlyRent.toLocaleString('en-IN')}/mo •
+                      Deposit: ₹{bk.securityDeposit.toLocaleString('en-IN')}
+                    </p>
+                  </div>
+
+                  {bk.status === 'Confirmed' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleAction(bk.id, 'cancel')}
+                    >
+                      Cancel / Release Bed
+                    </Button>
+                  )}
+                </div>
+
+                {bk.allocatedBedLabel && (
+                  <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#DCEFE6]/60 px-3.5 py-2 text-xs font-semibold text-[#073D32]">
+                    <BedDouble className="h-4 w-4 text-[#0B5B46]" />
+                    Allocated Bed: {bk.allocatedBedLabel} • Check-in:{' '}
+                    {bk.checkInDate || bk.moveInDate}
+                    {bk.checkOutDate ? ` → Check-out: ${bk.checkOutDate}` : ''}
+                  </div>
+                )}
+
+                {isPending && (
+                  <div className="mt-4 grid gap-3 border-t border-[#E5E7E1] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <select
+                      aria-label="Room Type"
+                      value={roomPick[bk.id] || defaultRoom?.id || ''}
+                      onChange={(e) =>
+                        setRoomPick((prev) => ({
+                          ...prev,
+                          [bk.id]: e.target.value,
+                        }))
+                      }
+                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                    >
+                      {rooms.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.sharing} ({r.availableBeds} vacant)
+                        </option>
+                      ))}
+                    </select>
+
+                    <input
+                      type="text"
+                      placeholder="Bed Label (e.g. R101-B1)"
+                      value={bedLabel[bk.id] ?? ''}
+                      onChange={(e) =>
+                        setBedLabel((prev) => ({
+                          ...prev,
+                          [bk.id]: e.target.value,
+                        }))
+                      }
+                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                    />
+
+                    <input
+                      type="date"
+                      aria-label="Check-in Date"
+                      value={checkIn[bk.id] ?? bk.moveInDate}
+                      onChange={(e) =>
+                        setCheckIn((prev) => ({
+                          ...prev,
+                          [bk.id]: e.target.value,
+                        }))
+                      }
+                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                    />
+
+                    <input
+                      type="date"
+                      aria-label="Check-out Date (Optional)"
+                      value={checkOut[bk.id] ?? ''}
+                      onChange={(e) =>
+                        setCheckOut((prev) => ({
+                          ...prev,
+                          [bk.id]: e.target.value,
+                        }))
+                      }
+                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                    />
+
+                    <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          handleAction(bk.id, 'confirm', defaultRoom?.id)
+                        }
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Confirm &amp;
+                        Allocate Bed
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleAction(bk.id, 'reject')}
+                        className="text-rose-600"
+                      >
+                        <XCircle className="h-3.5 w-3.5" /> Reject
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

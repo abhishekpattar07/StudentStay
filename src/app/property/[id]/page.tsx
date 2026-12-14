@@ -1,0 +1,1026 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  BedDouble,
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  GitCompare,
+  GraduationCap,
+  Heart,
+  IndianRupee,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from 'lucide-react';
+import { useApp } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { translations } from '@/lib/i18n';
+import {
+  calculateDistanceKm,
+  calculateTrueMonthlyCost,
+} from '@/lib/intelligence';
+import { TurnstileWidget } from '@/components/TurnstileWidget';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+
+const PropertyMap = dynamic(() => import('@/components/PropertyMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-64 items-center justify-center rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] text-xs text-[#727272]">
+      Loading map location...
+    </div>
+  ),
+});
+
+type DetailTab = 'about' | 'rooms' | 'location' | 'reviews';
+type ContactMode = 'enquiry' | 'booking';
+
+function formatPhoneDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 10) return `91${digits}`;
+  return digits;
+}
+
+export default function PropertyDetailPage() {
+  const params = useParams<{ id: string }>();
+  const {
+    language,
+    colleges,
+    properties,
+    savedIds,
+    toggleSaved,
+    compareIds,
+    toggleCompare,
+    recordView,
+    addEnquiry,
+    addBookingRequest,
+    addReview,
+    addReport,
+  } = useApp();
+  const { profile } = useAuth();
+  const t = translations[language];
+
+  const property = properties.find((p) => p.id === params.id);
+
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [activeTab, setActiveTab] = useState<DetailTab>('about');
+  const [contactMode, setContactMode] = useState<ContactMode>('enquiry');
+
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [studentNameInput, setStudentNameInput] = useState<string | null>(null);
+  const [studentPhoneInput, setStudentPhoneInput] = useState<string | null>(null);
+  const [collegeNameInput, setCollegeNameInput] = useState<string | null>(null);
+  const [budget, setBudget] = useState('');
+  const [moveInDate, setMoveInDate] = useState('');
+  const [visitDate, setVisitDate] = useState('');
+  const [message, setMessage] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [enquirySent, setEnquirySent] = useState(false);
+  const [bookingSent, setBookingSent] = useState(false);
+
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewerNameInput, setReviewerNameInput] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState(4.5);
+  const [reportReason, setReportReason] = useState('');
+  const [reportSent, setReportSent] = useState(false);
+
+  const studentName = studentNameInput ?? profile?.name ?? '';
+  const studentPhone = studentPhoneInput ?? profile?.phone ?? '';
+  const collegeName = collegeNameInput ?? profile?.college ?? '';
+  const reviewerName = reviewerNameInput ?? profile?.name ?? '';
+
+  useEffect(() => {
+    if (property?.id) {
+      recordView(property.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [property?.id]);
+
+  const nearbyColleges = useMemo(() => {
+    if (!property) return [];
+    return colleges
+      .map((c) => ({
+        college: c,
+        distanceKm: calculateDistanceKm(property.lat, property.lng, c.lat, c.lng),
+      }))
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 4);
+  }, [property, colleges]);
+
+  if (!property) {
+    return (
+      <div className="rounded-3xl border border-[#EDE4DA] bg-white p-10 text-center">
+        <p className="text-sm text-[#727272]">Property not found.</p>
+        <Link
+          href="/search"
+          className="mt-4 inline-block text-sm font-semibold text-[#F58220] hover:underline"
+        >
+          ← Back to Search Stays
+        </Link>
+      </div>
+    );
+  }
+
+  const photos =
+    property.photos.length > 0
+      ? property.photos
+      : ['https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1000&q=80'];
+  const currentPhoto = photos[Math.min(activePhotoIndex, photos.length - 1)];
+
+  const isSaved = savedIds.includes(property.id);
+  const isCompared = compareIds.includes(property.id);
+  const activeRoom =
+    property.roomTypes.find((r) => r.id === selectedRoomId) ??
+    property.roomTypes[0];
+  const cost = activeRoom ? calculateTrueMonthlyCost(activeRoom) : null;
+  const totalVacantBeds = property.roomTypes.reduce(
+    (sum, r) => sum + r.availableBeds,
+    0
+  );
+
+  const avgRating =
+    property.reviews.length > 0
+      ? (
+          property.reviews.reduce((sum, r) => sum + r.cleanliness, 0) /
+          property.reviews.length
+        ).toFixed(1)
+      : null;
+
+  const isGenuinelyVerified =
+    property.verificationStatus === 'Verified' && !property.isDemo;
+
+  const whatsappDigits = formatPhoneDigits(property.ownerPhone);
+  const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+    `Hi ${property.ownerName}, I saw "${property.name}" (${property.locality}) on StudentStay and would like to know more about ${
+      activeRoom?.sharing ?? 'room'
+    } availability.`
+  )}`;
+
+  const handleEnquiry = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!studentName.trim() || !studentPhone.trim() || !activeRoom || !turnstileToken) {
+      return;
+    }
+    addEnquiry({
+      propertyId: property.id,
+      propertyName: property.name,
+      studentName: studentName.trim(),
+      studentPhone: studentPhone.trim(),
+      collegeName: collegeName.trim() || 'Independent / Student',
+      sharingPreference: activeRoom.sharing,
+      budget: budget ? Number(budget) : cost?.monthlyTotal,
+      moveInDate: moveInDate || undefined,
+      message: message.trim() || 'Interested in this accommodation.',
+      visitDate: visitDate || undefined,
+    });
+    setEnquirySent(true);
+    setMessage('');
+  };
+
+  const handleBookingRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!studentName.trim() || !studentPhone.trim() || !activeRoom || !moveInDate) {
+      return;
+    }
+    await addBookingRequest({
+      propertyId: property.id,
+      propertyName: property.name,
+      sharing: activeRoom.sharing,
+      moveInDate,
+      monthlyRent: cost?.monthlyTotal ?? activeRoom.monthlyRent,
+      securityDeposit: activeRoom.securityDeposit,
+      studentName: studentName.trim(),
+      studentPhone: studentPhone.trim(),
+    });
+    setBookingSent(true);
+  };
+
+  const handleReviewSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewerName.trim() || !reviewComment.trim()) return;
+    addReview(property.id, {
+      studentName: reviewerName.trim(),
+      collegeName: collegeName.trim() || 'StudentStay Resident',
+      stayDuration: 'Current stay',
+      cleanliness: reviewRating,
+      food: reviewRating,
+      internet: reviewRating,
+      facilities: reviewRating,
+      ownerResponsiveness: reviewRating,
+      comment: reviewComment.trim(),
+    });
+    setReviewComment('');
+  };
+
+  const handleReport = () => {
+    if (!reportReason.trim()) return;
+    addReport(property.id, property.name, reportReason.trim());
+    setReportSent(true);
+    setReportReason('');
+  };
+
+  return (
+    <div className="space-y-6 pb-44 lg:pb-12">
+      {/* Top Action Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/search"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#727272] hover:text-[#F58220]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Search
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => toggleSaved(property.id)}
+          >
+            <Heart
+              className={`h-4 w-4 ${
+                isSaved ? 'fill-[#F58220] text-[#F58220]' : 'text-[#727272]'
+              }`}
+            />
+            {isSaved ? 'Saved' : 'Save'}
+          </Button>
+          <Button
+            type="button"
+            variant={isCompared ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => toggleCompare(property.id)}
+          >
+            <GitCompare className="h-4 w-4" />
+            {isCompared ? 'In Compare' : 'Compare'}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Left Two Columns: Gallery, Core Summary & Tabbed Details */}
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          {/* Hero Gallery with 1 / N Counter & Thumbnails */}
+          <div className="overflow-hidden rounded-3xl border border-[#EDE4DA] bg-white p-3 shadow-sm">
+            <div className="relative h-64 overflow-hidden rounded-2xl bg-[#FFF8F0] sm:h-80">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={currentPhoto}
+                alt={`${property.name} photo ${activePhotoIndex + 1}`}
+                className="h-full w-full object-cover"
+              />
+              {photos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous photo"
+                    onClick={() =>
+                      setActivePhotoIndex((i) =>
+                        i === 0 ? photos.length - 1 : i - 1
+                      )
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-[#202124] shadow-md transition hover:bg-white"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next photo"
+                    onClick={() =>
+                      setActivePhotoIndex((i) =>
+                        i === photos.length - 1 ? 0 : i + 1
+                      )
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-[#202124] shadow-md transition hover:bg-white"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+              <div className="absolute bottom-3 right-3 rounded-full bg-[#202124]/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+                {activePhotoIndex + 1} / {photos.length}
+              </div>
+            </div>
+
+            {photos.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {photos.map((src, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActivePhotoIndex(idx)}
+                    className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                      idx === activePhotoIndex
+                        ? 'border-[#F58220] ring-2 ring-[#FCEBDD]'
+                        : 'border-transparent opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={src}
+                      alt={`${property.name} thumbnail ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Core Property Header */}
+          <div className="rounded-3xl border border-[#EDE4DA] bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="sage">
+                {property.gender} • {property.type}
+              </Badge>
+              {isGenuinelyVerified && (
+                <Badge variant="orange">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {t.verifiedBadge}
+                </Badge>
+              )}
+              {property.isDemo && (
+                <Badge variant="peach">Demo Sample Listing</Badge>
+              )}
+              <span className="text-xs text-[#727272]">
+                {property.viewCount} views • {t.updatedAgo}{' '}
+                {property.lastAvailabilityUpdate}
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="font-heading text-2xl font-extrabold text-[#202124] sm:text-3xl">
+                  {property.name}
+                </h1>
+                <div className="mt-1.5 flex items-center gap-1.5 text-sm text-[#727272]">
+                  <MapPin className="h-4 w-4 shrink-0 text-[#F58220]" />
+                  <span>
+                    {property.address}, {property.locality}, {property.city} –{' '}
+                    {property.pincode}
+                  </span>
+                </div>
+              </div>
+
+              {avgRating && (
+                <div className="flex items-center gap-1.5 rounded-2xl bg-[#FCEBDD] px-3 py-2 text-xs font-bold text-[#9A4400]">
+                  <Star className="h-4 w-4 fill-[#F58220] text-[#F58220]" />
+                  <span>{avgRating}</span>
+                  <span className="font-normal text-[#727272]">
+                    ({property.reviews.length} reviews)
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {cost && (
+              <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] px-4 py-3 text-sm">
+                <div>
+                  <span className="text-xs text-[#727272]">Starting Monthly</span>
+                  <div className="font-heading text-xl font-extrabold text-[#F58220]">
+                    ₹{cost.monthlyTotal.toLocaleString('en-IN')}
+                    <span className="text-xs font-normal text-[#727272]">
+                      /month
+                    </span>
+                  </div>
+                </div>
+                <div className="h-8 w-px bg-[#EDE4DA]" />
+                <div>
+                  <span className="text-xs text-[#727272]">Security Deposit</span>
+                  <div className="font-bold text-[#202124]">
+                    ₹{cost.refundableDeposit.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div className="h-8 w-px bg-[#EDE4DA]" />
+                <div>
+                  <span className="text-xs text-[#727272]">Availability</span>
+                  <div className="font-bold text-[#202124]">
+                    {totalVacantBeds > 0
+                      ? `${totalVacantBeds} beds available`
+                      : 'Currently full'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Section Tabs matching Reference Image 2 */}
+            <div className="mt-6 flex flex-wrap gap-2 border-b border-[#EDE4DA] pb-3">
+              {(
+                [
+                  { id: 'about', label: 'About' },
+                  { id: 'rooms', label: `Rooms (${property.roomTypes.length})` },
+                  { id: 'location', label: 'Location' },
+                  { id: 'reviews', label: `Reviews (${property.reviews.length})` },
+                ] as { id: DetailTab; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                    activeTab === tab.id
+                      ? 'bg-[#F58220] text-white shadow-sm'
+                      : 'bg-[#FFF8F0] text-[#727272] hover:bg-[#FCEBDD] hover:text-[#202124]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Tab Content */}
+            {activeTab === 'about' && (
+              <div className="mt-5 space-y-6">
+                <div>
+                  <h2 className="font-heading text-base font-bold text-[#202124]">
+                    About This Stay
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#202124]">
+                    {property.description}
+                  </p>
+                </div>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div>
+                    <h3 className="font-heading text-sm font-bold text-[#202124]">
+                      Amenities &amp; Food
+                    </h3>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {property.foodAvailable && (
+                        <Badge variant="peach">
+                          Meals: {property.mealTypes.join(', ')}
+                        </Badge>
+                      )}
+                      {property.facilities.map((f) => (
+                        <span
+                          key={f}
+                          className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-1.5 text-xs font-medium text-[#202124]"
+                        >
+                          {f}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="font-heading text-sm font-bold text-[#202124]">
+                      House Rules &amp; Info
+                    </h3>
+                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-[#727272]">
+                      {property.rules.map((r, i) => (
+                        <li key={i}>{r}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                {property.videoUrl && (
+                  <div className="rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-4">
+                    <div className="mb-2 text-xs font-semibold text-[#727272]">
+                      Property Video Tour
+                    </div>
+                    <video
+                      src={property.videoUrl}
+                      controls
+                      className="h-56 w-full rounded-xl bg-black object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'rooms' && (
+              <div className="mt-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-heading text-base font-bold text-[#202124]">
+                    Room Sharing Options
+                  </h2>
+                  <span className="text-xs text-[#727272]">
+                    Tap a room to preview True Monthly Cost
+                  </span>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {property.roomTypes.map((room) => {
+                    const roomCost = calculateTrueMonthlyCost(room);
+                    const isSelected = activeRoom?.id === room.id;
+                    return (
+                      <div
+                        key={room.id}
+                        className={`rounded-2xl border p-4 transition ${
+                          isSelected
+                            ? 'border-[#F58220] bg-[#FCEBDD]/40 shadow-sm'
+                            : 'border-[#EDE4DA] bg-[#FFF8F0]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 font-heading text-base font-bold text-[#202124]">
+                            <BedDouble className="h-4 w-4 text-[#F58220]" />
+                            {room.sharing} Sharing
+                          </div>
+                          <Badge
+                            variant={
+                              property.facilities.includes('AC')
+                                ? 'orange'
+                                : 'neutral'
+                            }
+                          >
+                            {property.facilities.includes('AC') ? 'AC' : 'Non-AC'}
+                          </Badge>
+                        </div>
+
+                        <div className="mt-3 space-y-1 text-xs text-[#727272]">
+                          <div className="flex justify-between">
+                            <span>Monthly Rent + Food</span>
+                            <span className="font-bold text-[#202124]">
+                              ₹{roomCost.monthlyTotal.toLocaleString('en-IN')}/mo
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Refundable Deposit</span>
+                            <span className="font-semibold text-[#202124]">
+                              ₹{room.securityDeposit.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Vacant Beds</span>
+                            <span
+                              className={`font-semibold ${
+                                room.availableBeds > 0
+                                  ? 'text-[#0B5B46]'
+                                  : 'text-rose-600'
+                              }`}
+                            >
+                              {room.availableBeds} / {room.totalBeds}
+                            </span>
+                          </div>
+                        </div>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          fullWidth
+                          variant={isSelected ? 'primary' : 'outline'}
+                          className="mt-4"
+                          onClick={() => setSelectedRoomId(room.id)}
+                        >
+                          {isSelected ? 'Selected Room' : 'Select Room'}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'location' && (
+              <div className="mt-5 space-y-4">
+                <div>
+                  <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#202124]">
+                    <GraduationCap className="h-5 w-5 text-[#F58220]" />
+                    Nearby Colleges &amp; Map Location
+                  </h2>
+                  <p className="mt-1 text-xs text-[#727272]">
+                    {property.address}, {property.locality}, {property.city} –{' '}
+                    {property.pincode}
+                  </p>
+                </div>
+
+                {nearbyColleges.length > 0 && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {nearbyColleges.map(({ college, distanceKm }) => (
+                      <div
+                        key={college.id}
+                        className="flex items-center justify-between rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-3 text-xs"
+                      >
+                        <div>
+                          <div className="font-bold text-[#202124]">
+                            {college.shortName}
+                          </div>
+                          <div className="text-[11px] text-[#727272]">
+                            {college.city}
+                          </div>
+                        </div>
+                        <span className="rounded-full bg-[#FCEBDD] px-2.5 py-1 font-semibold text-[#9A4400]">
+                          {distanceKm} km
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <PropertyMap properties={[property]} onSelectProperty={() => {}} />
+              </div>
+            )}
+
+            {activeTab === 'reviews' && (
+              <div className="mt-5 space-y-5">
+                <h2 className="font-heading text-base font-bold text-[#202124]">
+                  Student Reviews ({property.reviews.length})
+                </h2>
+
+                {property.reviews.length === 0 ? (
+                  <div className="rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-5 text-center text-xs text-[#727272]">
+                    No verified student reviews yet. Share your experience after
+                    visiting or staying here.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {property.reviews.map((rev) => (
+                      <div
+                        key={rev.id}
+                        className="rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="text-sm font-bold text-[#202124]">
+                              {rev.studentName}
+                            </div>
+                            <div className="text-xs text-[#727272]">
+                              {rev.collegeName} • {rev.stayDuration}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 rounded-lg bg-[#FCEBDD] px-2.5 py-1 text-xs font-bold text-[#9A4400]">
+                            <Star className="h-3.5 w-3.5 fill-[#F58220] text-[#F58220]" />
+                            {rev.cleanliness.toFixed(1)}
+                          </div>
+                        </div>
+                        <p className="mt-2 text-sm text-[#202124]">
+                          {rev.comment}
+                        </p>
+                        {rev.ownerReply && (
+                          <div className="mt-2 rounded-xl bg-white p-2.5 text-xs text-[#727272]">
+                            <span className="font-semibold text-[#F58220]">
+                              Owner Reply:{' '}
+                            </span>
+                            {rev.ownerReply}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={handleReviewSubmit}
+                  className="space-y-3 border-t border-[#EDE4DA] pt-4"
+                >
+                  <div className="text-sm font-semibold text-[#202124]">
+                    Share Your Review
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Your Name"
+                      value={reviewerName}
+                      onChange={(e) => setReviewerNameInput(e.target.value)}
+                      className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    />
+                    <select
+                      value={reviewRating}
+                      onChange={(e) => setReviewRating(Number(e.target.value))}
+                      className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    >
+                      <option value={5}>5.0 ★ Excellent</option>
+                      <option value={4.5}>4.5 ★ Very Good</option>
+                      <option value={4}>4.0 ★ Good</option>
+                      <option value={3}>3.0 ★ Average</option>
+                    </select>
+                  </div>
+                  <textarea
+                    rows={2}
+                    required
+                    placeholder="Share your honest feedback (cleanliness, food, Wi-Fi, owner)..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  />
+                  <Button type="submit" variant="secondary" size="sm">
+                    Submit Review
+                  </Button>
+                </form>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Cost Breakdown, Direct Owner Contact, Enquiry & Booking Request */}
+        <div className="min-w-0 space-y-6">
+          {/* True Monthly Cost Calculator */}
+          <div className="rounded-3xl border border-[#F58220]/35 bg-white p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#202124]">
+              <IndianRupee className="h-4 w-4 text-[#F58220]" />
+              {t.trueCostTitle}
+            </h2>
+            <p className="mt-0.5 text-xs text-[#727272]">
+              Select room sharing for a transparent monthly estimate
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {property.roomTypes.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setSelectedRoomId(r.id)}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    activeRoom?.id === r.id
+                      ? 'border-[#F58220] bg-[#FCEBDD] text-[#9A4400]'
+                      : 'border-[#EDE4DA] text-[#727272] hover:bg-[#FFF8F0]'
+                  }`}
+                >
+                  {r.sharing} ({r.availableBeds} left)
+                </button>
+              ))}
+            </div>
+
+            {cost && (
+              <div className="mt-4 space-y-2 border-t border-[#EDE4DA] pt-3 text-sm">
+                {cost.breakdown.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex justify-between text-[#727272]"
+                  >
+                    <span>{item.label}</span>
+                    <span>₹{item.amount.toLocaleString('en-IN')}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between border-t border-[#EDE4DA] pt-2 text-base font-extrabold text-[#202124]">
+                  <span>{t.monthlyTotal}</span>
+                  <span className="text-[#F58220]">
+                    ₹{cost.monthlyTotal.toLocaleString('en-IN')}/mo
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-[#E5EFE7] p-3 text-xs text-[#073D32]">
+                  <div className="font-semibold">{t.refundableDeposit}</div>
+                  <div className="mt-0.5 text-sm font-bold">
+                    ₹{cost.refundableDeposit.toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Direct Call / WhatsApp + Enquiry or Booking Request */}
+          <div
+            id="contact-owner"
+            className="rounded-3xl border border-[#EDE4DA] bg-white p-5 shadow-sm"
+          >
+            <h2 className="font-heading text-base font-bold text-[#202124]">
+              Contact Owner ({property.ownerName})
+            </h2>
+            <p className="mt-0.5 text-xs text-[#727272]">
+              Zero brokerage • Connect directly with the property owner
+            </p>
+
+            {/* Quick Call / WhatsApp */}
+            {property.ownerPhone && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <a
+                  href={`tel:${property.ownerPhone}`}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-xs font-semibold text-[#202124] transition hover:border-[#F58220] hover:text-[#F58220]"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#F58220]" />
+                  Call Owner
+                </a>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#E5EFE7] px-3 py-2 text-xs font-semibold text-[#073D32] transition hover:brightness-95"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  WhatsApp
+                </a>
+              </div>
+            )}
+
+            {/* Mode Switch: Send Enquiry vs Request Booking */}
+            <div className="mt-4 grid grid-cols-2 rounded-xl bg-[#FFF8F0] p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setContactMode('enquiry')}
+                className={`rounded-lg py-2 transition ${
+                  contactMode === 'enquiry'
+                    ? 'bg-[#F58220] text-white shadow-sm'
+                    : 'text-[#727272] hover:text-[#202124]'
+                }`}
+              >
+                Send Enquiry
+              </button>
+              <button
+                type="button"
+                onClick={() => setContactMode('booking')}
+                className={`rounded-lg py-2 transition ${
+                  contactMode === 'booking'
+                    ? 'bg-[#F58220] text-white shadow-sm'
+                    : 'text-[#727272] hover:text-[#202124]'
+                }`}
+              >
+                Request Stay
+              </button>
+            </div>
+
+            {contactMode === 'enquiry' ? (
+              enquirySent ? (
+                <div className="mt-4 rounded-2xl bg-[#E5EFE7] p-4 text-xs text-[#073D32]">
+                  <ShieldCheck className="mb-1 h-5 w-5 text-[#0B5B46]" />
+                  Enquiry submitted! Track status anytime in{' '}
+                  <Link href="/enquiries" className="font-bold underline">
+                    My Enquiries
+                  </Link>
+                  .
+                </div>
+              ) : (
+                <form onSubmit={handleEnquiry} className="mt-4 space-y-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Your Full Name"
+                    value={studentName}
+                    onChange={(e) => setStudentNameInput(e.target.value)}
+                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="Mobile Number (+91...)"
+                    value={studentPhone}
+                    onChange={(e) => setStudentPhoneInput(e.target.value)}
+                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    placeholder="College / Exam Preparation (Optional)"
+                    value={collegeName}
+                    onChange={(e) => setCollegeNameInput(e.target.value)}
+                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] text-[#727272]">
+                        Budget (₹/mo)
+                      </label>
+                      <input
+                        type="number"
+                        placeholder={String(cost?.monthlyTotal ?? 6000)}
+                        value={budget}
+                        onChange={(e) => setBudget(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#727272]">
+                        Move-in Date
+                      </label>
+                      <input
+                        type="date"
+                        value={moveInDate}
+                        onChange={(e) => setMoveInDate(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="flex items-center gap-1 text-xs text-[#727272]">
+                      <Calendar className="h-3.5 w-3.5" />
+                      Preferred Visit Date (Optional)
+                    </label>
+                    <input
+                      type="date"
+                      value={visitDate}
+                      onChange={(e) => setVisitDate(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder="Questions for the owner (meals, Wi-Fi, timing)..."
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  />
+                  <TurnstileWidget onVerify={setTurnstileToken} />
+                  <Button type="submit" fullWidth>
+                    <Send className="h-4 w-4" />
+                    {t.enquireNow}
+                  </Button>
+                </form>
+              )
+            ) : bookingSent ? (
+              <div className="mt-4 rounded-2xl bg-[#FCEBDD] p-4 text-xs text-[#9A4400]">
+                <Sparkles className="mb-1 h-5 w-5 text-[#F58220]" />
+                Stay request submitted! Your request is awaiting owner
+                confirmation. Track it in{' '}
+                <Link href="/bookings" className="font-bold underline">
+                  My Bookings
+                </Link>
+                .
+              </div>
+            ) : (
+              <form onSubmit={handleBookingRequest} className="mt-4 space-y-3">
+                <div className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] p-2.5 text-[11px] text-[#727272]">
+                  Submitting a stay request does not collect any payment and is
+                  not confirmed until the property owner approves bed
+                  availability.
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Full Name"
+                  value={studentName}
+                  onChange={(e) => setStudentNameInput(e.target.value)}
+                  className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                />
+                <input
+                  type="tel"
+                  required
+                  placeholder="Mobile Number (+91...)"
+                  value={studentPhone}
+                  onChange={(e) => setStudentPhoneInput(e.target.value)}
+                  className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                />
+                <div>
+                  <label className="text-xs font-medium text-[#727272]">
+                    Expected Check-in Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={moveInDate}
+                    onChange={(e) => setMoveInDate(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  />
+                </div>
+                <Button type="submit" fullWidth>
+                  Submit Stay Request ({activeRoom?.sharing})
+                </Button>
+              </form>
+            )}
+          </div>
+
+          {/* Report Suspicious Listing */}
+          <div className="rounded-3xl border border-[#EDE4DA] bg-white p-4">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#202124]">
+              <Flag className="h-3.5 w-3.5 text-rose-500" />
+              Report Suspicious or Misleading Listing
+            </div>
+            {reportSent ? (
+              <p className="mt-2 text-xs text-[#0B5B46]">
+                Report submitted for review. Thank you for keeping StudentStay
+                trustworthy.
+              </p>
+            ) : (
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Reason (e.g. wrong price, misleading info)"
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                  className="flex-1 rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-1.5 text-xs focus:border-[#F58220] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleReport}
+                  className="rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                >
+                  Report
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Safe-Area Contact Owner Bar (positioned cleanly above MobilePillNav) */}
+      <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-md px-4 lg:hidden">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#EDE4DA] bg-white px-4 py-2.5 shadow-[0_8px_24px_rgba(32,33,36,0.12)]">
+          <div>
+            <div className="text-[10px] text-[#727272]">True Monthly Cost</div>
+            <div className="font-heading text-sm font-extrabold text-[#F58220]">
+              ₹{cost?.monthlyTotal.toLocaleString('en-IN')}/mo
+            </div>
+          </div>
+          <a
+            href="#contact-owner"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F58220] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#E66E0B]"
+          >
+            <Phone className="h-3.5 w-3.5" />
+            Contact Owner
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

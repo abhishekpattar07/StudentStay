@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@source "../";
+
+:root {
+  --background: #FFF8F0;
+  --foreground: #202124;
+  --primary-orange: #F58220;
+  --dark-orange: #E66E0B;
+  --warm-cream: #FFF8F0;
+  --light-peach: #FCEBDD;
+  --soft-sage: #E5EFE7;
+  --dark-text: #202124;
+  --secondary-text: #727272;
+  --border-subtle: #EDE4DA;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-orange-primary: var(--primary-orange);
+  --color-orange-dark: var(--dark-orange);
+  --color-cream: var(--warm-cream);
+  --color-peach: var(--light-peach);
+  --color-sage: var(--soft-sage);
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-manrope), system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--warm-cream);
+  color: var(--dark-text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-heading);
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
