@@ -37,7 +37,7 @@ export function BrandLogo({
           d="M12 24.5V39C12 40.1 12.9 41 14 41H34C35.1 41 36 40.1 36 39V24.5L24 30L12 24.5Z"
           fill="#202124"
         />
-        <rect x="20.5" y="32" width="7" height="9" rx="1.5" fill="#FFF8F0" />
+        <rect x="20.5" y="32" width="7" height="9" rx="1.5" fill="#FFFFFF" />
       </svg>
 
       {showText && (
@@ -46,7 +46,9 @@ export function BrandLogo({
             Student<span className="text-[#F58220]">Stay</span>
           </div>
           {tagline && (
-            <div className="text-[11px] text-[#727272]">{tagline}</div>
+            <div className="hidden text-[11px] text-[#6B7280] xl:block">
+              {tagline}
+            </div>
           )}
         </div>
       )}

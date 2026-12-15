@@ -11,20 +11,20 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#F58220] text-white hover:bg-[#E66E0B] shadow-sm focus-visible:ring-[#F58220]',
+    'bg-[#F58220] text-white hover:bg-[#E66E0B] active:bg-[#E66E0B] shadow-sm focus-visible:ring-[#F58220]',
   secondary:
-    'bg-[#FCEBDD] text-[#E66E0B] hover:bg-[#f9dec5] focus-visible:ring-[#F58220]',
+    'bg-[#F3F4F6] text-[#202124] hover:bg-[#E5E7EB] focus-visible:ring-[#F58220]',
   outline:
-    'border border-[#EDE4DA] bg-white text-[#202124] hover:bg-[#FFF8F0] focus-visible:ring-[#F58220]',
+    'border border-[#E5E7EB] bg-white text-[#202124] hover:bg-[#F3F4F6] focus-visible:ring-[#F58220]',
   ghost:
-    'bg-transparent text-[#F58220] hover:bg-[#FCEBDD]/70 focus-visible:ring-[#F58220]',
+    'bg-transparent text-[#F58220] hover:bg-[#F58220]/10 focus-visible:ring-[#F58220]',
   danger:
     'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-600',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: 'px-3.5 py-1.5 text-xs rounded-full',
-  md: 'px-4 py-2.5 text-sm rounded-2xl',
+  md: 'px-4 py-2.5 text-sm rounded-xl',
   lg: 'px-6 py-3 text-base rounded-full',
 };
 

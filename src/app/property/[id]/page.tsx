@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Flag,
   GitCompare,
   GraduationCap,
@@ -38,7 +39,7 @@ import { Badge } from '@/components/ui/Badge';
 const PropertyMap = dynamic(() => import('@/components/PropertyMap'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-64 items-center justify-center rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] text-xs text-[#727272]">
+    <div className="flex h-64 items-center justify-center rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] text-xs text-[#6B7280]">
       Loading map location...
     </div>
   ),
@@ -80,7 +81,9 @@ export default function PropertyDetailPage() {
 
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [studentNameInput, setStudentNameInput] = useState<string | null>(null);
-  const [studentPhoneInput, setStudentPhoneInput] = useState<string | null>(null);
+  const [studentPhoneInput, setStudentPhoneInput] = useState<string | null>(
+    null
+  );
   const [collegeNameInput, setCollegeNameInput] = useState<string | null>(null);
   const [budget, setBudget] = useState('');
   const [moveInDate, setMoveInDate] = useState('');
@@ -91,7 +94,9 @@ export default function PropertyDetailPage() {
   const [bookingSent, setBookingSent] = useState(false);
 
   const [reviewComment, setReviewComment] = useState('');
-  const [reviewerNameInput, setReviewerNameInput] = useState<string | null>(null);
+  const [reviewerNameInput, setReviewerNameInput] = useState<string | null>(
+    null
+  );
   const [reviewRating, setReviewRating] = useState(4.5);
   const [reportReason, setReportReason] = useState('');
   const [reportSent, setReportSent] = useState(false);
@@ -113,7 +118,12 @@ export default function PropertyDetailPage() {
     return colleges
       .map((c) => ({
         college: c,
-        distanceKm: calculateDistanceKm(property.lat, property.lng, c.lat, c.lng),
+        distanceKm: calculateDistanceKm(
+          property.lat,
+          property.lng,
+          c.lat,
+          c.lng
+        ),
       }))
       .sort((a, b) => a.distanceKm - b.distanceKm)
       .slice(0, 4);
@@ -121,8 +131,8 @@ export default function PropertyDetailPage() {
 
   if (!property) {
     return (
-      <div className="rounded-3xl border border-[#EDE4DA] bg-white p-10 text-center">
-        <p className="text-sm text-[#727272]">Property not found.</p>
+      <div className="rounded-3xl border border-[#F3F4F6] bg-white p-10 text-center">
+        <p className="text-sm text-[#6B7280]">Property not found.</p>
         <Link
           href="/search"
           className="mt-4 inline-block text-sm font-semibold text-[#F58220] hover:underline"
@@ -136,7 +146,9 @@ export default function PropertyDetailPage() {
   const photos =
     property.photos.length > 0
       ? property.photos
-      : ['https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1000&q=80'];
+      : [
+          'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1000&q=80',
+        ];
   const currentPhoto = photos[Math.min(activePhotoIndex, photos.length - 1)];
 
   const isSaved = savedIds.includes(property.id);
@@ -168,12 +180,17 @@ export default function PropertyDetailPage() {
     } availability.`
   )}`;
 
-  const handleEnquiry = (e: React.FormEvent) => {
+  const handleEnquiry = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentName.trim() || !studentPhone.trim() || !activeRoom || !turnstileToken) {
+    if (
+      !studentName.trim() ||
+      !studentPhone.trim() ||
+      !activeRoom ||
+      !turnstileToken
+    ) {
       return;
     }
-    addEnquiry({
+    await addEnquiry({
       propertyId: property.id,
       propertyName: property.name,
       studentName: studentName.trim(),
@@ -237,7 +254,7 @@ export default function PropertyDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/search"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#727272] hover:text-[#F58220]"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#6B7280] hover:text-[#F58220]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Search
@@ -252,7 +269,7 @@ export default function PropertyDetailPage() {
           >
             <Heart
               className={`h-4 w-4 ${
-                isSaved ? 'fill-[#F58220] text-[#F58220]' : 'text-[#727272]'
+                isSaved ? 'fill-[#F58220] text-[#F58220]' : 'text-[#6B7280]'
               }`}
             />
             {isSaved ? 'Saved' : 'Save'}
@@ -270,11 +287,11 @@ export default function PropertyDetailPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Left Two Columns: Gallery, Core Summary & Tabbed Details */}
+        {/* Left Two Columns */}
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* Hero Gallery with 1 / N Counter & Thumbnails */}
-          <div className="overflow-hidden rounded-3xl border border-[#EDE4DA] bg-white p-3 shadow-sm">
-            <div className="relative h-64 overflow-hidden rounded-2xl bg-[#FFF8F0] sm:h-80">
+          <div className="overflow-hidden rounded-2xl border border-[#F3F4F6] bg-white p-3 shadow-xs">
+            <div className="relative h-64 overflow-hidden rounded-xl bg-[#F3F4F6] sm:h-80">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={currentPhoto}
@@ -323,7 +340,7 @@ export default function PropertyDetailPage() {
                     onClick={() => setActivePhotoIndex(idx)}
                     className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                       idx === activePhotoIndex
-                        ? 'border-[#F58220] ring-2 ring-[#FCEBDD]'
+                        ? 'border-[#F58220] ring-2 ring-[#F58220]/20'
                         : 'border-transparent opacity-75 hover:opacity-100'
                     }`}
                   >
@@ -340,9 +357,9 @@ export default function PropertyDetailPage() {
           </div>
 
           {/* Core Property Header */}
-          <div className="rounded-3xl border border-[#EDE4DA] bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="sage">
+              <Badge variant="neutral">
                 {property.gender} • {property.type}
               </Badge>
               {isGenuinelyVerified && (
@@ -352,9 +369,10 @@ export default function PropertyDetailPage() {
                 </Badge>
               )}
               {property.isDemo && (
-                <Badge variant="peach">Demo Sample Listing</Badge>
+                <Badge variant="subtle">Demo Sample Listing</Badge>
               )}
-              <span className="text-xs text-[#727272]">
+              <span className="inline-flex items-center gap-1 text-xs text-[#6B7280]">
+                <Clock className="h-3.5 w-3.5" />
                 {property.viewCount} views • {t.updatedAgo}{' '}
                 {property.lastAvailabilityUpdate}
               </span>
@@ -365,20 +383,21 @@ export default function PropertyDetailPage() {
                 <h1 className="font-heading text-2xl font-extrabold text-[#202124] sm:text-3xl">
                   {property.name}
                 </h1>
-                <div className="mt-1.5 flex items-center gap-1.5 text-sm text-[#727272]">
+                <div className="mt-1.5 flex items-center gap-1.5 text-sm text-[#6B7280]">
                   <MapPin className="h-4 w-4 shrink-0 text-[#F58220]" />
                   <span>
-                    {property.address}, {property.locality}, {property.city} –{' '}
+                    {property.address}, {property.locality}, {property.city}
+                    {property.state ? `, ${property.state}` : ''} –{' '}
                     {property.pincode}
                   </span>
                 </div>
               </div>
 
               {avgRating && (
-                <div className="flex items-center gap-1.5 rounded-2xl bg-[#FCEBDD] px-3 py-2 text-xs font-bold text-[#9A4400]">
+                <div className="flex items-center gap-1.5 rounded-xl bg-[#F58220]/10 px-3 py-2 text-xs font-bold text-[#E66E0B]">
                   <Star className="h-4 w-4 fill-[#F58220] text-[#F58220]" />
                   <span>{avgRating}</span>
-                  <span className="font-normal text-[#727272]">
+                  <span className="font-normal text-[#6B7280]">
                     ({property.reviews.length} reviews)
                   </span>
                 </div>
@@ -386,26 +405,26 @@ export default function PropertyDetailPage() {
             </div>
 
             {cost && (
-              <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] px-4 py-3 text-sm">
+              <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] px-4 py-3 text-sm">
                 <div>
-                  <span className="text-xs text-[#727272]">Starting Monthly</span>
+                  <span className="text-xs text-[#6B7280]">Starting Monthly</span>
                   <div className="font-heading text-xl font-extrabold text-[#F58220]">
                     ₹{cost.monthlyTotal.toLocaleString('en-IN')}
-                    <span className="text-xs font-normal text-[#727272]">
+                    <span className="text-xs font-normal text-[#6B7280]">
                       /month
                     </span>
                   </div>
                 </div>
-                <div className="h-8 w-px bg-[#EDE4DA]" />
+                <div className="hidden h-8 w-px bg-[#E5E7EB] sm:block" />
                 <div>
-                  <span className="text-xs text-[#727272]">Security Deposit</span>
+                  <span className="text-xs text-[#6B7280]">Security Deposit</span>
                   <div className="font-bold text-[#202124]">
                     ₹{cost.refundableDeposit.toLocaleString('en-IN')}
                   </div>
                 </div>
-                <div className="h-8 w-px bg-[#EDE4DA]" />
+                <div className="hidden h-8 w-px bg-[#E5E7EB] sm:block" />
                 <div>
-                  <span className="text-xs text-[#727272]">Availability</span>
+                  <span className="text-xs text-[#6B7280]">Availability</span>
                   <div className="font-bold text-[#202124]">
                     {totalVacantBeds > 0
                       ? `${totalVacantBeds} beds available`
@@ -415,8 +434,8 @@ export default function PropertyDetailPage() {
               </div>
             )}
 
-            {/* Section Tabs matching Reference Image 2 */}
-            <div className="mt-6 flex flex-wrap gap-2 border-b border-[#EDE4DA] pb-3">
+            {/* Section Tabs */}
+            <div className="mt-6 flex flex-wrap gap-2 border-b border-[#F3F4F6] pb-3">
               {(
                 [
                   { id: 'about', label: 'About' },
@@ -431,8 +450,8 @@ export default function PropertyDetailPage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${
                     activeTab === tab.id
-                      ? 'bg-[#F58220] text-white shadow-sm'
-                      : 'bg-[#FFF8F0] text-[#727272] hover:bg-[#FCEBDD] hover:text-[#202124]'
+                      ? 'bg-[#F58220] text-white shadow-xs'
+                      : 'bg-[#F3F4F6] text-[#6B7280] hover:text-[#202124]'
                   }`}
                 >
                   {tab.label}
@@ -440,7 +459,6 @@ export default function PropertyDetailPage() {
               ))}
             </div>
 
-            {/* Tab Content */}
             {activeTab === 'about' && (
               <div className="mt-5 space-y-6">
                 <div>
@@ -459,14 +477,14 @@ export default function PropertyDetailPage() {
                     </h3>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       {property.foodAvailable && (
-                        <Badge variant="peach">
+                        <Badge variant="subtle">
                           Meals: {property.mealTypes.join(', ')}
                         </Badge>
                       )}
                       {property.facilities.map((f) => (
                         <span
                           key={f}
-                          className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-1.5 text-xs font-medium text-[#202124]"
+                          className="rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3 py-1.5 text-xs font-medium text-[#202124]"
                         >
                           {f}
                         </span>
@@ -478,7 +496,7 @@ export default function PropertyDetailPage() {
                     <h3 className="font-heading text-sm font-bold text-[#202124]">
                       House Rules &amp; Info
                     </h3>
-                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-[#727272]">
+                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-[#6B7280]">
                       {property.rules.map((r, i) => (
                         <li key={i}>{r}</li>
                       ))}
@@ -487,8 +505,8 @@ export default function PropertyDetailPage() {
                 </div>
 
                 {property.videoUrl && (
-                  <div className="rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-4">
-                    <div className="mb-2 text-xs font-semibold text-[#727272]">
+                  <div className="rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-4">
+                    <div className="mb-2 text-xs font-semibold text-[#6B7280]">
                       Property Video Tour
                     </div>
                     <video
@@ -507,8 +525,8 @@ export default function PropertyDetailPage() {
                   <h2 className="font-heading text-base font-bold text-[#202124]">
                     Room Sharing Options
                   </h2>
-                  <span className="text-xs text-[#727272]">
-                    Tap a room to preview True Monthly Cost
+                  <span className="text-xs text-[#6B7280]">
+                    Tap a room to inspect True Monthly Cost
                   </span>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -520,8 +538,8 @@ export default function PropertyDetailPage() {
                         key={room.id}
                         className={`rounded-2xl border p-4 transition ${
                           isSelected
-                            ? 'border-[#F58220] bg-[#FCEBDD]/40 shadow-sm'
-                            : 'border-[#EDE4DA] bg-[#FFF8F0]'
+                            ? 'border-[#F58220] bg-[#F58220]/5 shadow-xs'
+                            : 'border-[#F3F4F6] bg-[#F9FAFB]'
                         }`}
                       >
                         <div className="flex items-center justify-between">
@@ -540,7 +558,7 @@ export default function PropertyDetailPage() {
                           </Badge>
                         </div>
 
-                        <div className="mt-3 space-y-1 text-xs text-[#727272]">
+                        <div className="mt-3 space-y-1 text-xs text-[#6B7280]">
                           <div className="flex justify-between">
                             <span>Monthly Rent + Food</span>
                             <span className="font-bold text-[#202124]">
@@ -558,7 +576,7 @@ export default function PropertyDetailPage() {
                             <span
                               className={`font-semibold ${
                                 room.availableBeds > 0
-                                  ? 'text-[#0B5B46]'
+                                  ? 'text-[#202124]'
                                   : 'text-rose-600'
                               }`}
                             >
@@ -589,10 +607,11 @@ export default function PropertyDetailPage() {
                 <div>
                   <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#202124]">
                     <GraduationCap className="h-5 w-5 text-[#F58220]" />
-                    Nearby Colleges &amp; Map Location
+                    Nearby Educational Institutions &amp; Map
                   </h2>
-                  <p className="mt-1 text-xs text-[#727272]">
-                    {property.address}, {property.locality}, {property.city} –{' '}
+                  <p className="mt-1 text-xs text-[#6B7280]">
+                    {property.address}, {property.locality}, {property.city}
+                    {property.state ? `, ${property.state}` : ''} –{' '}
                     {property.pincode}
                   </p>
                 </div>
@@ -602,17 +621,17 @@ export default function PropertyDetailPage() {
                     {nearbyColleges.map(({ college, distanceKm }) => (
                       <div
                         key={college.id}
-                        className="flex items-center justify-between rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-3 text-xs"
+                        className="flex items-center justify-between rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] p-3 text-xs"
                       >
                         <div>
                           <div className="font-bold text-[#202124]">
                             {college.shortName}
                           </div>
-                          <div className="text-[11px] text-[#727272]">
+                          <div className="text-[11px] text-[#6B7280]">
                             {college.city}
                           </div>
                         </div>
-                        <span className="rounded-full bg-[#FCEBDD] px-2.5 py-1 font-semibold text-[#9A4400]">
+                        <span className="rounded-full bg-[#F58220]/10 px-2.5 py-1 font-semibold text-[#E66E0B]">
                           {distanceKm} km
                         </span>
                       </div>
@@ -631,7 +650,7 @@ export default function PropertyDetailPage() {
                 </h2>
 
                 {property.reviews.length === 0 ? (
-                  <div className="rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-5 text-center text-xs text-[#727272]">
+                  <div className="rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-5 text-center text-xs text-[#6B7280]">
                     No verified student reviews yet. Share your experience after
                     visiting or staying here.
                   </div>
@@ -640,18 +659,18 @@ export default function PropertyDetailPage() {
                     {property.reviews.map((rev) => (
                       <div
                         key={rev.id}
-                        className="rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-4"
+                        className="rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-4"
                       >
                         <div className="flex items-center justify-between">
                           <div>
                             <div className="text-sm font-bold text-[#202124]">
                               {rev.studentName}
                             </div>
-                            <div className="text-xs text-[#727272]">
+                            <div className="text-xs text-[#6B7280]">
                               {rev.collegeName} • {rev.stayDuration}
                             </div>
                           </div>
-                          <div className="flex items-center gap-1 rounded-lg bg-[#FCEBDD] px-2.5 py-1 text-xs font-bold text-[#9A4400]">
+                          <div className="flex items-center gap-1 rounded-lg bg-[#F58220]/10 px-2.5 py-1 text-xs font-bold text-[#E66E0B]">
                             <Star className="h-3.5 w-3.5 fill-[#F58220] text-[#F58220]" />
                             {rev.cleanliness.toFixed(1)}
                           </div>
@@ -660,7 +679,7 @@ export default function PropertyDetailPage() {
                           {rev.comment}
                         </p>
                         {rev.ownerReply && (
-                          <div className="mt-2 rounded-xl bg-white p-2.5 text-xs text-[#727272]">
+                          <div className="mt-2 rounded-xl border border-[#F3F4F6] bg-white p-2.5 text-xs text-[#6B7280]">
                             <span className="font-semibold text-[#F58220]">
                               Owner Reply:{' '}
                             </span>
@@ -674,7 +693,7 @@ export default function PropertyDetailPage() {
 
                 <form
                   onSubmit={handleReviewSubmit}
-                  className="space-y-3 border-t border-[#EDE4DA] pt-4"
+                  className="space-y-3 border-t border-[#F3F4F6] pt-4"
                 >
                   <div className="text-sm font-semibold text-[#202124]">
                     Share Your Review
@@ -686,12 +705,12 @@ export default function PropertyDetailPage() {
                       placeholder="Your Name"
                       value={reviewerName}
                       onChange={(e) => setReviewerNameInput(e.target.value)}
-                      className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                      className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                     />
                     <select
                       value={reviewRating}
                       onChange={(e) => setReviewRating(Number(e.target.value))}
-                      className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                      className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                     >
                       <option value={5}>5.0 ★ Excellent</option>
                       <option value={4.5}>4.5 ★ Very Good</option>
@@ -705,7 +724,7 @@ export default function PropertyDetailPage() {
                     placeholder="Share your honest feedback (cleanliness, food, Wi-Fi, owner)..."
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                   />
                   <Button type="submit" variant="secondary" size="sm">
                     Submit Review
@@ -716,15 +735,15 @@ export default function PropertyDetailPage() {
           </div>
         </div>
 
-        {/* Right Column: Cost Breakdown, Direct Owner Contact, Enquiry & Booking Request */}
+        {/* Right Sticky Column */}
         <div className="min-w-0 space-y-6">
           {/* True Monthly Cost Calculator */}
-          <div className="rounded-3xl border border-[#F58220]/35 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs">
             <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#202124]">
               <IndianRupee className="h-4 w-4 text-[#F58220]" />
               {t.trueCostTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-[#727272]">
+            <p className="mt-0.5 text-xs text-[#6B7280]">
               Select room sharing for a transparent monthly estimate
             </p>
 
@@ -736,8 +755,8 @@ export default function PropertyDetailPage() {
                   onClick={() => setSelectedRoomId(r.id)}
                   className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                     activeRoom?.id === r.id
-                      ? 'border-[#F58220] bg-[#FCEBDD] text-[#9A4400]'
-                      : 'border-[#EDE4DA] text-[#727272] hover:bg-[#FFF8F0]'
+                      ? 'border-[#F58220] bg-[#F58220]/10 text-[#E66E0B]'
+                      : 'border-[#F3F4F6] bg-[#F9FAFB] text-[#6B7280] hover:text-[#202124]'
                   }`}
                 >
                   {r.sharing} ({r.availableBeds} left)
@@ -746,25 +765,27 @@ export default function PropertyDetailPage() {
             </div>
 
             {cost && (
-              <div className="mt-4 space-y-2 border-t border-[#EDE4DA] pt-3 text-sm">
+              <div className="mt-4 space-y-2 border-t border-[#F3F4F6] pt-3 text-sm">
                 {cost.breakdown.map((item) => (
                   <div
                     key={item.label}
-                    className="flex justify-between text-[#727272]"
+                    className="flex justify-between text-[#6B7280]"
                   >
                     <span>{item.label}</span>
                     <span>₹{item.amount.toLocaleString('en-IN')}</span>
                   </div>
                 ))}
-                <div className="flex justify-between border-t border-[#EDE4DA] pt-2 text-base font-extrabold text-[#202124]">
+                <div className="flex justify-between border-t border-[#F3F4F6] pt-2 text-base font-extrabold text-[#202124]">
                   <span>{t.monthlyTotal}</span>
                   <span className="text-[#F58220]">
                     ₹{cost.monthlyTotal.toLocaleString('en-IN')}/mo
                   </span>
                 </div>
-                <div className="rounded-2xl bg-[#E5EFE7] p-3 text-xs text-[#073D32]">
-                  <div className="font-semibold">{t.refundableDeposit}</div>
-                  <div className="mt-0.5 text-sm font-bold">
+                <div className="rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] p-3 text-xs text-[#202124]">
+                  <div className="font-semibold text-[#6B7280]">
+                    {t.refundableDeposit}
+                  </div>
+                  <div className="mt-0.5 text-sm font-bold text-[#202124]">
                     ₹{cost.refundableDeposit.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -775,21 +796,20 @@ export default function PropertyDetailPage() {
           {/* Direct Call / WhatsApp + Enquiry or Booking Request */}
           <div
             id="contact-owner"
-            className="rounded-3xl border border-[#EDE4DA] bg-white p-5 shadow-sm"
+            className="rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs"
           >
             <h2 className="font-heading text-base font-bold text-[#202124]">
               Contact Owner ({property.ownerName})
             </h2>
-            <p className="mt-0.5 text-xs text-[#727272]">
+            <p className="mt-0.5 text-xs text-[#6B7280]">
               Zero brokerage • Connect directly with the property owner
             </p>
 
-            {/* Quick Call / WhatsApp */}
             {property.ownerPhone && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <a
                   href={`tel:${property.ownerPhone}`}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-xs font-semibold text-[#202124] transition hover:border-[#F58220] hover:text-[#F58220]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#202124] transition hover:border-[#F58220] hover:text-[#F58220]"
                 >
                   <Phone className="h-3.5 w-3.5 text-[#F58220]" />
                   Call Owner
@@ -798,23 +818,22 @@ export default function PropertyDetailPage() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#E5EFE7] px-3 py-2 text-xs font-semibold text-[#073D32] transition hover:brightness-95"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#202124] transition hover:border-[#F58220] hover:text-[#F58220]"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
+                  <MessageCircle className="h-3.5 w-3.5 text-[#F58220]" />
                   WhatsApp
                 </a>
               </div>
             )}
 
-            {/* Mode Switch: Send Enquiry vs Request Booking */}
-            <div className="mt-4 grid grid-cols-2 rounded-xl bg-[#FFF8F0] p-1 text-xs font-semibold">
+            <div className="mt-4 grid grid-cols-2 rounded-xl bg-[#F3F4F6] p-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setContactMode('enquiry')}
                 className={`rounded-lg py-2 transition ${
                   contactMode === 'enquiry'
-                    ? 'bg-[#F58220] text-white shadow-sm'
-                    : 'text-[#727272] hover:text-[#202124]'
+                    ? 'bg-[#F58220] text-white shadow-xs'
+                    : 'text-[#6B7280] hover:text-[#202124]'
                 }`}
               >
                 Send Enquiry
@@ -824,8 +843,8 @@ export default function PropertyDetailPage() {
                 onClick={() => setContactMode('booking')}
                 className={`rounded-lg py-2 transition ${
                   contactMode === 'booking'
-                    ? 'bg-[#F58220] text-white shadow-sm'
-                    : 'text-[#727272] hover:text-[#202124]'
+                    ? 'bg-[#F58220] text-white shadow-xs'
+                    : 'text-[#6B7280] hover:text-[#202124]'
                 }`}
               >
                 Request Stay
@@ -834,10 +853,13 @@ export default function PropertyDetailPage() {
 
             {contactMode === 'enquiry' ? (
               enquirySent ? (
-                <div className="mt-4 rounded-2xl bg-[#E5EFE7] p-4 text-xs text-[#073D32]">
-                  <ShieldCheck className="mb-1 h-5 w-5 text-[#0B5B46]" />
-                  Enquiry submitted! Track status anytime in{' '}
-                  <Link href="/enquiries" className="font-bold underline">
+                <div className="mt-4 rounded-2xl border border-[#F58220]/30 bg-[#F58220]/5 p-4 text-xs text-[#202124]">
+                  <ShieldCheck className="mb-1 h-5 w-5 text-[#F58220]" />
+                  Enquiry saved! Track updates anytime in{' '}
+                  <Link
+                    href="/enquiries"
+                    className="font-bold text-[#F58220] underline"
+                  >
                     My Enquiries
                   </Link>
                   .
@@ -850,7 +872,7 @@ export default function PropertyDetailPage() {
                     placeholder="Your Full Name"
                     value={studentName}
                     onChange={(e) => setStudentNameInput(e.target.value)}
-                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                   />
                   <input
                     type="tel"
@@ -858,18 +880,18 @@ export default function PropertyDetailPage() {
                     placeholder="Mobile Number (+91...)"
                     value={studentPhone}
                     onChange={(e) => setStudentPhoneInput(e.target.value)}
-                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                   />
                   <input
                     type="text"
                     placeholder="College / Exam Preparation (Optional)"
                     value={collegeName}
                     onChange={(e) => setCollegeNameInput(e.target.value)}
-                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] text-[#727272]">
+                      <label className="text-[11px] text-[#6B7280]">
                         Budget (₹/mo)
                       </label>
                       <input
@@ -877,23 +899,23 @@ export default function PropertyDetailPage() {
                         placeholder={String(cost?.monthlyTotal ?? 6000)}
                         value={budget}
                         onChange={(e) => setBudget(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#727272]">
+                      <label className="text-[11px] text-[#6B7280]">
                         Move-in Date
                       </label>
                       <input
                         type="date"
                         value={moveInDate}
                         onChange={(e) => setMoveInDate(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="flex items-center gap-1 text-xs text-[#727272]">
+                    <label className="flex items-center gap-1 text-xs text-[#6B7280]">
                       <Calendar className="h-3.5 w-3.5" />
                       Preferred Visit Date (Optional)
                     </label>
@@ -901,7 +923,7 @@ export default function PropertyDetailPage() {
                       type="date"
                       value={visitDate}
                       onChange={(e) => setVisitDate(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <textarea
@@ -909,7 +931,7 @@ export default function PropertyDetailPage() {
                     placeholder="Questions for the owner (meals, Wi-Fi, timing)..."
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                   />
                   <TurnstileWidget onVerify={setTurnstileToken} />
                   <Button type="submit" fullWidth>
@@ -919,21 +941,22 @@ export default function PropertyDetailPage() {
                 </form>
               )
             ) : bookingSent ? (
-              <div className="mt-4 rounded-2xl bg-[#FCEBDD] p-4 text-xs text-[#9A4400]">
+              <div className="mt-4 rounded-2xl border border-[#F58220]/30 bg-[#F58220]/5 p-4 text-xs text-[#202124]">
                 <Sparkles className="mb-1 h-5 w-5 text-[#F58220]" />
-                Stay request submitted! Your request is awaiting owner
-                confirmation. Track it in{' '}
-                <Link href="/bookings" className="font-bold underline">
+                Stay request submitted! Awaiting owner confirmation. Track it in{' '}
+                <Link
+                  href="/bookings"
+                  className="font-bold text-[#F58220] underline"
+                >
                   My Bookings
                 </Link>
                 .
               </div>
             ) : (
               <form onSubmit={handleBookingRequest} className="mt-4 space-y-3">
-                <div className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] p-2.5 text-[11px] text-[#727272]">
+                <div className="rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] p-2.5 text-[11px] text-[#6B7280]">
                   Submitting a stay request does not collect any payment and is
-                  not confirmed until the property owner approves bed
-                  availability.
+                  not confirmed until the owner approves bed availability.
                 </div>
                 <input
                   type="text"
@@ -941,7 +964,7 @@ export default function PropertyDetailPage() {
                   placeholder="Your Full Name"
                   value={studentName}
                   onChange={(e) => setStudentNameInput(e.target.value)}
-                  className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="tel"
@@ -949,10 +972,10 @@ export default function PropertyDetailPage() {
                   placeholder="Mobile Number (+91...)"
                   value={studentPhone}
                   onChange={(e) => setStudentPhoneInput(e.target.value)}
-                  className="w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                 />
                 <div>
-                  <label className="text-xs font-medium text-[#727272]">
+                  <label className="text-xs font-medium text-[#6B7280]">
                     Expected Check-in Date *
                   </label>
                   <input
@@ -960,7 +983,7 @@ export default function PropertyDetailPage() {
                     required
                     value={moveInDate}
                     onChange={(e) => setMoveInDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-sm focus:border-[#F58220] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <Button type="submit" fullWidth>
@@ -971,13 +994,13 @@ export default function PropertyDetailPage() {
           </div>
 
           {/* Report Suspicious Listing */}
-          <div className="rounded-3xl border border-[#EDE4DA] bg-white p-4">
+          <div className="rounded-2xl border border-[#F3F4F6] bg-white p-4 shadow-xs">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#202124]">
               <Flag className="h-3.5 w-3.5 text-rose-500" />
               Report Suspicious or Misleading Listing
             </div>
             {reportSent ? (
-              <p className="mt-2 text-xs text-[#0B5B46]">
+              <p className="mt-2 text-xs text-[#F58220]">
                 Report submitted for review. Thank you for keeping StudentStay
                 trustworthy.
               </p>
@@ -988,7 +1011,7 @@ export default function PropertyDetailPage() {
                   placeholder="Reason (e.g. wrong price, misleading info)"
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
-                  className="flex-1 rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-1.5 text-xs focus:border-[#F58220] focus:outline-none"
+                  className="flex-1 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1.5 text-xs text-[#202124] focus:border-[#F58220] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -1003,18 +1026,18 @@ export default function PropertyDetailPage() {
         </div>
       </div>
 
-      {/* Mobile Safe-Area Contact Owner Bar (positioned cleanly above MobilePillNav) */}
+      {/* Mobile Safe-Area Contact Owner Bar above Glass Dock */}
       <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-md px-4 lg:hidden">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#EDE4DA] bg-white px-4 py-2.5 shadow-[0_8px_24px_rgba(32,33,36,0.12)]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3F4F6] bg-white/95 px-4 py-2.5 shadow-[0_8px_24px_rgba(32,33,36,0.12)] backdrop-blur">
           <div>
-            <div className="text-[10px] text-[#727272]">True Monthly Cost</div>
+            <div className="text-[10px] text-[#6B7280]">True Monthly Cost</div>
             <div className="font-heading text-sm font-extrabold text-[#F58220]">
               ₹{cost?.monthlyTotal.toLocaleString('en-IN')}/mo
             </div>
           </div>
           <a
             href="#contact-owner"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F58220] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#E66E0B]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#F58220] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#E66E0B]"
           >
             <Phone className="h-3.5 w-3.5" />
             Contact Owner

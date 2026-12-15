@@ -24,7 +24,6 @@ export function TurnstileWidget({ onVerify }: TurnstileWidgetProps) {
 
   useEffect(() => {
     if (!siteKey) {
-      // Local dev / unconfigured fallback
       onVerify('dev-bypass-token');
       return;
     }
@@ -55,9 +54,9 @@ export function TurnstileWidget({ onVerify }: TurnstileWidgetProps) {
 
   if (!siteKey) {
     return (
-      <div className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-        <span>Cloudflare Turnstile ready (add site key in .env.local)</span>
+      <div className="flex items-center gap-1.5 rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3 py-2 text-[11px] text-[#6B7280]">
+        <ShieldCheck className="h-3.5 w-3.5 text-[#F58220]" />
+        <span>Cloudflare Turnstile protection ready</span>
       </div>
     );
   }

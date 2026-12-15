@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ArrowRight, MapPin } from 'lucide-react';
@@ -20,24 +20,36 @@ export default function PropertyMap({
 }: PropertyMapProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<L.Map | null>(null);
+
+  const validProperties = useMemo(
+    () =>
+      properties.filter(
+        (p) =>
+          Number.isFinite(p.lat) &&
+          Number.isFinite(p.lng) &&
+          !(p.lat === 0 && p.lng === 0)
+      ),
+    [properties]
+  );
+
   const [focusedId, setFocusedId] = useState<string | null>(
-    properties[0]?.id ?? null
+    validProperties[0]?.id ?? null
   );
 
   useEffect(() => {
-    if (!mapRef.current) return;
+    if (!mapRef.current || validProperties.length === 0) return;
 
     if (instanceRef.current) {
       instanceRef.current.remove();
       instanceRef.current = null;
     }
 
-    const centerLat = selectedCollege?.lat ?? properties[0]?.lat ?? 16.8302;
-    const centerLng = selectedCollege?.lng ?? properties[0]?.lng ?? 75.71;
+    const centerLat = selectedCollege?.lat ?? validProperties[0].lat;
+    const centerLng = selectedCollege?.lng ?? validProperties[0].lng;
 
     const map = L.map(mapRef.current).setView(
       [centerLat, centerLng],
-      selectedCollege ? 13 : properties.length === 1 ? 14 : 6
+      selectedCollege ? 13 : validProperties.length === 1 ? 14 : 6
     );
     instanceRef.current = map;
 
@@ -57,7 +69,7 @@ export default function PropertyMap({
       }).addTo(map);
     }
 
-    properties.forEach((p) => {
+    validProperties.forEach((p) => {
       const lowest = getLowestMonthlyCost(p);
       const isSelected = p.id === focusedId;
       const priceIcon = L.divIcon({
@@ -81,17 +93,29 @@ export default function PropertyMap({
       map.remove();
       instanceRef.current = null;
     };
-  }, [properties, selectedCollege, focusedId]);
+  }, [validProperties, selectedCollege, focusedId]);
+
+  if (validProperties.length === 0) {
+    return (
+      <div className="flex h-[320px] flex-col items-center justify-center rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-6 text-center text-xs text-[#6B7280]">
+        <MapPin className="mb-2 h-6 w-6 text-[#F58220]" />
+        <p className="font-semibold text-[#202124]">
+          No map coordinates available for the current results.
+        </p>
+        <p className="mt-1">Switch to List view or broaden your filters.</p>
+      </div>
+    );
+  }
 
   const focusedProperty =
-    properties.find((p) => p.id === focusedId) ?? properties[0];
+    validProperties.find((p) => p.id === focusedId) ?? validProperties[0];
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-[#EDE4DA] bg-white shadow-sm">
+    <div className="relative overflow-hidden rounded-2xl border border-[#F3F4F6] bg-white shadow-sm">
       <div ref={mapRef} className="h-[460px] w-full" />
 
       {focusedProperty && (
-        <div className="absolute bottom-3 left-3 right-3 z-[400] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#EDE4DA] bg-white/95 p-3 shadow-xl backdrop-blur">
+        <div className="absolute bottom-3 left-3 right-3 z-[400] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#F3F4F6] bg-white/95 p-3 shadow-xl backdrop-blur">
           <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -103,7 +127,7 @@ export default function PropertyMap({
               <div className="truncate font-heading text-sm font-bold text-[#202124]">
                 {focusedProperty.name}
               </div>
-              <div className="flex items-center gap-1 truncate text-[11px] text-[#727272]">
+              <div className="flex items-center gap-1 truncate text-[11px] text-[#6B7280]">
                 <MapPin className="h-3 w-3 shrink-0 text-[#F58220]" />
                 <span className="truncate">
                   {focusedProperty.locality}, {focusedProperty.city}

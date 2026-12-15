@@ -124,6 +124,7 @@ export default function AddPropertyWizardPage() {
       type,
       gender,
       city: city.trim(),
+      state: stateName.trim(),
       locality: locality.trim(),
       address:
         address.trim() || `${locality.trim()}, ${city.trim()}, ${stateName}`,

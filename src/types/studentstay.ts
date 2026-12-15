@@ -52,6 +52,8 @@ export interface RoomTypeOption {
 
 export interface PropertyReview {
   id: string;
+  propertyId?: string;
+  studentId?: string;
   studentName: string;
   collegeName: string;
   stayDuration: string;
@@ -75,6 +77,7 @@ export interface Property {
   type: PropertyType;
   gender: GenderType;
   city: string;
+  state?: string;
   locality: string;
   address: string;
   pincode: string;
@@ -102,6 +105,8 @@ export interface Enquiry {
   id: string;
   propertyId: string;
   propertyName: string;
+  studentId?: string;
+  ownerId?: string;
   studentName: string;
   studentPhone: string;
   collegeName: string;
@@ -110,10 +115,17 @@ export interface Enquiry {
   moveInDate?: string;
   message: string;
   visitDate?: string;
-  status: 'Pending' | 'Contacted' | 'Responded' | 'Visit Scheduled' | 'Closed' | 'Cancelled';
+  status:
+    | 'Pending'
+    | 'Contacted'
+    | 'Responded'
+    | 'Visit Scheduled'
+    | 'Closed'
+    | 'Cancelled';
   ownerReply?: string;
   ownerNotes?: string;
   createdAt: string;
+  persistedToFirestore?: boolean;
 }
 
 export interface RoommateProfile {
@@ -137,17 +149,34 @@ export interface SuspiciousReport {
   propertyName: string;
   reason: string;
   reportedBy: string;
+  reporterId?: string;
   status: 'Open' | 'Resolved' | 'Dismissed';
   createdAt: string;
 }
 
 export interface NotificationItem {
   id: string;
+  userId?: string;
   title: string;
   message: string;
   type: 'enquiry' | 'availability' | 'saved' | 'verification';
   read: boolean;
   createdAt: string;
+}
+
+export interface NotificationPreferences {
+  enquiryAlerts: boolean;
+  availabilityAlerts: boolean;
+}
+
+export interface SupportTicket {
+  id: string;
+  userId?: string;
+  subject: string;
+  details: string;
+  status: 'Open' | 'Resolved';
+  createdAt: string;
+  persistedToFirestore?: boolean;
 }
 
 export interface StudentPreferences {
@@ -170,6 +199,8 @@ export interface BookingRequest {
   id: string;
   propertyId: string;
   propertyName: string;
+  studentId?: string;
+  ownerId?: string;
   sharing: SharingType;
   moveInDate: string;
   monthlyRent: number;

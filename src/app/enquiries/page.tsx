@@ -9,10 +9,15 @@ import {
   MessageCircle,
   MessageSquare,
   Phone,
+  Plus,
+  Send,
   XCircle,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { Enquiry } from '@/types/studentstay';
+import { useAuth } from '@/context/AuthContext';
+import { isPubliclyVisibleProperty } from '@/lib/intelligence';
+import { Enquiry, SharingType } from '@/types/studentstay';
+import { StudentAuthGuard } from '@/components/StudentAuthGuard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/States';
@@ -33,207 +38,360 @@ function formatPhoneDigits(raw: string): string {
 
 function getEnquiryBadgeVariant(
   status: Enquiry['status']
-): 'orange' | 'peach' | 'sage' | 'neutral' | 'danger' {
+): 'orange' | 'subtle' | 'neutral' | 'danger' {
   switch (status) {
     case 'Visit Scheduled':
-      return 'orange';
     case 'Responded':
+      return 'orange';
     case 'Contacted':
-      return 'sage';
+    case 'Pending':
+      return 'subtle';
     case 'Cancelled':
       return 'danger';
-    case 'Closed':
-      return 'neutral';
     default:
-      return 'peach';
+      return 'neutral';
   }
 }
 
 export default function StudentEnquiriesPage() {
-  const { enquiries, properties, cancelEnquiry } = useApp();
+  const { enquiries, properties, addEnquiry, cancelEnquiry } = useApp();
+  const { profile } = useAuth();
+  const visibleProps = properties.filter(isPubliclyVisibleProperty);
+
   const [filter, setFilter] = useState<FilterTab>('All');
+  const [composeOpen, setComposeOpen] = useState(false);
+
+  const [selectedPropId, setSelectedPropId] = useState(
+    visibleProps[0]?.id ?? ''
+  );
+  const activeProp =
+    visibleProps.find((p) => p.id === selectedPropId) ?? visibleProps[0];
+
+  const [sharingInput, setSharingInput] = useState<SharingType | null>(null);
+  const [budget, setBudget] = useState('');
+  const [moveInDate, setMoveInDate] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const sharing = sharingInput ?? activeProp?.roomTypes[0]?.sharing ?? 'Double';
+
+  const handleComposeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeProp || !message.trim()) return;
+    setSubmitting(true);
+    try {
+      await addEnquiry({
+        propertyId: activeProp.id,
+        propertyName: activeProp.name,
+        studentName: profile?.name || 'Student',
+        studentPhone: profile?.phone || '+91 90000 00000',
+        collegeName: profile?.college || 'Independent Student',
+        sharingPreference: sharing,
+        budget: budget ? Number(budget) : undefined,
+        moveInDate: moveInDate || undefined,
+        message: message.trim(),
+      });
+      setMessage('');
+      setBudget('');
+      setMoveInDate('');
+      setComposeOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const filtered = enquiries.filter(
     (e) => filter === 'All' || e.status === filter
   );
 
   return (
-    <div className="space-y-6 pb-24 lg:pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
-            <MessageSquare className="h-6 w-6 text-[#F58220]" />
-            My Enquiries ({enquiries.length})
-          </h1>
-          <p className="mt-1 text-sm text-[#727272]">
-            Track your direct messages, visit requests, and owner replies.
-          </p>
+    <StudentAuthGuard>
+      <div className="space-y-6 pb-24 lg:pb-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
+              <MessageSquare className="h-6 w-6 text-[#F58220]" />
+              My Enquiries ({enquiries.length})
+            </h1>
+            <p className="mt-1 text-sm text-[#6B7280]">
+              Track direct messages, visit requests, and owner replies.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setComposeOpen((o) => !o)}
+            >
+              <Plus className="h-4 w-4" />
+              {composeOpen ? 'Close Form' : 'New Enquiry'}
+            </Button>
+            <Link href="/bookings">
+              <Button variant="secondary" size="sm">
+                <CalendarCheck className="h-4 w-4" />
+                Stay Requests
+              </Button>
+            </Link>
+          </div>
         </div>
 
-        <Link href="/bookings">
-          <Button variant="secondary" size="sm">
-            <CalendarCheck className="h-4 w-4" />
-            Stay Requests
-          </Button>
-        </Link>
-      </div>
-
-      {/* Filter Pills */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            'All',
-            'Pending',
-            'Contacted',
-            'Responded',
-            'Visit Scheduled',
-            'Closed',
-            'Cancelled',
-          ] as FilterTab[]
-        ).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setFilter(tab)}
-            className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
-              filter === tab
-                ? 'border-[#F58220] bg-[#F58220] text-white shadow-xs'
-                : 'border-[#EDE4DA] bg-white text-[#727272] hover:border-[#F58220] hover:text-[#202124]'
-            }`}
+        {/* Direct Enquiry Composer inside /enquiries */}
+        {composeOpen && (
+          <form
+            onSubmit={handleComposeSubmit}
+            className="space-y-4 rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs"
           >
-            {tab}
-          </button>
-        ))}
-      </div>
+            <h2 className="font-heading text-base font-bold text-[#202124]">
+              Create New Enquiry
+            </h2>
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No enquiries in this status"
-          description="Open any PG or hostel and click Contact Owner to send an enquiry or schedule a visit."
-          action={
-            <Link href="/search">
-              <Button>Find Stays</Button>
-            </Link>
-          }
-        />
-      ) : (
-        <div className="space-y-4">
-          {filtered.map((enq) => {
-            const prop = properties.find((p) => p.id === enq.propertyId);
-            const phone = prop?.ownerPhone ?? '';
-            const canCancel =
-              enq.status !== 'Closed' && enq.status !== 'Cancelled';
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-semibold text-[#202124]">
+                  Select Property
+                </label>
+                <select
+                  value={activeProp?.id ?? ''}
+                  onChange={(e) => {
+                    setSelectedPropId(e.target.value);
+                    setSharingInput(null);
+                  }}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:outline-none"
+                >
+                  {visibleProps.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.city})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#202124]">
+                  Preferred Room Type
+                </label>
+                <select
+                  value={sharing}
+                  onChange={(e) =>
+                    setSharingInput(e.target.value as SharingType)
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:outline-none"
+                >
+                  {(activeProp?.roomTypes ?? []).map((r) => (
+                    <option key={r.id} value={r.sharing}>
+                      {r.sharing}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-            return (
-              <div
-                key={enq.id}
-                className="rounded-3xl border border-[#EDE4DA] bg-white p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <Link
-                      href={`/property/${enq.propertyId}`}
-                      className="font-heading text-base font-bold text-[#202124] hover:text-[#F58220]"
-                    >
-                      {enq.propertyName}
-                    </Link>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#727272]">
-                      <span>{enq.sharingPreference} Sharing</span>
-                      <span>•</span>
-                      <span>Sent on {enq.createdAt}</span>
-                      {enq.budget && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-semibold text-[#202124]">
+                  Monthly Budget (₹)
+                </label>
+                <input
+                  type="number"
+                  placeholder="e.g. 7500"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#202124]">
+                  Expected Move-in Date
+                </label>
+                <input
+                  type="date"
+                  value={moveInDate}
+                  onChange={(e) => setMoveInDate(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-[#202124]">
+                Message for Owner *
+              </label>
+              <textarea
+                rows={2}
+                required
+                placeholder="Ask about bed availability, meals, or visit timings..."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:outline-none"
+              />
+            </div>
+
+            <Button type="submit" size="sm" disabled={submitting}>
+              <Send className="h-3.5 w-3.5" />
+              {submitting ? 'Submitting...' : 'Send Enquiry'}
+            </Button>
+          </form>
+        )}
+
+        {/* Filter Pills */}
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              'All',
+              'Pending',
+              'Contacted',
+              'Responded',
+              'Visit Scheduled',
+              'Closed',
+              'Cancelled',
+            ] as FilterTab[]
+          ).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setFilter(tab)}
+              className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
+                filter === tab
+                  ? 'border-[#F58220] bg-[#F58220] text-white shadow-xs'
+                  : 'border-[#F3F4F6] bg-white text-[#6B7280] hover:border-[#F58220] hover:text-[#202124]'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        {filtered.length === 0 ? (
+          <EmptyState
+            title="No enquiries in this status"
+            description="Submit a new enquiry above or open any PG/hostel detail page to contact an owner."
+            action={
+              <Link href="/search">
+                <Button>Find Stays</Button>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="space-y-4">
+            {filtered.map((enq) => {
+              const prop = properties.find((p) => p.id === enq.propertyId);
+              const phone = prop?.ownerPhone ?? '';
+              const canCancel =
+                enq.status !== 'Closed' && enq.status !== 'Cancelled';
+
+              return (
+                <div
+                  key={enq.id}
+                  className="rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <Link
+                        href={`/property/${enq.propertyId}`}
+                        className="font-heading text-base font-bold text-[#202124] hover:text-[#F58220]"
+                      >
+                        {enq.propertyName}
+                      </Link>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#6B7280]">
+                        <span>{enq.sharingPreference} Sharing</span>
+                        <span>•</span>
+                        <span>Sent on {enq.createdAt}</span>
+                        {enq.budget && (
+                          <>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-0.5 font-semibold text-[#202124]">
+                              <IndianRupee className="h-3 w-3 text-[#F58220]" />
+                              Budget ₹{enq.budget.toLocaleString('en-IN')}/mo
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <Badge variant={getEnquiryBadgeVariant(enq.status)}>
+                      {enq.status}
+                    </Badge>
+                  </div>
+
+                  <p className="mt-3 rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] p-3 text-sm text-[#202124]">
+                    &ldquo;{enq.message}&rdquo;
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                    {enq.moveInDate && (
+                      <div className="inline-flex items-center gap-1.5 font-semibold text-[#202124]">
+                        <Calendar className="h-3.5 w-3.5 text-[#F58220]" />
+                        Expected Move-in: {enq.moveInDate}
+                      </div>
+                    )}
+                    {enq.visitDate && (
+                      <div className="inline-flex items-center gap-1.5 font-semibold text-[#F58220]">
+                        <Calendar className="h-3.5 w-3.5" />
+                        Requested Visit Date: {enq.visitDate}
+                      </div>
+                    )}
+                  </div>
+
+                  {enq.ownerReply && (
+                    <div className="mt-3 rounded-xl border border-[#F58220]/30 bg-[#F58220]/5 p-3 text-xs text-[#202124]">
+                      <span className="font-bold text-[#E66E0B]">
+                        Owner Reply:{' '}
+                      </span>
+                      {enq.ownerReply}
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F3F4F6] pt-3">
+                    <div className="flex flex-wrap gap-2">
+                      {phone && (
                         <>
-                          <span>•</span>
-                          <span className="inline-flex items-center gap-0.5 font-semibold text-[#202124]">
-                            <IndianRupee className="h-3 w-3 text-[#F58220]" />
-                            Budget ₹{enq.budget.toLocaleString('en-IN')}/mo
-                          </span>
+                          <a
+                            href={`tel:${phone}`}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-xs font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
+                          >
+                            <Phone className="h-3.5 w-3.5 text-[#F58220]" />
+                            Call
+                          </a>
+                          <a
+                            href={`https://wa.me/${formatPhoneDigits(
+                              phone
+                            )}?text=${encodeURIComponent(
+                              `Hi, following up on my StudentStay enquiry for ${enq.propertyName}.`
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-xs font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5 text-[#F58220]" />
+                            WhatsApp
+                          </a>
                         </>
                       )}
+                      <Link
+                        href={`/property/${enq.propertyId}`}
+                        className="inline-flex items-center rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#202124]"
+                      >
+                        View Property
+                      </Link>
                     </div>
-                  </div>
 
-                  <Badge variant={getEnquiryBadgeVariant(enq.status)}>
-                    {enq.status}
-                  </Badge>
-                </div>
-
-                <p className="mt-3 rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] p-3 text-sm text-[#202124]">
-                  &ldquo;{enq.message}&rdquo;
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                  {enq.moveInDate && (
-                    <div className="inline-flex items-center gap-1.5 font-semibold text-[#202124]">
-                      <Calendar className="h-3.5 w-3.5 text-[#F58220]" />
-                      Expected Move-in: {enq.moveInDate}
-                    </div>
-                  )}
-                  {enq.visitDate && (
-                    <div className="inline-flex items-center gap-1.5 font-semibold text-[#F58220]">
-                      <Calendar className="h-3.5 w-3.5" />
-                      Requested Visit Date: {enq.visitDate}
-                    </div>
-                  )}
-                </div>
-
-                {enq.ownerReply && (
-                  <div className="mt-3 rounded-2xl border border-[#DCEFE6] bg-[#E5EFE7]/75 p-3 text-xs text-[#073D32]">
-                    <span className="font-bold">Owner Reply: </span>
-                    {enq.ownerReply}
-                  </div>
-                )}
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDE4DA] pt-3">
-                  <div className="flex flex-wrap gap-2">
-                    {phone && (
-                      <>
-                        <a
-                          href={`tel:${phone}`}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-1.5 text-xs font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
-                        >
-                          <Phone className="h-3.5 w-3.5 text-[#F58220]" />
-                          Call
-                        </a>
-                        <a
-                          href={`https://wa.me/${formatPhoneDigits(
-                            phone
-                          )}?text=${encodeURIComponent(
-                            `Hi, following up on my StudentStay enquiry for ${enq.propertyName}.`
-                          )}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5EFE7] px-3 py-1.5 text-xs font-semibold text-[#073D32] hover:brightness-95"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                          WhatsApp
-                        </a>
-                      </>
+                    {canCancel && (
+                      <button
+                        type="button"
+                        onClick={() => cancelEnquiry(enq.id)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        Cancel Enquiry
+                      </button>
                     )}
-                    <Link
-                      href={`/property/${enq.propertyId}`}
-                      className="inline-flex items-center rounded-xl border border-[#EDE4DA] px-3 py-1.5 text-xs font-semibold text-[#727272] hover:text-[#202124]"
-                    >
-                      View Property
-                    </Link>
                   </div>
-
-                  {canCancel && (
-                    <button
-                      type="button"
-                      onClick={() => cancelEnquiry(enq.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"
-                    >
-                      <XCircle className="h-3.5 w-3.5" />
-                      Cancel Enquiry
-                    </button>
-                  )}
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </StudentAuthGuard>
   );
 }

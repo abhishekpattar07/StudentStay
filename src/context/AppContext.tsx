@@ -7,8 +7,10 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
@@ -27,13 +29,21 @@ import {
   Language,
   ListingStatus,
   NotificationItem,
+  NotificationPreferences,
   Property,
   PropertyReview,
   RoommateProfile,
   RoomTypeOption,
+  SupportTicket,
   SuspiciousReport,
   VerificationStatus,
 } from '@/types/studentstay';
+
+interface SavedSearchAlert {
+  id: string;
+  label: string;
+  query: string;
+}
 
 interface AppContextValue {
   language: Language;
@@ -48,7 +58,9 @@ interface AppContextValue {
   toggleCompare: (id: string) => void;
   clearCompare: () => void;
   enquiries: Enquiry[];
-  addEnquiry: (enq: Omit<Enquiry, 'id' | 'status' | 'createdAt'>) => void;
+  addEnquiry: (
+    enq: Omit<Enquiry, 'id' | 'status' | 'createdAt' | 'persistedToFirestore'>
+  ) => Promise<Enquiry>;
   cancelEnquiry: (id: string) => void;
   replyEnquiry: (id: string, reply: string, scheduleVisit?: boolean) => void;
   updateEnquiryOwnerState: (
@@ -77,68 +89,158 @@ interface AppContextValue {
   addReport: (propertyId: string, propertyName: string, reason: string) => void;
   resolveReport: (id: string, status: 'Resolved' | 'Dismissed') => void;
   notifications: NotificationItem[];
+  markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  notificationPrefs: NotificationPreferences;
+  updateNotificationPrefs: (prefs: NotificationPreferences) => void;
+  supportTickets: SupportTicket[];
+  submitSupportTicket: (subject: string, details: string) => Promise<SupportTicket>;
   recentSearches: string[];
   addRecentSearch: (query: string) => void;
-  savedSearches: { id: string; label: string; query: string }[];
+  savedSearches: SavedSearchAlert[];
   saveSearch: (label: string, query: string) => void;
   removeSavedSearch: (id: string) => void;
-  addProperty: (prop: Omit<Property, 'id' | 'viewCount' | 'reviews' | 'lastAvailabilityUpdate'>) => void;
+  addProperty: (
+    prop: Omit<Property, 'id' | 'viewCount' | 'reviews' | 'lastAvailabilityUpdate'>
+  ) => void;
   updateProperty: (id: string, updates: Partial<Property>) => void;
   setListingStatus: (id: string, status: ListingStatus) => void;
   duplicateProperty: (id: string) => void;
   removeProperty: (id: string) => void;
   addRoomToProperty: (propertyId: string, room: Omit<RoomTypeOption, 'id'>) => void;
-  updateRoomInProperty: (propertyId: string, roomId: string, updates: Partial<RoomTypeOption>) => void;
+  updateRoomInProperty: (
+    propertyId: string,
+    roomId: string,
+    updates: Partial<RoomTypeOption>
+  ) => void;
   deleteRoomFromProperty: (propertyId: string, roomId: string) => void;
-  updateBedAvailability: (propertyId: string, roomId: string, availableBeds: number) => void;
-  setVerificationStatus: (propertyId: string, status: VerificationStatus, notes?: string) => void;
-  addReview: (propertyId: string, review: Omit<PropertyReview, 'id' | 'createdAt' | 'status'>) => void;
+  updateBedAvailability: (
+    propertyId: string,
+    roomId: string,
+    availableBeds: number
+  ) => void;
+  setVerificationStatus: (
+    propertyId: string,
+    status: VerificationStatus,
+    notes?: string
+  ) => void;
+  addReview: (
+    propertyId: string,
+    review: Omit<PropertyReview, 'id' | 'createdAt' | 'status'>
+  ) => void;
   replyToReview: (propertyId: string, reviewId: string, reply: string) => void;
+}
+
+const STORAGE_KEYS = {
+  savedIds: 'studentstay_saved_ids',
+  recentIds: 'studentstay_recent_ids',
+  compareIds: 'studentstay_compare_ids',
+  enquiries: 'studentstay_enquiries',
+  bookings: 'studentstay_bookings',
+  notifications: 'studentstay_notifications',
+  recentSearches: 'studentstay_recent_searches',
+  savedSearches: 'studentstay_saved_searches',
+  notificationPrefs: 'studentstay_notification_prefs',
+  supportTickets: 'studentstay_support_tickets',
+  language: 'studentstay_language',
+};
+
+function readStorage<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage<T>(key: string, value: T) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore quota errors
+  }
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const [language, setLanguage] = useState<Language>('en');
+  const { user, profile } = useAuth();
+
+  const [language, setLanguageState] = useState<Language>('en');
   const [properties, setProperties] = useState<Property[]>(SEED_PROPERTIES);
-  const [savedIds, setSavedIds] = useState<string[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = window.localStorage.getItem('studentstay_saved_ids');
-        if (raw) return JSON.parse(raw) as string[];
-      } catch {
-        // ignore storage parse error
-      }
-    }
-    return ['pg-vij-1'];
-  });
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = window.localStorage.getItem('studentstay_recent_ids');
-        if (raw) return JSON.parse(raw) as string[];
-      } catch {
-        // ignore storage parse error
-      }
-    }
-    return ['pg-vij-1', 'pg-vij-2'];
-  });
-  const [compareIds, setCompareIds] = useState<string[]>(['pg-1', 'pg-2']);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
   const [enquiries, setEnquiries] = useState<Enquiry[]>(SEED_ENQUIRIES);
   const [bookings, setBookings] = useState<BookingRequest[]>([]);
   const [roommates, setRoommates] = useState<RoommateProfile[]>(SEED_ROOMMATES);
   const [reports, setReports] = useState<SuspiciousReport[]>(SEED_REPORTS);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(SEED_NOTIFICATIONS);
+  const [notifications, setNotifications] =
+    useState<NotificationItem[]>(SEED_NOTIFICATIONS);
+  const [notificationPrefs, setNotificationPrefs] =
+    useState<NotificationPreferences>({
+      enquiryAlerts: true,
+      availabilityAlerts: true,
+    });
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([
     'Vijayapura',
-    'BLDEA Engineering',
-    'Koramangala',
+    'Bengaluru',
+    'Pune',
   ]);
-  const [savedSearches, setSavedSearches] = useState<
-    { id: string; label: string; query: string }[]
-  >([]);
+  const [savedSearches, setSavedSearches] = useState<SavedSearchAlert[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    const hydrateLocal = async () => {
+      await Promise.resolve();
+      if (!mounted) return;
+      setLanguageState(readStorage<Language>(STORAGE_KEYS.language, 'en'));
+      setSavedIds(readStorage<string[]>(STORAGE_KEYS.savedIds, []));
+      setRecentlyViewedIds(readStorage<string[]>(STORAGE_KEYS.recentIds, []));
+      setCompareIds(readStorage<string[]>(STORAGE_KEYS.compareIds, []));
+      setEnquiries(readStorage<Enquiry[]>(STORAGE_KEYS.enquiries, SEED_ENQUIRIES));
+      setBookings(readStorage<BookingRequest[]>(STORAGE_KEYS.bookings, []));
+      setNotifications(
+        readStorage<NotificationItem[]>(
+          STORAGE_KEYS.notifications,
+          SEED_NOTIFICATIONS
+        )
+      );
+      setNotificationPrefs(
+        readStorage<NotificationPreferences>(STORAGE_KEYS.notificationPrefs, {
+          enquiryAlerts: true,
+          availabilityAlerts: true,
+        })
+      );
+      setSupportTickets(
+        readStorage<SupportTicket[]>(STORAGE_KEYS.supportTickets, [])
+      );
+      setRecentSearches(
+        readStorage<string[]>(STORAGE_KEYS.recentSearches, [
+          'Vijayapura',
+          'Bengaluru',
+          'Pune',
+        ])
+      );
+      setSavedSearches(
+        readStorage<SavedSearchAlert[]>(STORAGE_KEYS.savedSearches, [])
+      );
+    };
+    void hydrateLocal();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang);
+    writeStorage(STORAGE_KEYS.language, lang);
+  };
 
   useEffect(() => {
     if (!isFirebaseConfigured || !db) return;
@@ -147,12 +249,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async function hydrateFromFirestore() {
       if (!db) return;
       try {
-        const [propSnap, enqSnap, bkSnap] = await Promise.all([
-          getDocs(collection(db, 'properties')).catch(() => null),
-          getDocs(collection(db, 'enquiries')).catch(() => null),
-          getDocs(collection(db, 'bookings')).catch(() => null),
-        ]);
-
+        // Publicly readable properties (plus owner properties when authenticated)
+        const propSnap = await getDocs(collection(db, 'properties')).catch(() => null);
         if (!active) return;
 
         if (propSnap && !propSnap.empty) {
@@ -165,37 +263,101 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           });
         }
 
+        if (!user) return;
+
+        // Scoped authenticated queries compliant with firestore.rules
+        const roleFilterField = profile?.role === 'owner' ? 'ownerId' : 'studentId';
+        const [enqSnap, bkSnap, notifSnap, userSnap] = await Promise.all([
+          getDocs(
+            query(collection(db, 'enquiries'), where(roleFilterField, '==', user.uid))
+          ).catch(() => null),
+          getDocs(
+            query(collection(db, 'bookings'), where(roleFilterField, '==', user.uid))
+          ).catch(() => null),
+          getDocs(
+            query(collection(db, 'notifications'), where('userId', '==', user.uid))
+          ).catch(() => null),
+          getDoc(doc(db, 'users', user.uid)).catch(() => null),
+        ]);
+
+        if (!active) return;
+
         if (enqSnap && !enqSnap.empty) {
           const liveEnqs = enqSnap.docs.map(
-            (d) => ({ ...(d.data() as Enquiry), id: d.id })
+            (d) => ({ ...(d.data() as Enquiry), id: d.id, persistedToFirestore: true })
           );
           setEnquiries((prev) => {
             const liveIds = new Set(liveEnqs.map((e) => e.id));
-            return [...liveEnqs, ...prev.filter((e) => !liveIds.has(e.id))];
+            const merged = [...liveEnqs, ...prev.filter((e) => !liveIds.has(e.id))];
+            writeStorage(STORAGE_KEYS.enquiries, merged);
+            return merged;
           });
         }
 
         if (bkSnap && !bkSnap.empty) {
           const liveBookings = bkSnap.docs.map(
-            (d) => ({ ...(d.data() as BookingRequest), id: d.id, persistedToFirestore: true })
+            (d) => ({
+              ...(d.data() as BookingRequest),
+              id: d.id,
+              persistedToFirestore: true,
+            })
           );
-          setBookings(liveBookings);
+          setBookings((prev) => {
+            const liveIds = new Set(liveBookings.map((b) => b.id));
+            const merged = [
+              ...liveBookings,
+              ...prev.filter((b) => !liveIds.has(b.id) && !b.persistedToFirestore),
+            ];
+            writeStorage(STORAGE_KEYS.bookings, merged);
+            return merged;
+          });
         }
 
-        if (user) {
-          const userSnap = await getDoc(doc(db, 'users', user.uid)).catch(() => null);
-          if (userSnap?.exists()) {
-            const data = userSnap.data();
-            if (Array.isArray(data.favourites)) {
-              setSavedIds(data.favourites as string[]);
-            }
-            if (Array.isArray(data.recentlyViewed)) {
-              setRecentlyViewedIds(data.recentlyViewed as string[]);
-            }
+        if (notifSnap && !notifSnap.empty) {
+          const liveNotifs = notifSnap.docs.map(
+            (d) => ({ ...(d.data() as NotificationItem), id: d.id })
+          );
+          setNotifications((prev) => {
+            const liveIds = new Set(liveNotifs.map((n) => n.id));
+            const merged = [...liveNotifs, ...prev.filter((n) => !liveIds.has(n.id))];
+            writeStorage(STORAGE_KEYS.notifications, merged);
+            return merged;
+          });
+        }
+
+        if (userSnap?.exists()) {
+          const data = userSnap.data();
+          if (Array.isArray(data.favourites)) {
+            const favs = data.favourites as string[];
+            setSavedIds(favs);
+            writeStorage(STORAGE_KEYS.savedIds, favs);
+          }
+          if (Array.isArray(data.recentlyViewed)) {
+            const rv = data.recentlyViewed as string[];
+            setRecentlyViewedIds(rv);
+            writeStorage(STORAGE_KEYS.recentIds, rv);
+          }
+          if (Array.isArray(data.recentSearches)) {
+            const rs = data.recentSearches as string[];
+            setRecentSearches(rs);
+            writeStorage(STORAGE_KEYS.recentSearches, rs);
+          }
+          if (Array.isArray(data.savedSearches)) {
+            const ss = data.savedSearches as SavedSearchAlert[];
+            setSavedSearches(ss);
+            writeStorage(STORAGE_KEYS.savedSearches, ss);
+          }
+          if (
+            data.notificationPrefs &&
+            typeof data.notificationPrefs === 'object'
+          ) {
+            const np = data.notificationPrefs as NotificationPreferences;
+            setNotificationPrefs(np);
+            writeStorage(STORAGE_KEYS.notificationPrefs, np);
           }
         }
       } catch {
-        // Keep seeded demo data when Firestore permissions deny unauthenticated reads
+        // Keep seeded & localStorage fallback cleanly
       }
     }
 
@@ -203,24 +365,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, profile?.role]);
+
+  const syncUserField = (fields: Record<string, unknown>) => {
+    if (user && isFirebaseConfigured && db) {
+      setDoc(
+        doc(db, 'users', user.uid),
+        { ...fields, updatedAt: new Date().toISOString() },
+        { merge: true }
+      ).catch(() => {});
+    }
+  };
 
   const pushNotification = (
     title: string,
     message: string,
     type: NotificationItem['type']
   ) => {
-    setNotifications((prev) => [
-      {
-        id: `not-${Date.now()}`,
-        title,
-        message,
+    if (type === 'enquiry' && !notificationPrefs.enquiryAlerts) return;
+    if (type === 'availability' && !notificationPrefs.availabilityAlerts) return;
+
+    const createdAt = new Date().toISOString().slice(0, 10);
+    const localItem: NotificationItem = {
+      id: `not-${Date.now()}`,
+      ...(user ? { userId: user.uid } : {}),
+      title,
+      message,
+      type,
+      read: false,
+      createdAt,
+    };
+
+    setNotifications((prev) => {
+      const next = [localItem, ...prev];
+      writeStorage(STORAGE_KEYS.notifications, next);
+      return next;
+    });
+
+    if (user && isFirebaseConfigured && db) {
+      addDoc(collection(db, 'notifications'), {
+        userId: user.uid,
+        title: title.slice(0, 120),
+        message: message.slice(0, 500),
         type,
         read: false,
-        createdAt: 'Just now',
-      },
-      ...prev,
-    ]);
+        createdAt,
+      }).catch(() => {});
+    }
   };
 
   const toggleSaved = (id: string) => {
@@ -228,25 +419,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const next = prev.includes(id)
         ? prev.filter((item) => item !== id)
         : [...prev, id];
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('studentstay_saved_ids', JSON.stringify(next));
-      }
-      if (user && isFirebaseConfigured && db) {
-        setDoc(doc(db, 'users', user.uid), { favourites: next }, { merge: true }).catch(() => {});
-      }
+      writeStorage(STORAGE_KEYS.savedIds, next);
+      syncUserField({ favourites: next.slice(0, 100) });
       return next;
     });
   };
 
   const recordView = (id: string) => {
     setRecentlyViewedIds((prev) => {
-      const next = [id, ...prev.filter((x) => x !== id)].slice(0, 6);
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('studentstay_recent_ids', JSON.stringify(next));
-      }
-      if (user && isFirebaseConfigured && db) {
-        setDoc(doc(db, 'users', user.uid), { recentlyViewed: next }, { merge: true }).catch(() => {});
-      }
+      const next = [id, ...prev.filter((x) => x !== id)].slice(0, 10);
+      writeStorage(STORAGE_KEYS.recentIds, next);
+      syncUserField({ recentlyViewed: next.slice(0, 20) });
       return next;
     });
     setProperties((prev) =>
@@ -254,58 +437,124 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const cancelEnquiry = (id: string) => {
-    setEnquiries((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, status: 'Cancelled' } : e))
-    );
-  };
-
   const toggleCompare = (id: string) => {
     setCompareIds((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= 4) return prev; // Max 4 properties
-      return [...prev, id];
+      let next = prev;
+      if (prev.includes(id)) next = prev.filter((x) => x !== id);
+      else if (prev.length < 4) next = [...prev, id];
+      writeStorage(STORAGE_KEYS.compareIds, next);
+      return next;
     });
   };
 
-  const clearCompare = () => setCompareIds([]);
+  const clearCompare = () => {
+    setCompareIds([]);
+    writeStorage(STORAGE_KEYS.compareIds, []);
+  };
 
-  const addEnquiry = (enq: Omit<Enquiry, 'id' | 'status' | 'createdAt'>) => {
+  const addEnquiry = async (
+    enq: Omit<Enquiry, 'id' | 'status' | 'createdAt' | 'persistedToFirestore'>
+  ): Promise<Enquiry> => {
+    const prop = properties.find((p) => p.id === enq.propertyId);
+    const createdAt = new Date().toISOString().slice(0, 10);
+    const status = enq.visitDate ? 'Visit Scheduled' : 'Pending';
+    let docId = `enq-${Date.now()}`;
+    let persisted = false;
+
+    if (user && isFirebaseConfigured && db && prop && !prop.isDemo) {
+      try {
+        const firestorePayload: Record<string, unknown> = {
+          propertyId: enq.propertyId,
+          propertyName: enq.propertyName,
+          studentId: user.uid,
+          ownerId: prop.ownerId,
+          studentName: enq.studentName,
+          studentPhone: enq.studentPhone,
+          collegeName: enq.collegeName || 'Independent Student',
+          sharingPreference: enq.sharingPreference,
+          message: enq.message,
+          status,
+          createdAt,
+          ...(enq.budget !== undefined ? { budget: enq.budget } : {}),
+          ...(enq.moveInDate ? { moveInDate: enq.moveInDate } : {}),
+          ...(enq.visitDate ? { visitDate: enq.visitDate } : {}),
+        };
+        const ref = await addDoc(collection(db, 'enquiries'), firestorePayload);
+        docId = ref.id;
+        persisted = true;
+      } catch {
+        persisted = false;
+      }
+    }
+
     const newEnq: Enquiry = {
       ...enq,
-      id: `enq-${Date.now()}`,
-      status: enq.visitDate ? 'Visit Scheduled' : 'Pending',
-      createdAt: new Date().toISOString().slice(0, 10),
+      id: docId,
+      studentId: user?.uid || 'guest-student',
+      ...(prop ? { ownerId: prop.ownerId } : {}),
+      status,
+      createdAt,
+      persistedToFirestore: persisted,
     };
-    setEnquiries((prev) => [newEnq, ...prev]);
 
-    if (isFirebaseConfigured && db) {
-      addDoc(collection(db, 'enquiries'), newEnq).catch(() => {
-        // Keep local record if Firestore write fails or rules reject unauthenticated write
-      });
-    }
+    setEnquiries((prev) => {
+      const next = [newEnq, ...prev];
+      writeStorage(STORAGE_KEYS.enquiries, next);
+      return next;
+    });
 
     pushNotification(
       enq.visitDate ? 'Visit Request Recorded' : 'Enquiry Recorded',
       `Your ${enq.visitDate ? 'visit request' : 'enquiry'} for ${enq.propertyName} is saved in My Enquiries.`,
       'enquiry'
     );
+
+    return newEnq;
+  };
+
+  const cancelEnquiry = (id: string) => {
+    const existing = enquiries.find((e) => e.id === id);
+    setEnquiries((prev) => {
+      const next = prev.map((e) =>
+        e.id === id ? { ...e, status: 'Cancelled' as const } : e
+      );
+      writeStorage(STORAGE_KEYS.enquiries, next);
+      return next;
+    });
+
+    if (user && isFirebaseConfigured && db && existing?.persistedToFirestore) {
+      updateDoc(doc(db, 'enquiries', id), {
+        status: 'Cancelled',
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
   };
 
   const addBookingRequest = async (
     req: Omit<BookingRequest, 'id' | 'status' | 'createdAt' | 'persistedToFirestore'>
   ): Promise<BookingRequest> => {
+    const prop = properties.find((p) => p.id === req.propertyId);
+    const createdAt = new Date().toISOString().slice(0, 10);
     let persisted = false;
     let docId = `bk-${Date.now()}`;
-    const payload = {
-      ...req,
-      status: 'Requested' as const,
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
 
-    if (isFirebaseConfigured && db) {
+    if (user && isFirebaseConfigured && db && prop && !prop.isDemo) {
       try {
-        const ref = await addDoc(collection(db, 'bookings'), payload);
+        const firestorePayload: Record<string, unknown> = {
+          propertyId: req.propertyId,
+          propertyName: req.propertyName,
+          studentId: user.uid,
+          ownerId: prop.ownerId,
+          sharing: req.sharing,
+          moveInDate: req.moveInDate,
+          monthlyRent: req.monthlyRent,
+          securityDeposit: req.securityDeposit,
+          studentName: req.studentName,
+          studentPhone: req.studentPhone,
+          status: 'Requested',
+          createdAt,
+        };
+        const ref = await addDoc(collection(db, 'bookings'), firestorePayload);
         docId = ref.id;
         persisted = true;
       } catch {
@@ -314,16 +563,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     const created: BookingRequest = {
-      ...payload,
+      ...req,
       id: docId,
+      studentId: user?.uid || 'guest-student',
+      ...(prop ? { ownerId: prop.ownerId } : {}),
+      status: 'Requested',
+      createdAt,
       persistedToFirestore: persisted,
     };
-    setBookings((prev) => [created, ...prev]);
+
+    setBookings((prev) => {
+      const next = [created, ...prev];
+      writeStorage(STORAGE_KEYS.bookings, next);
+      return next;
+    });
+
     pushNotification(
       'Stay Request Submitted',
       `Your stay request for ${req.propertyName} (${req.sharing}) is awaiting owner confirmation.`,
       'enquiry'
     );
+
     return created;
   };
 
@@ -346,9 +606,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         )
       );
     }
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: 'Cancelled' } : b))
-    );
+
+    setBookings((prev) => {
+      const next = prev.map((b) =>
+        b.id === id ? { ...b, status: 'Cancelled' as const } : b
+      );
+      writeStorage(STORAGE_KEYS.bookings, next);
+      return next;
+    });
+
+    if (user && isFirebaseConfigured && db && existing?.persistedToFirestore) {
+      updateDoc(doc(db, 'bookings', id), {
+        status: 'Cancelled',
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
   };
 
   const processBookingAllocation = (
@@ -365,10 +637,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!target) return { ok: false, error: 'Booking not found.' };
 
     if (action === 'reject') {
-      setBookings((prev) =>
-        prev.map((b) => (b.id === bookingId ? { ...b, status: 'Rejected' } : b))
+      setBookings((prev) => {
+        const next = prev.map((b) =>
+          b.id === bookingId ? { ...b, status: 'Rejected' as const } : b
+        );
+        writeStorage(STORAGE_KEYS.bookings, next);
+        return next;
+      });
+      if (user && isFirebaseConfigured && db && target.persistedToFirestore) {
+        updateDoc(doc(db, 'bookings', bookingId), {
+          status: 'Rejected',
+          updatedAt: new Date().toISOString(),
+        }).catch(() => {});
+      }
+      pushNotification(
+        'Booking Update',
+        `Stay request for ${target.propertyName} was declined.`,
+        'enquiry'
       );
-      pushNotification('Booking Update', `Stay request for ${target.propertyName} was declined.`, 'enquiry');
       return { ok: true };
     }
 
@@ -377,15 +663,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { ok: true };
     }
 
-    // action === 'confirm': validate capacity & double-booking
     const prop = properties.find((p) => p.id === target.propertyId);
-    const room = prop?.roomTypes.find((r) => r.id === opts?.roomId) ?? prop?.roomTypes[0];
-    if (!prop || !room) return { ok: false, error: 'No room type found for this property.' };
+    const room =
+      prop?.roomTypes.find((r) => r.id === opts?.roomId) ?? prop?.roomTypes[0];
+    if (!prop || !room) {
+      return { ok: false, error: 'No room type found for this property.' };
+    }
     if (room.availableBeds <= 0) {
-      return { ok: false, error: `No vacant beds left in ${room.sharing} sharing.` };
+      return {
+        ok: false,
+        error: `No vacant beds left in ${room.sharing} sharing.`,
+      };
     }
 
-    const cleanBed = opts?.bedLabel?.trim() || `${room.sharing}-Bed-${room.availableBeds}`;
+    const cleanBed =
+      opts?.bedLabel?.trim() || `${room.sharing}-Bed-${room.availableBeds}`;
     const duplicateBed = bookings.some(
       (b) =>
         b.id !== bookingId &&
@@ -394,7 +686,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         b.allocatedBedLabel?.toLowerCase() === cleanBed.toLowerCase()
     );
     if (duplicateBed) {
-      return { ok: false, error: `Bed "${cleanBed}" is already allocated to an active booking.` };
+      return {
+        ok: false,
+        error: `Bed "${cleanBed}" is already allocated to an active booking.`,
+      };
     }
 
     setProperties((prev) =>
@@ -413,20 +708,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       )
     );
 
-    setBookings((prev) =>
-      prev.map((b) =>
+    const checkInDate = opts?.checkInDate || target.moveInDate;
+    setBookings((prev) => {
+      const next = prev.map((b) =>
         b.id === bookingId
           ? {
               ...b,
-              status: 'Confirmed',
+              status: 'Confirmed' as const,
               allocatedRoomId: room.id,
               allocatedBedLabel: cleanBed,
-              checkInDate: opts?.checkInDate || b.moveInDate,
+              checkInDate,
               checkOutDate: opts?.checkOutDate,
             }
           : b
-      )
-    );
+      );
+      writeStorage(STORAGE_KEYS.bookings, next);
+      return next;
+    });
+
+    if (user && isFirebaseConfigured && db && target.persistedToFirestore) {
+      updateDoc(doc(db, 'bookings', bookingId), {
+        status: 'Confirmed',
+        allocatedRoomId: room.id,
+        allocatedBedLabel: cleanBed,
+        checkInDate,
+        ...(opts?.checkOutDate ? { checkOutDate: opts.checkOutDate } : {}),
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
 
     pushNotification(
       'Booking Confirmed',
@@ -437,27 +746,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const replyEnquiry = (id: string, reply: string, scheduleVisit?: boolean) => {
-    setEnquiries((prev) =>
-      prev.map((e) =>
-        e.id === id
-          ? {
-              ...e,
-              ownerReply: reply,
-              status: scheduleVisit ? 'Visit Scheduled' : 'Responded',
-            }
-          : e
-      )
+    const nextStatus = scheduleVisit ? 'Visit Scheduled' : 'Responded';
+    setEnquiries((prev) => {
+      const next = prev.map((e) =>
+        e.id === id ? { ...e, ownerReply: reply, status: nextStatus as Enquiry['status'] } : e
+      );
+      writeStorage(STORAGE_KEYS.enquiries, next);
+      return next;
+    });
+    const existing = enquiries.find((e) => e.id === id);
+    if (user && isFirebaseConfigured && db && existing?.persistedToFirestore) {
+      updateDoc(doc(db, 'enquiries', id), {
+        ownerReply: reply,
+        status: nextStatus,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
+    pushNotification(
+      'Owner Responded',
+      `An owner replied to your enquiry: "${reply}"`,
+      'enquiry'
     );
-    pushNotification('Owner Responded', `An owner replied to your enquiry: "${reply}"`, 'enquiry');
   };
 
   const updateEnquiryOwnerState = (
     id: string,
     updates: Partial<Pick<Enquiry, 'status' | 'ownerReply' | 'ownerNotes'>>
   ) => {
-    setEnquiries((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, ...updates } : e))
-    );
+    setEnquiries((prev) => {
+      const next = prev.map((e) => (e.id === id ? { ...e, ...updates } : e));
+      writeStorage(STORAGE_KEYS.enquiries, next);
+      return next;
+    });
+    const existing = enquiries.find((e) => e.id === id);
+    if (user && isFirebaseConfigured && db && existing?.persistedToFirestore) {
+      updateDoc(doc(db, 'enquiries', id), {
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
   };
 
   const convertEnquiryToBooking = (enquiryId: string, moveInDate: string) => {
@@ -473,7 +800,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       propertyId: enq.propertyId,
       propertyName: enq.propertyName,
       sharing: room?.sharing ?? enq.sharingPreference,
-      moveInDate: moveInDate || enq.visitDate || new Date().toISOString().slice(0, 10),
+      moveInDate:
+        moveInDate || enq.visitDate || new Date().toISOString().slice(0, 10),
       monthlyRent: room ? room.monthlyRent + room.foodCharge : enq.budget ?? 7000,
       securityDeposit: room?.securityDeposit ?? 8000,
       studentName: enq.studentName,
@@ -481,50 +809,160 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       status: 'Owner Review',
       createdAt: new Date().toISOString().slice(0, 10),
     };
-    setBookings((prev) => [newBooking, ...prev]);
+    setBookings((prev) => {
+      const next = [newBooking, ...prev];
+      writeStorage(STORAGE_KEYS.bookings, next);
+      return next;
+    });
     updateEnquiryOwnerState(enquiryId, { status: 'Closed' });
   };
 
-  const addRoommateProfile = (profile: Omit<RoommateProfile, 'id'>) => {
-    setRoommates((prev) => [{ ...profile, id: `rmp-${Date.now()}` }, ...prev]);
+  const addRoommateProfile = (rmProfile: Omit<RoommateProfile, 'id'>) => {
+    setRoommates((prev) => [{ ...rmProfile, id: `rmp-${Date.now()}` }, ...prev]);
   };
 
   const addReport = (propertyId: string, propertyName: string, reason: string) => {
-    setReports((prev) => [
-      {
-        id: `rep-${Date.now()}`,
+    const createdAt = new Date().toISOString().slice(0, 10);
+    const newRep: SuspiciousReport = {
+      id: `rep-${Date.now()}`,
+      propertyId,
+      propertyName,
+      reason,
+      reportedBy: profile?.name || 'Student User',
+      ...(user ? { reporterId: user.uid } : {}),
+      status: 'Open',
+      createdAt,
+    };
+    setReports((prev) => [newRep, ...prev]);
+
+    const prop = properties.find((p) => p.id === propertyId);
+    if (user && isFirebaseConfigured && db && prop && !prop.isDemo) {
+      addDoc(collection(db, 'reports'), {
         propertyId,
         propertyName,
         reason,
-        reportedBy: 'Student User',
+        reportedBy: newRep.reportedBy,
+        reporterId: user.uid,
         status: 'Open',
-        createdAt: new Date().toISOString().slice(0, 10),
-      },
-      ...prev,
-    ]);
+        createdAt,
+      }).catch(() => {});
+    }
   };
 
   const resolveReport = (id: string, status: 'Resolved' | 'Dismissed') => {
-    setReports((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-  };
-
-  const markAllNotificationsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
-
-  const addRecentSearch = (query: string) => {
-    const clean = query.trim();
-    if (!clean) return;
-    setRecentSearches((prev) =>
-      [clean, ...prev.filter((q) => q.toLowerCase() !== clean.toLowerCase())].slice(0, 6)
+    setReports((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status } : r))
     );
   };
 
-  const saveSearch = (label: string, query: string) => {
-    setSavedSearches((prev) => [
-      { id: `srch-${Date.now()}`, label, query },
-      ...prev,
-    ]);
+  const markNotificationRead = (id: string) => {
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
+      writeStorage(STORAGE_KEYS.notifications, next);
+      return next;
+    });
+    if (user && isFirebaseConfigured && db && !id.startsWith('not-')) {
+      updateDoc(doc(db, 'notifications', id), {
+        read: true,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, read: true }));
+      writeStorage(STORAGE_KEYS.notifications, next);
+      return next;
+    });
+    if (user && isFirebaseConfigured && db) {
+      const firestore = db;
+      notifications.forEach((n) => {
+        if (!n.read && !n.id.startsWith('not-')) {
+          updateDoc(doc(firestore, 'notifications', n.id), {
+            read: true,
+            updatedAt: new Date().toISOString(),
+          }).catch(() => {});
+        }
+      });
+    }
+  };
+
+  const updateNotificationPrefs = (prefs: NotificationPreferences) => {
+    setNotificationPrefs(prefs);
+    writeStorage(STORAGE_KEYS.notificationPrefs, prefs);
+    syncUserField({ notificationPrefs: prefs });
+  };
+
+  const submitSupportTicket = async (
+    subject: string,
+    details: string
+  ): Promise<SupportTicket> => {
+    const createdAt = new Date().toISOString().slice(0, 10);
+    let docId = `sup-${Date.now()}`;
+    let persisted = false;
+
+    if (user && isFirebaseConfigured && db) {
+      try {
+        const ref = await addDoc(collection(db, 'support_tickets'), {
+          userId: user.uid,
+          subject: subject.trim(),
+          details: details.trim(),
+          status: 'Open',
+          createdAt,
+        });
+        docId = ref.id;
+        persisted = true;
+      } catch {
+        persisted = false;
+      }
+    }
+
+    const ticket: SupportTicket = {
+      id: docId,
+      ...(user ? { userId: user.uid } : {}),
+      subject: subject.trim(),
+      details: details.trim(),
+      status: 'Open',
+      createdAt,
+      persistedToFirestore: persisted,
+    };
+
+    setSupportTickets((prev) => {
+      const next = [ticket, ...prev];
+      writeStorage(STORAGE_KEYS.supportTickets, next);
+      return next;
+    });
+
+    return ticket;
+  };
+
+  const addRecentSearch = (searchQuery: string) => {
+    const clean = searchQuery.trim();
+    if (!clean) return;
+    setRecentSearches((prev) => {
+      const next = [
+        clean,
+        ...prev.filter((q) => q.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, 6);
+      writeStorage(STORAGE_KEYS.recentSearches, next);
+      syncUserField({ recentSearches: next.slice(0, 20) });
+      return next;
+    });
+  };
+
+  const saveSearch = (label: string, searchQuery: string) => {
+    const entry: SavedSearchAlert = {
+      id: `srch-${Date.now()}`,
+      label,
+      query: searchQuery,
+    };
+    setSavedSearches((prev) => {
+      const next = [entry, ...prev].slice(0, 20);
+      writeStorage(STORAGE_KEYS.savedSearches, next);
+      syncUserField({ savedSearches: next });
+      return next;
+    });
     pushNotification(
       'Search Alert Saved',
       `We will notify you when stays matching "${label}" are updated.`,
@@ -533,7 +971,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeSavedSearch = (id: string) => {
-    setSavedSearches((prev) => prev.filter((s) => s.id !== id));
+    setSavedSearches((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      writeStorage(STORAGE_KEYS.savedSearches, next);
+      syncUserField({ savedSearches: next });
+      return next;
+    });
   };
 
   const addProperty = (
@@ -553,7 +996,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateProperty = (id: string, updates: Partial<Property>) => {
     setProperties((prev) =>
       prev.map((p) =>
-        p.id === id ? { ...p, ...updates, lastAvailabilityUpdate: 'Just now' } : p
+        p.id === id
+          ? { ...p, ...updates, lastAvailabilityUpdate: 'Just now' }
+          : p
       )
     );
   };
@@ -595,7 +1040,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeProperty = (id: string) => {
-    // Safe removal: removes listing from active properties while keeping historical bookings & enquiries intact
     setProperties((prev) => prev.filter((p) => p.id !== id));
   };
 
@@ -606,14 +1050,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProperties((prev) =>
       prev.map((p) => {
         if (p.id !== propertyId) return p;
-        const safeMaint = Math.max(0, Math.min(room.totalBeds, room.maintenanceBeds ?? 0));
-        const safeAvail = Math.max(0, Math.min(room.totalBeds - safeMaint, room.availableBeds));
+        const safeMaint = Math.max(
+          0,
+          Math.min(room.totalBeds, room.maintenanceBeds ?? 0)
+        );
+        const safeAvail = Math.max(
+          0,
+          Math.min(room.totalBeds - safeMaint, room.availableBeds)
+        );
         return {
           ...p,
           lastAvailabilityUpdate: 'Just now',
           roomTypes: [
             ...p.roomTypes,
-            { ...room, id: `rm-${Date.now()}`, maintenanceBeds: safeMaint, availableBeds: safeAvail },
+            {
+              ...room,
+              id: `rm-${Date.now()}`,
+              maintenanceBeds: safeMaint,
+              availableBeds: safeAvail,
+            },
           ],
         };
       })
@@ -635,9 +1090,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             if (r.id !== roomId) return r;
             const merged = { ...r, ...updates };
             const total = Math.max(1, merged.totalBeds);
-            const maint = Math.max(0, Math.min(total, merged.maintenanceBeds ?? 0));
-            const avail = Math.max(0, Math.min(total - maint, merged.availableBeds));
-            return { ...merged, totalBeds: total, maintenanceBeds: maint, availableBeds: avail };
+            const maint = Math.max(
+              0,
+              Math.min(total, merged.maintenanceBeds ?? 0)
+            );
+            const avail = Math.max(
+              0,
+              Math.min(total - maint, merged.availableBeds)
+            );
+            return {
+              ...merged,
+              totalBeds: total,
+              maintenanceBeds: maint,
+              availableBeds: avail,
+            };
           }),
         };
       })
@@ -671,7 +1137,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           lastAvailabilityUpdate: 'Just now',
           roomTypes: p.roomTypes.map((r) =>
             r.id === roomId
-              ? { ...r, availableBeds: Math.max(0, Math.min(r.totalBeds, availableBeds)) }
+              ? {
+                  ...r,
+                  availableBeds: Math.max(
+                    0,
+                    Math.min(r.totalBeds, availableBeds)
+                  ),
+                }
               : r
           ),
         };
@@ -692,7 +1164,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProperties((prev) =>
       prev.map((p) =>
         p.id === propertyId
-          ? { ...p, verificationStatus: status, verificationNotes: notes ?? p.verificationNotes }
+          ? {
+              ...p,
+              verificationStatus: status,
+              verificationNotes: notes ?? p.verificationNotes,
+            }
           : p
       )
     );
@@ -714,10 +1190,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     propertyId: string,
     review: Omit<PropertyReview, 'id' | 'createdAt' | 'status'>
   ) => {
+    const createdAt = new Date().toISOString().slice(0, 10);
     const newRev: PropertyReview = {
       ...review,
+      propertyId,
+      ...(user ? { studentId: user.uid } : {}),
       id: `rev-${Date.now()}`,
-      createdAt: new Date().toISOString().slice(0, 10),
+      createdAt,
       status: 'Approved',
     };
     setProperties((prev) =>
@@ -725,9 +1204,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         p.id === propertyId ? { ...p, reviews: [newRev, ...p.reviews] } : p
       )
     );
+
+    const prop = properties.find((p) => p.id === propertyId);
+    if (user && isFirebaseConfigured && db && prop && !prop.isDemo) {
+      addDoc(collection(db, 'reviews'), {
+        propertyId,
+        studentId: user.uid,
+        studentName: review.studentName,
+        collegeName: review.collegeName,
+        stayDuration: review.stayDuration,
+        cleanliness: review.cleanliness,
+        food: review.food,
+        internet: review.internet,
+        facilities: review.facilities,
+        ownerResponsiveness: review.ownerResponsiveness,
+        comment: review.comment,
+        status: 'Approved',
+        createdAt,
+      }).catch(() => {});
+    }
   };
 
-  const replyToReview = (propertyId: string, reviewId: string, reply: string) => {
+  const replyToReview = (
+    propertyId: string,
+    reviewId: string,
+    reply: string
+  ) => {
     setProperties((prev) =>
       prev.map((p) =>
         p.id === propertyId
@@ -772,7 +1274,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addReport,
         resolveReport,
         notifications,
+        markNotificationRead,
         markAllNotificationsRead,
+        notificationPrefs,
+        updateNotificationPrefs,
+        supportTickets,
+        submitSupportTicket,
         recentSearches,
         addRecentSearch,
         savedSearches,

@@ -41,17 +41,24 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const GUEST_ROLE_KEY = 'studentstay_guest_role';
+const GUEST_PROFILE_KEY = 'studentstay_guest_profile';
+
+function omitUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  const clean: Partial<T> = {};
+  (Object.keys(obj) as Array<keyof T>).forEach((key) => {
+    if (obj[key] !== undefined) {
+      clean[key] = obj[key];
+    }
+  });
+  return clean;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [guestRole, setGuestRole] = useState<'student' | 'owner' | null>(null);
   const [profile, setProfile] = useState<StudentUserProfile | null>(null);
-  const [guestRole, setGuestRole] = useState<'student' | 'owner' | null>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = window.sessionStorage.getItem('studentstay_guest_role');
-      if (saved === 'student' || saved === 'owner') return saved;
-    }
-    return null;
-  });
-  const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
+  const [loading, setLoading] = useState<boolean>(true);
 
   const loadUserProfile = async (fbUser: User) => {
     if (!db) return;
@@ -59,16 +66,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const ref = doc(db, 'users', fbUser.uid);
       const snap = await getDoc(ref);
       if (snap.exists()) {
-        setProfile({ uid: fbUser.uid, ...(snap.data() as Omit<StudentUserProfile, 'uid'>) });
+        setProfile({
+          uid: fbUser.uid,
+          ...(snap.data() as Omit<StudentUserProfile, 'uid'>),
+        });
       } else {
-        const fallback: StudentUserProfile = {
+        setProfile({
           uid: fbUser.uid,
           name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Student',
           email: fbUser.email || '',
           role: 'student',
           profileCompleted: false,
-        };
-        setProfile(fallback);
+        });
       }
     } catch {
       setProfile({
@@ -81,25 +90,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    let active = true;
+
+    const hydrateGuestState = async () => {
+      await Promise.resolve();
+      if (!active || typeof window === 'undefined') return;
+      const savedRole =
+        window.localStorage.getItem(GUEST_ROLE_KEY) ||
+        window.sessionStorage.getItem(GUEST_ROLE_KEY);
+      if (savedRole === 'student' || savedRole === 'owner') {
+        setGuestRole(savedRole);
+      }
+      try {
+        const raw = window.localStorage.getItem(GUEST_PROFILE_KEY);
+        if (raw) setProfile(JSON.parse(raw) as StudentUserProfile);
+      } catch {
+        // ignore storage parse failure
+      }
+      if (!isFirebaseConfigured || !auth) {
+        setLoading(false);
+      }
+    };
+
+    void hydrateGuestState();
+
     if (!isFirebaseConfigured || !auth) {
-      return;
+      return () => {
+        active = false;
+      };
     }
 
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!active) return;
       setUser(fbUser);
       if (fbUser) {
         setGuestRole(null);
         if (typeof window !== 'undefined') {
-          window.sessionStorage.removeItem('studentstay_guest_role');
+          window.localStorage.removeItem(GUEST_ROLE_KEY);
+          window.sessionStorage.removeItem(GUEST_ROLE_KEY);
         }
         await loadUserProfile(fbUser);
       } else {
-        setProfile(null);
+        try {
+          const raw = window.localStorage.getItem(GUEST_PROFILE_KEY);
+          setProfile(raw ? (JSON.parse(raw) as StudentUserProfile) : null);
+        } catch {
+          setProfile(null);
+        }
       }
       setLoading(false);
     });
 
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   const refreshProfile = async () => {
@@ -115,24 +160,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ...profile,
       ...data,
     };
+
     if (user && db) {
+      const firestorePayload = omitUndefined({
+        uid: user.uid,
+        name: merged.name,
+        email: merged.email,
+        phone: merged.phone ?? '',
+        college: merged.college ?? '',
+        course: merged.course ?? '',
+        currentYear: merged.currentYear ?? '',
+        ...(merged.city ? { city: merged.city } : {}),
+        role: merged.role,
+        profileCompleted: merged.profileCompleted ?? true,
+        updatedAt: new Date().toISOString(),
+      });
       const ref = doc(db, 'users', user.uid);
-      await setDoc(
-        ref,
-        {
-          ...merged,
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+      await setDoc(ref, firestorePayload, { merge: true });
+    } else if (typeof window !== 'undefined') {
+      window.localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify(merged));
     }
+
     setProfile(merged);
   };
 
   const continueAsGuest = (role: 'student' | 'owner') => {
     setGuestRole(role);
     if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem('studentstay_guest_role', role);
+      window.localStorage.setItem(GUEST_ROLE_KEY, role);
+      window.sessionStorage.setItem(GUEST_ROLE_KEY, role);
     }
   };
 
@@ -144,7 +200,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
     setGuestRole(null);
     if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem('studentstay_guest_role');
+      window.localStorage.removeItem(GUEST_ROLE_KEY);
+      window.sessionStorage.removeItem(GUEST_ROLE_KEY);
+      window.localStorage.removeItem(GUEST_PROFILE_KEY);
     }
   };
 

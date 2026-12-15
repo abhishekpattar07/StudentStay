@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, LocateFixed, MapPin, Search, X } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { isPubliclyVisibleProperty } from '@/lib/intelligence';
 
 interface LocationSelectorProps {
   selectedLocation: string;
@@ -18,16 +19,21 @@ export function LocationSelector({
   const [customInput, setCustomInput] = useState('');
   const [geoStatus, setGeoStatus] = useState('');
 
+  const visible = useMemo(
+    () => properties.filter(isPubliclyVisibleProperty),
+    [properties]
+  );
+
   const dynamicCities = useMemo(() => {
     const counts = new Map<string, number>();
-    properties.forEach((p) => {
+    visible.forEach((p) => {
       counts.set(p.city, (counts.get(p.city) || 0) + 1);
     });
     return Array.from(counts.entries()).map(([city, count]) => ({
       city,
       count,
     }));
-  }, [properties]);
+  }, [visible]);
 
   const handleUseCurrentLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -37,12 +43,14 @@ export function LocationSelector({
     setGeoStatus('Detecting your location...');
     navigator.geolocation.getCurrentPosition(
       () => {
-        setGeoStatus('Location detected! Showing all nearby stays.');
+        setGeoStatus('Location detected! Showing available stays.');
         onChange('All India');
         setOpen(false);
       },
       () => {
-        setGeoStatus('Permission denied. You can type any Indian city below.');
+        setGeoStatus(
+          'Permission denied. Type any Indian city, locality, or PIN below.'
+        );
       }
     );
   };
@@ -52,15 +60,15 @@ export function LocationSelector({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#EDE4DA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#202124] shadow-sm transition hover:border-[#F58220]"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[#F3F4F6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#202124] shadow-xs transition hover:border-[#F58220]"
       >
         <MapPin className="h-3.5 w-3.5 text-[#F58220]" />
         <span>{selectedLocation || 'All India'}</span>
-        <ChevronDown className="h-3.5 w-3.5 text-[#727272]" />
+        <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
       </button>
 
       {open && (
-        <div className="absolute left-0 z-40 mt-2 w-72 rounded-2xl border border-[#EDE4DA] bg-white p-3.5 shadow-xl">
+        <div className="absolute left-0 z-40 mt-2 w-72 rounded-2xl border border-[#F3F4F6] bg-white p-3.5 shadow-xl">
           <div className="flex items-center justify-between pb-2">
             <span className="text-xs font-bold text-[#202124]">
               Select Any Indian City
@@ -69,17 +77,17 @@ export function LocationSelector({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close location picker"
-              className="text-[#727272] hover:text-[#202124]"
+              className="text-[#6B7280] hover:text-[#202124]"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1.5">
             <Search className="h-3.5 w-3.5 text-[#F58220]" />
             <input
               type="text"
-              placeholder="Type city, state, locality, or PIN..."
+              placeholder="City, state, locality, or PIN..."
               value={customInput}
               onChange={(e) => setCustomInput(e.target.value)}
               onKeyDown={(e) => {
@@ -88,7 +96,7 @@ export function LocationSelector({
                   setOpen(false);
                 }
               }}
-              className="w-full bg-transparent text-xs outline-none"
+              className="w-full bg-transparent text-xs text-[#202124] outline-none"
             />
           </div>
 
@@ -108,18 +116,18 @@ export function LocationSelector({
           <button
             type="button"
             onClick={handleUseCurrentLocation}
-            className="mt-2 flex w-full items-center gap-1.5 rounded-xl bg-[#FCEBDD]/80 px-3 py-2 text-xs font-semibold text-[#E66E0B] hover:bg-[#FCEBDD]"
+            className="mt-2 flex w-full items-center gap-1.5 rounded-xl bg-[#F3F4F6] px-3 py-2 text-xs font-semibold text-[#202124] hover:text-[#F58220]"
           >
-            <LocateFixed className="h-3.5 w-3.5" />
+            <LocateFixed className="h-3.5 w-3.5 text-[#F58220]" />
             <span>Use Current Location</span>
           </button>
 
           {geoStatus && (
-            <p className="mt-1.5 text-[11px] text-[#727272]">{geoStatus}</p>
+            <p className="mt-1.5 text-[11px] text-[#6B7280]">{geoStatus}</p>
           )}
 
-          <div className="mt-3 border-t border-[#EDE4DA] pt-2">
-            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#727272]">
+          <div className="mt-3 border-t border-[#F3F4F6] pt-2">
+            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
               Active Cities
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -129,13 +137,13 @@ export function LocationSelector({
                   onChange('All India');
                   setOpen(false);
                 }}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                   selectedLocation === 'All India'
                     ? 'bg-[#F58220] text-white'
-                    : 'bg-[#FFF8F0] text-[#202124] hover:bg-[#FCEBDD]'
+                    : 'bg-[#F3F4F6] text-[#202124] hover:bg-[#E5E7EB]'
                 }`}
               >
-                All India ({properties.length})
+                All India ({visible.length})
               </button>
               {dynamicCities.map(({ city, count }) => (
                 <button
@@ -145,10 +153,10 @@ export function LocationSelector({
                     onChange(city);
                     setOpen(false);
                   }}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     selectedLocation === city
                       ? 'bg-[#F58220] text-white'
-                      : 'bg-[#FFF8F0] text-[#202124] hover:bg-[#FCEBDD]'
+                      : 'bg-[#F3F4F6] text-[#202124] hover:bg-[#E5E7EB]'
                   }`}
                 >
                   {city} ({count})

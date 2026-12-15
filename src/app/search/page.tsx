@@ -35,7 +35,7 @@ import {
 const PropertyMap = dynamic(() => import('@/components/PropertyMap'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[460px] items-center justify-center rounded-3xl border border-[#EDE4DA] bg-white text-sm text-[#727272]">
+    <div className="flex h-[460px] items-center justify-center rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] text-sm text-[#6B7280]">
       Loading interactive map...
     </div>
   ),
@@ -50,9 +50,30 @@ const FILTER_FACILITIES: Facility[] = [
   'Study Room',
 ];
 
-const POPULAR_SEARCHES = ['Vijayapura', 'Bengaluru', 'Pune', 'Delhi', 'Hyderabad'];
+const POPULAR_SEARCHES = [
+  'Vijayapura',
+  'Bengaluru',
+  'Karnataka',
+  'Pune',
+  'Delhi',
+  'Hyderabad',
+];
 
 type SortMode = 'recommended' | 'price_asc' | 'price_desc' | 'distance' | 'newest';
+
+interface FilterDraft {
+  selectedCollegeId: string;
+  stayType: PropertyType | 'All';
+  budgetMin: number;
+  budgetMax: number;
+  gender: GenderType | 'Any';
+  sharing: SharingType | 'Any';
+  acFilter: 'Any' | 'AC' | 'Non-AC';
+  foodRequired: boolean;
+  verifiedOnly: boolean;
+  maxDistanceKm: number;
+  requiredFacilities: Facility[];
+}
 
 export default function SearchPage() {
   const router = useRouter();
@@ -65,24 +86,23 @@ export default function SearchPage() {
     saveSearch,
   } = useApp();
 
+  const initialFilter: FilterDraft = {
+    selectedCollegeId: searchParams.get('college') ?? '',
+    stayType: (searchParams.get('type') as PropertyType | 'All') || 'All',
+    budgetMin: 0,
+    budgetMax: Number(searchParams.get('budget')) || 25000,
+    gender: 'Any',
+    sharing: 'Any',
+    acFilter: 'Any',
+    foodRequired: false,
+    verifiedOnly: false,
+    maxDistanceKm: 10,
+    requiredFacilities: [],
+  };
+
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
-  const [selectedCollegeId, setSelectedCollegeId] = useState(
-    searchParams.get('college') ?? ''
-  );
-  const [stayType, setStayType] = useState<PropertyType | 'All'>(
-    (searchParams.get('type') as PropertyType | 'All') || 'All'
-  );
-  const [budgetMin, setBudgetMin] = useState(0);
-  const [budgetMax, setBudgetMax] = useState(
-    Number(searchParams.get('budget')) || 25000
-  );
-  const [gender, setGender] = useState<GenderType | 'Any'>('Any');
-  const [sharing, setSharing] = useState<SharingType | 'Any'>('Any');
-  const [acFilter, setAcFilter] = useState<'Any' | 'AC' | 'Non-AC'>('Any');
-  const [foodRequired, setFoodRequired] = useState(false);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [maxDistanceKm, setMaxDistanceKm] = useState(10);
-  const [requiredFacilities, setRequiredFacilities] = useState<Facility[]>([]);
+  const [draft, setDraft] = useState<FilterDraft>(initialFilter);
+  const [applied, setApplied] = useState<FilterDraft>(initialFilter);
   const [sortBy, setSortBy] = useState<SortMode>('recommended');
   const [viewMode, setViewMode] = useState<'list' | 'map' | 'split'>('list');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -90,8 +110,8 @@ export default function SearchPage() {
   const [alertSavedToast, setAlertSavedToast] = useState(false);
 
   const selectedCollege = useMemo(
-    () => colleges.find((c) => c.id === selectedCollegeId),
-    [colleges, selectedCollegeId]
+    () => colleges.find((c) => c.id === applied.selectedCollegeId),
+    [colleges, applied.selectedCollegeId]
   );
 
   const visibleProperties = useMemo(
@@ -105,6 +125,7 @@ export default function SearchPage() {
     const pool = new Set<string>();
     visibleProperties.forEach((p) => {
       if (p.city.toLowerCase().includes(q)) pool.add(p.city);
+      if (p.state && p.state.toLowerCase().includes(q)) pool.add(p.state);
       if (p.locality.toLowerCase().includes(q)) pool.add(p.locality);
       if (p.pincode.includes(q)) pool.add(p.pincode);
     });
@@ -120,65 +141,102 @@ export default function SearchPage() {
     return Array.from(pool).slice(0, 6);
   }, [query, visibleProperties, colleges]);
 
-  const toggleFacility = (fac: Facility) => {
-    setRequiredFacilities((prev) =>
-      prev.includes(fac) ? prev.filter((f) => f !== fac) : [...prev, fac]
-    );
+  const toggleDraftFacility = (fac: Facility) => {
+    setDraft((prev) => {
+      const nextFacs = prev.requiredFacilities.includes(fac)
+        ? prev.requiredFacilities.filter((f) => f !== fac)
+        : [...prev.requiredFacilities, fac];
+      const next = { ...prev, requiredFacilities: nextFacs };
+      setApplied(next);
+      return next;
+    });
+  };
+
+  const updateFilter = (patch: Partial<FilterDraft>) => {
+    setDraft((prev) => {
+      const next = { ...prev, ...patch };
+      setApplied(next);
+      return next;
+    });
+  };
+
+  const applyDraftFilters = () => {
+    setApplied(draft);
+    setMobileFiltersOpen(false);
   };
 
   const resetFilters = () => {
+    const clean: FilterDraft = {
+      selectedCollegeId: '',
+      stayType: 'All',
+      budgetMin: 0,
+      budgetMax: 25000,
+      gender: 'Any',
+      sharing: 'Any',
+      acFilter: 'Any',
+      foodRequired: false,
+      verifiedOnly: false,
+      maxDistanceKm: 10,
+      requiredFacilities: [],
+    };
     setQuery('');
-    setSelectedCollegeId('');
-    setStayType('All');
-    setBudgetMin(0);
-    setBudgetMax(25000);
-    setGender('Any');
-    setSharing('Any');
-    setAcFilter('Any');
-    setFoodRequired(false);
-    setVerifiedOnly(false);
-    setMaxDistanceKm(10);
-    setRequiredFacilities([]);
+    setDraft(clean);
+    setApplied(clean);
   };
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const activeCol = colleges.find((c) => c.id === applied.selectedCollegeId);
+
     const matched = visibleProperties
       .filter((p) => {
-        if (stayType !== 'All' && p.type !== stayType) return false;
-        if (gender !== 'Any' && p.gender !== gender) return false;
-        if (foodRequired && !p.foodAvailable) return false;
-        if (verifiedOnly && (p.verificationStatus !== 'Verified' || p.isDemo)) {
+        if (applied.stayType !== 'All' && p.type !== applied.stayType) {
           return false;
         }
-        if (acFilter === 'AC' && !p.facilities.includes('AC')) return false;
-        if (acFilter === 'Non-AC' && p.facilities.includes('AC')) return false;
+        if (applied.gender !== 'Any' && p.gender !== applied.gender) {
+          return false;
+        }
+        if (applied.foodRequired && !p.foodAvailable) return false;
         if (
-          sharing !== 'Any' &&
-          !p.roomTypes.some((r) => r.sharing === sharing)
+          applied.verifiedOnly &&
+          (p.verificationStatus !== 'Verified' || p.isDemo)
+        ) {
+          return false;
+        }
+        if (applied.acFilter === 'AC' && !p.facilities.includes('AC')) {
+          return false;
+        }
+        if (applied.acFilter === 'Non-AC' && p.facilities.includes('AC')) {
+          return false;
+        }
+        if (
+          applied.sharing !== 'Any' &&
+          !p.roomTypes.some((r) => r.sharing === applied.sharing)
         ) {
           return false;
         }
         const lowest = getLowestMonthlyCost(p);
-        if (lowest < budgetMin || lowest > budgetMax) return false;
+        if (lowest < applied.budgetMin || lowest > applied.budgetMax) {
+          return false;
+        }
         if (
-          requiredFacilities.length > 0 &&
-          !requiredFacilities.every((f) => p.facilities.includes(f))
+          applied.requiredFacilities.length > 0 &&
+          !applied.requiredFacilities.every((f) => p.facilities.includes(f))
         ) {
           return false;
         }
-        if (selectedCollege) {
+        if (activeCol) {
           const dist = calculateDistanceKm(
             p.lat,
             p.lng,
-            selectedCollege.lat,
-            selectedCollege.lng
+            activeCol.lat,
+            activeCol.lng
           );
-          if (dist > maxDistanceKm) return false;
+          if (dist > applied.maxDistanceKm) return false;
         }
         if (q) {
           const hay =
-            `${p.name} ${p.city} ${p.locality} ${p.pincode} ${p.address}`.toLowerCase();
+            `${p.name} ${p.city} ${p.state ?? ''} ${p.locality} ${p.pincode} ${p.address}`.toLowerCase();
           const collegeMatches = colleges.some(
             (c) =>
               (p.nearbyCollegeIds.includes(c.id) ||
@@ -196,13 +254,13 @@ export default function SearchPage() {
         match: computeSmartStayMatch(
           property,
           {
-            budgetMax,
-            collegeId: selectedCollegeId,
-            maxDistanceKm,
-            gender,
-            sharing,
-            foodRequired,
-            requiredFacilities,
+            budgetMax: applied.budgetMax,
+            collegeId: applied.selectedCollegeId,
+            maxDistanceKm: applied.maxDistanceKm,
+            gender: applied.gender,
+            sharing: applied.sharing,
+            foodRequired: applied.foodRequired,
+            requiredFacilities: applied.requiredFacilities,
           },
           colleges
         ),
@@ -212,7 +270,7 @@ export default function SearchPage() {
       matched.sort((a, b) => a.lowestCost - b.lowestCost);
     } else if (sortBy === 'price_desc') {
       matched.sort((a, b) => b.lowestCost - a.lowestCost);
-    } else if (sortBy === 'distance' && selectedCollege) {
+    } else if (sortBy === 'distance' && activeCol) {
       matched.sort(
         (a, b) => (a.match.distanceKm ?? 999) - (b.match.distanceKm ?? 999)
       );
@@ -223,28 +281,13 @@ export default function SearchPage() {
     }
 
     return matched;
-  }, [
-    visibleProperties,
-    colleges,
-    query,
-    stayType,
-    gender,
-    acFilter,
-    foodRequired,
-    verifiedOnly,
-    sharing,
-    budgetMin,
-    budgetMax,
-    requiredFacilities,
-    selectedCollege,
-    selectedCollegeId,
-    maxDistanceKm,
-    sortBy,
-  ]);
+  }, [visibleProperties, colleges, query, applied, sortBy]);
 
   const handleSaveAlert = () => {
     const label =
-      query.trim() || selectedCollege?.shortName || `Budget ≤ ₹${budgetMax}`;
+      query.trim() ||
+      selectedCollege?.shortName ||
+      `Budget ≤ ₹${applied.budgetMax}`;
     saveSearch(label, query);
     setAlertSavedToast(true);
     setTimeout(() => setAlertSavedToast(false), 3000);
@@ -276,18 +319,24 @@ export default function SearchPage() {
             min={0}
             step={500}
             placeholder="Min ₹"
-            value={budgetMin}
-            onChange={(e) => setBudgetMin(Math.max(0, Number(e.target.value)))}
-            className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-1.5 text-xs outline-none"
+            value={draft.budgetMin}
+            onChange={(e) =>
+              updateFilter({ budgetMin: Math.max(0, Number(e.target.value)) })
+            }
+            className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1.5 text-xs text-[#202124] outline-none focus:border-[#F58220]"
           />
           <input
             type="number"
             min={1000}
             step={500}
             placeholder="Max ₹"
-            value={budgetMax}
-            onChange={(e) => setBudgetMax(Math.max(1000, Number(e.target.value)))}
-            className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-1.5 text-xs outline-none"
+            value={draft.budgetMax}
+            onChange={(e) =>
+              updateFilter({
+                budgetMax: Math.max(1000, Number(e.target.value)),
+              })
+            }
+            className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1.5 text-xs text-[#202124] outline-none focus:border-[#F58220]"
           />
         </div>
         <input
@@ -295,8 +344,8 @@ export default function SearchPage() {
           min={3000}
           max={25000}
           step={500}
-          value={budgetMax}
-          onChange={(e) => setBudgetMax(Number(e.target.value))}
+          value={draft.budgetMax}
+          onChange={(e) => updateFilter({ budgetMax: Number(e.target.value) })}
           className="mt-2 w-full accent-[#F58220]"
         />
       </div>
@@ -306,9 +355,9 @@ export default function SearchPage() {
           College / Institution
         </label>
         <select
-          value={selectedCollegeId}
-          onChange={(e) => setSelectedCollegeId(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-xs outline-none"
+          value={draft.selectedCollegeId}
+          onChange={(e) => updateFilter({ selectedCollegeId: e.target.value })}
+          className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-xs text-[#202124] outline-none focus:border-[#F58220]"
         >
           <option value="">All Colleges / Independent</option>
           {colleges.map((c) => (
@@ -319,32 +368,38 @@ export default function SearchPage() {
         </select>
       </div>
 
-      {selectedCollege && (
-        <div>
-          <label className="text-xs font-semibold text-[#202124]">
-            Distance from {selectedCollege.shortName}: {maxDistanceKm} km
-          </label>
-          <input
-            type="range"
-            min={1}
-            max={15}
-            step={1}
-            value={maxDistanceKm}
-            onChange={(e) => setMaxDistanceKm(Number(e.target.value))}
-            className="mt-2 w-full accent-[#F58220]"
-          />
-        </div>
-      )}
+      <div>
+        <label className="text-xs font-semibold text-[#202124]">
+          Max Distance from Institution ({draft.maxDistanceKm} km)
+        </label>
+        <input
+          type="range"
+          min={1}
+          max={15}
+          step={1}
+          disabled={!draft.selectedCollegeId}
+          value={draft.maxDistanceKm}
+          onChange={(e) =>
+            updateFilter({ maxDistanceKm: Number(e.target.value) })
+          }
+          className="mt-2 w-full accent-[#F58220] disabled:opacity-40"
+        />
+        {!draft.selectedCollegeId && (
+          <p className="mt-1 text-[11px] text-[#6B7280]">
+            Select an educational institution above to filter by distance.
+          </p>
+        )}
+      </div>
 
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="text-xs font-semibold text-[#202124]">Type</label>
           <select
-            value={stayType}
+            value={draft.stayType}
             onChange={(e) =>
-              setStayType(e.target.value as PropertyType | 'All')
+              updateFilter({ stayType: e.target.value as PropertyType | 'All' })
             }
-            className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-2 text-xs"
+            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
           >
             <option value="All">All</option>
             <option value="PG">PG</option>
@@ -356,9 +411,11 @@ export default function SearchPage() {
         <div>
           <label className="text-xs font-semibold text-[#202124]">Gender</label>
           <select
-            value={gender}
-            onChange={(e) => setGender(e.target.value as GenderType | 'Any')}
-            className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-2 text-xs"
+            value={draft.gender}
+            onChange={(e) =>
+              updateFilter({ gender: e.target.value as GenderType | 'Any' })
+            }
+            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
           >
             <option value="Any">Any</option>
             <option value="Boys">Boys</option>
@@ -372,9 +429,11 @@ export default function SearchPage() {
         <div>
           <label className="text-xs font-semibold text-[#202124]">Sharing</label>
           <select
-            value={sharing}
-            onChange={(e) => setSharing(e.target.value as SharingType | 'Any')}
-            className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-2 text-xs"
+            value={draft.sharing}
+            onChange={(e) =>
+              updateFilter({ sharing: e.target.value as SharingType | 'Any' })
+            }
+            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
           >
             <option value="Any">Any</option>
             <option value="Single">Single</option>
@@ -385,13 +444,17 @@ export default function SearchPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#202124]">AC / Non-AC</label>
+          <label className="text-xs font-semibold text-[#202124]">
+            AC / Non-AC
+          </label>
           <select
-            value={acFilter}
+            value={draft.acFilter}
             onChange={(e) =>
-              setAcFilter(e.target.value as 'Any' | 'AC' | 'Non-AC')
+              updateFilter({
+                acFilter: e.target.value as 'Any' | 'AC' | 'Non-AC',
+              })
             }
-            className="mt-1 w-full rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-2 text-xs"
+            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
           >
             <option value="Any">Any</option>
             <option value="AC">AC</option>
@@ -400,12 +463,12 @@ export default function SearchPage() {
         </div>
       </div>
 
-      <div className="space-y-2 border-t border-[#EDE4DA] pt-3">
+      <div className="space-y-2 border-t border-[#F3F4F6] pt-3">
         <label className="flex items-center gap-2 text-xs font-medium text-[#202124]">
           <input
             type="checkbox"
-            checked={foodRequired}
-            onChange={(e) => setFoodRequired(e.target.checked)}
+            checked={draft.foodRequired}
+            onChange={(e) => updateFilter({ foodRequired: e.target.checked })}
             className="accent-[#F58220]"
           />
           Food / Meals Available
@@ -413,8 +476,8 @@ export default function SearchPage() {
         <label className="flex items-center gap-2 text-xs font-medium text-[#202124]">
           <input
             type="checkbox"
-            checked={verifiedOnly}
-            onChange={(e) => setVerifiedOnly(e.target.checked)}
+            checked={draft.verifiedOnly}
+            onChange={(e) => updateFilter({ verifiedOnly: e.target.checked })}
             className="accent-[#F58220]"
           />
           Approved Verified Listings Only
@@ -427,16 +490,16 @@ export default function SearchPage() {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {FILTER_FACILITIES.map((fac) => {
-            const active = requiredFacilities.includes(fac);
+            const active = draft.requiredFacilities.includes(fac);
             return (
               <button
                 key={fac}
                 type="button"
-                onClick={() => toggleFacility(fac)}
+                onClick={() => toggleDraftFacility(fac)}
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                   active
                     ? 'border-[#F58220] bg-[#F58220] text-white'
-                    : 'border-[#EDE4DA] bg-[#FFF8F0] text-[#727272]'
+                    : 'border-[#F3F4F6] bg-[#F9FAFB] text-[#6B7280]'
                 }`}
               >
                 {fac}
@@ -445,15 +508,19 @@ export default function SearchPage() {
           })}
         </div>
       </div>
+
+      <Button type="button" size="sm" fullWidth onClick={applyDraftFilters}>
+        Apply Filters ({results.length})
+      </Button>
     </div>
   );
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-6 pb-24 lg:pb-12">
       {/* Search Bar + Suggestions + History + Popular Searches */}
-      <div className="rounded-3xl border border-[#EDE4DA] bg-white p-4 shadow-sm sm:p-5">
+      <div className="rounded-2xl border border-[#F3F4F6] bg-white p-4 shadow-xs sm:p-5">
         <div className="relative flex flex-wrap items-center gap-2">
-          <div className="relative flex flex-1 items-center gap-2 rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] px-3.5 py-2.5">
+          <div className="relative flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 focus-within:border-[#F58220] focus-within:bg-white">
             <Search className="h-4 w-4 text-[#F58220]" />
             <input
               type="text"
@@ -471,21 +538,21 @@ export default function SearchPage() {
                 }
               }}
               placeholder="Search city, state, locality, landmark, college, or PIN..."
-              className="w-full bg-transparent text-sm outline-none"
+              className="w-full bg-transparent text-sm text-[#202124] outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="text-[#727272] hover:text-[#202124]"
+                className="text-[#6B7280] hover:text-[#202124]"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
 
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute left-0 top-full z-30 mt-2 w-full rounded-2xl border border-[#EDE4DA] bg-white p-2 shadow-xl">
+              <div className="absolute left-0 top-full z-30 mt-2 w-full rounded-2xl border border-[#F3F4F6] bg-white p-2 shadow-xl">
                 {suggestions.map((item) => (
                   <button
                     key={item}
@@ -495,7 +562,7 @@ export default function SearchPage() {
                       addRecentSearch(item);
                       setShowSuggestions(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#202124] hover:bg-[#FCEBDD]/60"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#202124] hover:bg-[#F3F4F6]"
                   >
                     <Search className="h-3.5 w-3.5 text-[#F58220]" />
                     <span>{item}</span>
@@ -522,22 +589,25 @@ export default function SearchPage() {
         </div>
 
         {alertSavedToast && (
-          <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#205937]">
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#F58220]">
             <CheckCircle2 className="h-4 w-4" />
             Search alert saved!
           </div>
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 text-[11px] font-semibold text-[#727272]">
+          <span className="flex items-center gap-1 text-[11px] font-semibold text-[#6B7280]">
             <Flame className="h-3 w-3 text-[#F58220]" /> Popular:
           </span>
           {POPULAR_SEARCHES.map((item) => (
             <button
               key={item}
               type="button"
-              onClick={() => setQuery(item)}
-              className="rounded-full border border-[#EDE4DA] bg-[#FCEBDD]/60 px-2.5 py-0.5 text-[11px] font-semibold text-[#E66E0B]"
+              onClick={() => {
+                setQuery(item);
+                addRecentSearch(item);
+              }}
+              className="rounded-full border border-[#F3F4F6] bg-[#F9FAFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
             >
               {item}
             </button>
@@ -545,7 +615,7 @@ export default function SearchPage() {
 
           {recentSearches.length > 0 && (
             <>
-              <span className="ml-2 flex items-center gap-1 text-[11px] font-semibold text-[#727272]">
+              <span className="ml-2 flex items-center gap-1 text-[11px] font-semibold text-[#6B7280]">
                 <History className="h-3 w-3" /> Recent:
               </span>
               {recentSearches.slice(0, 3).map((item) => (
@@ -553,7 +623,7 @@ export default function SearchPage() {
                   key={item}
                   type="button"
                   onClick={() => setQuery(item)}
-                  className="rounded-full border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-0.5 text-[11px] font-medium text-[#202124] hover:border-[#F58220]"
+                  className="rounded-full border border-[#F3F4F6] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#6B7280] hover:border-[#F58220] hover:text-[#202124]"
                 >
                   {item}
                 </button>
@@ -565,13 +635,13 @@ export default function SearchPage() {
 
       {/* Main Content */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <aside className="hidden h-fit rounded-3xl border border-[#EDE4DA] bg-white p-5 shadow-sm lg:col-span-3 lg:block">
+        <aside className="hidden h-fit rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs lg:col-span-3 lg:block">
           {filterForm}
         </aside>
 
-        <div className="space-y-4 lg:col-span-9">
+        <div className="min-w-0 space-y-4 lg:col-span-9">
           {/* Sort & View Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EDE4DA] bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F3F4F6] bg-white px-4 py-3 shadow-xs">
             <div className="text-sm font-bold text-[#202124]">
               {results.length} {results.length === 1 ? 'Stay' : 'Stays'} Found
             </div>
@@ -581,7 +651,7 @@ export default function SearchPage() {
                 aria-label="Sort results"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="rounded-full border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-1.5 text-xs font-semibold text-[#202124]"
+                className="rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-xs font-semibold text-[#202124]"
               >
                 <option value="recommended">Relevance</option>
                 <option value="price_asc">Lowest Price</option>
@@ -592,14 +662,14 @@ export default function SearchPage() {
                 )}
               </select>
 
-              <div className="flex items-center gap-1 rounded-full border border-[#EDE4DA] bg-[#FFF8F0] p-1">
+              <div className="flex items-center gap-1 rounded-full border border-[#F3F4F6] bg-[#F9FAFB] p-1">
                 <button
                   type="button"
                   onClick={() => setViewMode('list')}
                   className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
                     viewMode === 'list'
                       ? 'bg-[#F58220] text-white'
-                      : 'text-[#727272]'
+                      : 'text-[#6B7280]'
                   }`}
                 >
                   <List className="h-3.5 w-3.5" /> List
@@ -610,7 +680,7 @@ export default function SearchPage() {
                   className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
                     viewMode === 'map'
                       ? 'bg-[#F58220] text-white'
-                      : 'text-[#727272]'
+                      : 'text-[#6B7280]'
                   }`}
                 >
                   <MapIcon className="h-3.5 w-3.5" /> Map
@@ -621,7 +691,7 @@ export default function SearchPage() {
                   className={`hidden items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold md:flex ${
                     viewMode === 'split'
                       ? 'bg-[#F58220] text-white'
-                      : 'text-[#727272]'
+                      : 'text-[#6B7280]'
                   }`}
                 >
                   <Columns2 className="h-3.5 w-3.5" /> Split
@@ -684,27 +754,27 @@ export default function SearchPage() {
         <div className="fixed inset-0 z-50 flex items-end bg-black/40 lg:hidden">
           <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
-              <span className="font-heading text-base font-bold">
+              <span className="font-heading text-base font-bold text-[#202124]">
                 Filter Stays
               </span>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Close filters"
+                className="text-[#6B7280] hover:text-[#202124]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             {filterForm}
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <Button type="button" variant="outline" onClick={resetFilters}>
-                Clear
-              </Button>
+            <div className="mt-4">
               <Button
                 type="button"
-                onClick={() => setMobileFiltersOpen(false)}
+                variant="outline"
+                fullWidth
+                onClick={resetFilters}
               >
-                Apply ({results.length})
+                Clear All Filters
               </Button>
             </div>
           </div>

@@ -1,6 +1,14 @@
 import React from 'react';
 
-type BadgeVariant = 'orange' | 'peach' | 'sage' | 'neutral' | 'danger' | 'forest' | 'amber';
+type BadgeVariant =
+  | 'orange'
+  | 'subtle'
+  | 'neutral'
+  | 'danger'
+  | 'peach'
+  | 'sage'
+  | 'forest'
+  | 'amber';
 
 interface BadgeProps {
   variant?: BadgeVariant;
@@ -10,16 +18,17 @@ interface BadgeProps {
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
   orange: 'bg-[#F58220] text-white',
-  peach: 'bg-[#FCEBDD] text-[#E66E0B]',
-  sage: 'bg-[#E5EFE7] text-[#205937]',
-  forest: 'bg-[#E5EFE7] text-[#205937]',
-  amber: 'bg-[#FCEBDD] text-[#9A4B04]',
-  neutral: 'bg-white border border-[#EDE4DA] text-[#727272]',
-  danger: 'bg-rose-100 text-rose-800',
+  subtle: 'bg-[#F58220]/10 text-[#E66E0B]',
+  neutral: 'bg-[#F3F4F6] text-[#202124]',
+  danger: 'bg-rose-50 text-rose-700 border border-rose-200',
+  peach: 'bg-[#F58220]/10 text-[#E66E0B]',
+  sage: 'bg-[#F3F4F6] text-[#202124]',
+  forest: 'bg-[#F58220] text-white',
+  amber: 'bg-[#F58220]/10 text-[#E66E0B]',
 };
 
 export function Badge({
-  variant = 'peach',
+  variant = 'neutral',
   children,
   className = '',
 }: BadgeProps) {

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { deleteUser, updatePassword } from 'firebase/auth';
+import { deleteDoc, doc } from 'firebase/firestore';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,20 +12,19 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
 import { LANGUAGE_LABELS } from '@/lib/i18n';
 import { Language } from '@/types/studentstay';
+import { StudentAuthGuard } from '@/components/StudentAuthGuard';
 import { Button } from '@/components/ui/Button';
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { language, setLanguage } = useApp();
+  const { language, setLanguage, notificationPrefs, updateNotificationPrefs } =
+    useApp();
   const { user, signOut } = useAuth();
-
-  const [enquiryAlerts, setEnquiryAlerts] = useState(true);
-  const [availabilityAlerts, setAvailabilityAlerts] = useState(true);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -95,12 +95,16 @@ export default function SettingsPage() {
     }
     if (!auth?.currentUser) {
       await signOut();
-      router.push('/');
+      router.push('/onboarding');
       return;
     }
 
     setDeleting(true);
     try {
+      const uid = auth.currentUser.uid;
+      if (db) {
+        await deleteDoc(doc(db, 'users', uid)).catch(() => {});
+      }
       await deleteUser(auth.currentUser);
       await signOut();
       router.push('/onboarding');
@@ -118,162 +122,177 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 pb-24 lg:pb-12">
-      <div>
-        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
-          <Settings className="h-6 w-6 text-[#F58220]" />
-          Preferences &amp; Security
-        </h1>
-        <p className="text-sm text-[#727272]">
-          Manage your language, notifications, password, and account settings.
-        </p>
-      </div>
+    <StudentAuthGuard>
+      <div className="mx-auto max-w-2xl space-y-6 pb-24 lg:pb-12">
+        <div>
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
+            <Settings className="h-6 w-6 text-[#F58220]" />
+            Preferences &amp; Security
+          </h1>
+          <p className="text-sm text-[#6B7280]">
+            Manage your language, persistent notification preferences, password,
+            and account.
+          </p>
+        </div>
 
-      {/* Preferences */}
-      <div className="space-y-4 rounded-3xl border border-[#EDE4DA] bg-white p-6 shadow-sm">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Globe className="h-4 w-4 text-[#F58220]" />
-            <div>
-              <div className="text-sm font-bold text-[#202124]">
-                Preferred Language
-              </div>
-              <div className="text-xs text-[#727272]">
-                Choose English, Hindi, or Kannada
+        {/* Preferences */}
+        <div className="space-y-4 rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <Globe className="h-4 w-4 text-[#F58220]" />
+              <div>
+                <div className="text-sm font-bold text-[#202124]">
+                  Preferred Language
+                </div>
+                <div className="text-xs text-[#6B7280]">
+                  Choose English, Hindi, or Kannada
+                </div>
               </div>
             </div>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as Language)}
+              className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#202124] focus:border-[#F58220] focus:outline-none"
+            >
+              {(Object.keys(LANGUAGE_LABELS) as Language[]).map((lang) => (
+                <option key={lang} value={lang}>
+                  {LANGUAGE_LABELS[lang]}
+                </option>
+              ))}
+            </select>
           </div>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value as Language)}
-            className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3 py-2 text-xs font-semibold text-[#202124] focus:border-[#F58220] focus:outline-none"
-          >
-            {(Object.keys(LANGUAGE_LABELS) as Language[]).map((lang) => (
-              <option key={lang} value={lang}>
-                {LANGUAGE_LABELS[lang]}
-              </option>
-            ))}
-          </select>
-        </div>
 
-        <div className="space-y-3 border-t border-[#EDE4DA] pt-4">
-          <label className="flex items-center justify-between text-sm">
-            <span className="font-medium text-[#202124]">
-              Owner Enquiry Replies
-            </span>
-            <input
-              type="checkbox"
-              checked={enquiryAlerts}
-              onChange={(e) => setEnquiryAlerts(e.target.checked)}
-              className="h-4 w-4 accent-[#F58220]"
-            />
-          </label>
-          <label className="flex items-center justify-between text-sm">
-            <span className="font-medium text-[#202124]">
-              Saved Stay Availability Updates
-            </span>
-            <input
-              type="checkbox"
-              checked={availabilityAlerts}
-              onChange={(e) => setAvailabilityAlerts(e.target.checked)}
-              className="h-4 w-4 accent-[#F58220]"
-            />
-          </label>
-        </div>
-      </div>
-
-      {/* Change Password */}
-      <form
-        onSubmit={handlePasswordChange}
-        className="space-y-4 rounded-3xl border border-[#EDE4DA] bg-white p-6 shadow-sm"
-      >
-        <div className="flex items-center gap-2">
-          <KeyRound className="h-5 w-5 text-[#F58220]" />
-          <h2 className="font-heading text-base font-bold text-[#202124]">
-            Change Password
-          </h2>
-        </div>
-        <p className="text-xs text-[#727272]">
-          Update your password if you signed up with Email &amp; Password.
-        </p>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            type="password"
-            placeholder="New Password (min 6 chars)"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3.5 py-2.5 text-sm focus:border-[#F58220] focus:outline-none"
-          />
-          <input
-            type="password"
-            placeholder="Confirm New Password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="rounded-xl border border-[#EDE4DA] bg-[#FFF8F0] px-3.5 py-2.5 text-sm focus:border-[#F58220] focus:outline-none"
-          />
-        </div>
-
-        {passwordStatus && (
-          <div
-            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
-              passwordStatus.type === 'success'
-                ? 'bg-[#E5EFE7] text-[#073D32]'
-                : 'bg-rose-50 text-rose-700'
-            }`}
-          >
-            {passwordStatus.type === 'success' && (
-              <CheckCircle2 className="h-4 w-4 text-[#0B5B46]" />
-            )}
-            <span>{passwordStatus.text}</span>
+          <div className="space-y-3 border-t border-[#F3F4F6] pt-4">
+            <label className="flex items-center justify-between text-sm">
+              <span className="font-medium text-[#202124]">
+                Owner Enquiry &amp; Booking Alerts
+              </span>
+              <input
+                type="checkbox"
+                checked={notificationPrefs.enquiryAlerts}
+                onChange={(e) =>
+                  updateNotificationPrefs({
+                    ...notificationPrefs,
+                    enquiryAlerts: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-[#F58220]"
+              />
+            </label>
+            <label className="flex items-center justify-between text-sm">
+              <span className="font-medium text-[#202124]">
+                Saved Stay Availability Updates
+              </span>
+              <input
+                type="checkbox"
+                checked={notificationPrefs.availabilityAlerts}
+                onChange={(e) =>
+                  updateNotificationPrefs({
+                    ...notificationPrefs,
+                    availabilityAlerts: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-[#F58220]"
+              />
+            </label>
           </div>
-        )}
+        </div>
 
-        <Button
-          type="submit"
-          variant="outline"
-          size="sm"
-          disabled={updatingPassword}
+        {/* Change Password */}
+        <form
+          onSubmit={handlePasswordChange}
+          className="space-y-4 rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs"
         >
-          {updatingPassword ? 'Updating...' : 'Update Password'}
-        </Button>
-      </form>
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-[#F58220]" />
+            <h2 className="font-heading text-base font-bold text-[#202124]">
+              Change Password
+            </h2>
+          </div>
+          <p className="text-xs text-[#6B7280]">
+            Update your password if you signed up with Email &amp; Password.
+          </p>
 
-      {/* Delete Account */}
-      <div className="space-y-3 rounded-3xl border border-rose-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-2 text-rose-700">
-          <AlertTriangle className="h-5 w-5" />
-          <h2 className="font-heading text-base font-bold">Delete Account</h2>
-        </div>
-        <p className="text-xs text-[#727272]">
-          Permanently remove your StudentStay sign-in account and local saved
-          data. This action cannot be undone.
-        </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="password"
+              placeholder="New Password (min 6 chars)"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+            />
+            <input
+              type="password"
+              placeholder="Confirm New Password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+            />
+          </div>
 
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="text"
-            placeholder="Type DELETE to confirm"
-            value={deleteConfirmText}
-            onChange={(e) => setDeleteConfirmText(e.target.value)}
-            className="flex-1 rounded-xl border border-rose-200 bg-rose-50/40 px-3 py-2 text-xs focus:border-rose-500 focus:outline-none"
-          />
+          {passwordStatus && (
+            <div
+              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
+                passwordStatus.type === 'success'
+                  ? 'border border-[#F58220]/30 bg-[#F58220]/5 text-[#202124]'
+                  : 'bg-rose-50 text-rose-700'
+              }`}
+            >
+              {passwordStatus.type === 'success' && (
+                <CheckCircle2 className="h-4 w-4 text-[#F58220]" />
+              )}
+              <span>{passwordStatus.text}</span>
+            </div>
+          )}
+
           <Button
-            type="button"
-            variant="danger"
+            type="submit"
+            variant="outline"
             size="sm"
-            disabled={deleting}
-            onClick={handleDeleteAccount}
+            disabled={updatingPassword}
           >
-            <Trash2 className="h-3.5 w-3.5" />
-            {deleting ? 'Deleting...' : 'Delete Account'}
+            {updatingPassword ? 'Updating...' : 'Update Password'}
           </Button>
-        </div>
+        </form>
 
-        {deleteError && (
-          <p className="text-xs font-medium text-rose-700">{deleteError}</p>
-        )}
+        {/* Delete Account */}
+        <div className="space-y-3 rounded-2xl border border-rose-200 bg-white p-6 shadow-xs">
+          <div className="flex items-center gap-2 text-rose-700">
+            <AlertTriangle className="h-5 w-5" />
+            <h2 className="font-heading text-base font-bold">
+              Delete Account
+            </h2>
+          </div>
+          <p className="text-xs text-[#6B7280]">
+            Permanently remove your StudentStay sign-in account, profile
+            record, and local saved state. This action cannot be undone.
+          </p>
+
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              placeholder="Type DELETE to confirm"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              className="flex-1 rounded-xl border border-rose-200 bg-rose-50/40 px-3 py-2 text-xs text-[#202124] focus:border-rose-500 focus:outline-none"
+            />
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              disabled={deleting}
+              onClick={handleDeleteAccount}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {deleting ? 'Deleting...' : 'Delete Account'}
+            </Button>
+          </div>
+
+          {deleteError && (
+            <p className="text-xs font-medium text-rose-700">{deleteError}</p>
+          )}
+        </div>
       </div>
-    </div>
+    </StudentAuthGuard>
   );
 }

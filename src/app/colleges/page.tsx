@@ -19,7 +19,7 @@ export default function NearbyCollegesPage() {
       .filter((c) =>
         !q
           ? true
-          : `${c.name} ${c.shortName} ${c.city} ${c.locality} ${c.pincode}`
+          : `${c.name} ${c.shortName} ${c.city} ${c.state} ${c.locality} ${c.pincode}`
               .toLowerCase()
               .includes(q)
       )
@@ -34,26 +34,26 @@ export default function NearbyCollegesPage() {
   }, [colleges, properties, query]);
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-6 pb-24 lg:pb-12">
       <div>
         <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
           <GraduationCap className="h-6 w-6 text-[#F58220]" />
           Discover Stays Near Your College
         </h1>
-        <p className="mt-1 text-sm text-[#727272]">
-          Pick a college or institution to find PGs and hostels within walking
-          or short commute distance.
+        <p className="mt-1 text-sm text-[#6B7280]">
+          Pick an educational institution to find PGs and hostels within
+          walking or short commute distance.
         </p>
       </div>
 
-      <div className="flex items-center gap-2 rounded-2xl border border-[#EDE4DA] bg-white px-4 py-3 shadow-sm">
+      <div className="flex items-center gap-2 rounded-2xl border border-[#F3F4F6] bg-white px-4 py-3 shadow-xs focus-within:border-[#F58220]">
         <Search className="h-4 w-4 text-[#F58220]" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search college name, city (e.g. Vijayapura, Bengaluru, Pune)..."
-          className="w-full bg-transparent text-sm outline-none"
+          placeholder="Search college name, city, or state..."
+          className="w-full bg-transparent text-sm text-[#202124] outline-none"
         />
       </div>
 
@@ -61,16 +61,16 @@ export default function NearbyCollegesPage() {
         {filtered.map(({ college, nearbyCount }) => (
           <div
             key={college.id}
-            className="flex flex-col justify-between rounded-3xl border border-[#EDE4DA] bg-white p-5 shadow-sm transition hover:border-[#F58220]"
+            className="flex flex-col justify-between rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs transition hover:border-[#F58220]"
           >
             <div>
-              <span className="inline-block rounded-full bg-[#FCEBDD] px-2.5 py-0.5 text-[11px] font-semibold text-[#E66E0B]">
+              <span className="inline-block rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#202124]">
                 {college.city}, {college.state}
               </span>
               <h2 className="mt-3 font-heading text-base font-bold text-[#202124]">
                 {college.name}
               </h2>
-              <div className="mt-1 flex items-center gap-1 text-xs text-[#727272]">
+              <div className="mt-1 flex items-center gap-1 text-xs text-[#6B7280]">
                 <MapPin className="h-3.5 w-3.5 text-[#F58220]" />
                 <span>
                   {college.locality} – {college.pincode}
@@ -78,8 +78,8 @@ export default function NearbyCollegesPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-[#EDE4DA] pt-3">
-              <span className="text-xs font-semibold text-[#205937]">
+            <div className="mt-5 flex items-center justify-between border-t border-[#F3F4F6] pt-3">
+              <span className="text-xs font-semibold text-[#202124]">
                 {nearbyCount} {nearbyCount === 1 ? 'stay' : 'stays'} within 5 km
               </span>
               <Link

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   GoogleAuthProvider,
   signInWithEmailAndPassword,
@@ -15,9 +15,25 @@ import { useAuth } from '@/context/AuthContext';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button } from '@/components/ui/Button';
 
+function getSafeRedirect(nextParam: string | null): string {
+  if (
+    nextParam &&
+    nextParam.startsWith('/') &&
+    !nextParam.startsWith('//') &&
+    !nextParam.startsWith('/owner') &&
+    !nextParam.startsWith('/admin')
+  ) {
+    return nextParam;
+  }
+  return '/';
+}
+
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { continueAsGuest } = useAuth();
+  const nextPath = getSafeRedirect(searchParams.get('next'));
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,7 +50,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
-      router.push('/');
+      router.push(nextPath);
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : 'Invalid email or password.'
@@ -59,6 +75,7 @@ export default function LoginPage() {
 
       if (!snap.exists()) {
         await setDoc(userRef, {
+          uid: cred.user.uid,
           name: cred.user.displayName || 'Student',
           email: cred.user.email || '',
           role: 'student',
@@ -73,7 +90,7 @@ export default function LoginPage() {
       if (!data?.profileCompleted) {
         router.push('/profile/setup');
       } else {
-        router.push('/');
+        router.push(nextPath);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Google sign-in failed.');
@@ -84,17 +101,17 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-10">
-      <div className="rounded-3xl border border-[#EDE4DA] bg-white p-6 shadow-sm sm:p-8">
+      <div className="rounded-3xl border border-[#F3F4F6] bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-col items-center text-center">
           <BrandLogo size={46} showText={false} />
           <div className="mt-1 font-heading text-lg font-extrabold text-[#202124]">
             Student<span className="text-[#F58220]">Stay</span>
           </div>
           <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#202124]">
-            Welcome Back 👋
+            Welcome Back
           </h1>
-          <p className="mt-1 text-xs text-[#727272]">
-            Sign in to continue your stay search
+          <p className="mt-1 text-xs text-[#6B7280]">
+            Sign in to manage saved stays, enquiries, and profile
           </p>
         </div>
 
@@ -109,10 +126,10 @@ export default function LoginPage() {
           Continue with Google
         </Button>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-[#727272]">
-          <div className="h-px flex-1 bg-[#EDE4DA]" />
+        <div className="my-4 flex items-center gap-3 text-xs text-[#6B7280]">
+          <div className="h-px flex-1 bg-[#F3F4F6]" />
           <span>or</span>
-          <div className="h-px flex-1 bg-[#EDE4DA]" />
+          <div className="h-px flex-1 bg-[#F3F4F6]" />
         </div>
 
         {error && (
@@ -130,7 +147,7 @@ export default function LoginPage() {
               placeholder="Email Address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] px-4 py-3 text-sm outline-none focus:border-[#F58220]"
+              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
             />
           </div>
 
@@ -143,13 +160,13 @@ export default function LoginPage() {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-2xl border border-[#EDE4DA] bg-[#FFF8F0] px-4 py-3 pr-10 text-sm outline-none focus:border-[#F58220]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 pr-10 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
               />
               <button
                 type="button"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((s) => !s)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#727272] hover:text-[#202124]"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#202124]"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -180,13 +197,13 @@ export default function LoginPage() {
           className="mt-2.5"
           onClick={() => {
             continueAsGuest('student');
-            router.push('/');
+            router.push(nextPath);
           }}
         >
           Continue as Guest
         </Button>
 
-        <p className="mt-5 text-center text-xs text-[#727272]">
+        <p className="mt-5 text-center text-xs text-[#6B7280]">
           Don&apos;t have an account?{' '}
           <Link
             href="/register"

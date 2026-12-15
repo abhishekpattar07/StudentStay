@@ -18,10 +18,17 @@ service cloud.firestore {
     //   - phone: string (optional, 0..20 chars)
     //   - city: string (optional, 0..80 chars)
     //   - college: string (optional, 0..150 chars)
+    //   - course: string (optional, 0..150 chars)
+    //   - currentYear: string (optional, '1st' | '2nd' | '3rd' | '4th' | '5th' | 'Other' | '')
     //   - budgetMax: number (optional, 0..500000)
     //   - genderPreference: string (optional, 'Boys' | 'Girls' | 'Co-living')
     //   - role: string (required, 'student' | 'owner' | 'admin'; self-creation restricted to 'student' | 'owner'; immutable on self-update)
     //   - profileCompleted: bool (optional)
+    //   - favourites: list (optional, max 100 items)
+    //   - recentlyViewed: list (optional, max 20 items)
+    //   - recentSearches: list (optional, max 20 items)
+    //   - savedSearches: list (optional, max 20 items)
+    //   - notificationPrefs: map (optional, keys: enquiryAlerts, availabilityAlerts)
     //   - createdAt: string (ISO 8601) | timestamp (optional, immutable once set)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
@@ -36,6 +43,7 @@ service cloud.firestore {
     //   - type: string (required, 'PG' | 'Hostel' | 'Co-living')
     //   - gender: string (required, 'Boys' | 'Girls' | 'Co-living')
     //   - city: string (required, 1..80 chars)
+    //   - state: string (optional, 0..80 chars)
     //   - locality: string (required, 1..120 chars)
     //   - address: string (required, 1..250 chars)
     //   - pincode: string (required, 4..10 digits)
@@ -146,10 +154,13 @@ service cloud.firestore {
     //   - studentPhone: string (required, immutable, 5..20 chars)
     //   - collegeName: string (required, immutable, 1..150 chars)
     //   - sharingPreference: string (required, immutable, 'Single' | 'Double' | 'Triple' | 'Four-Sharing')
+    //   - budget: number (optional, immutable, 0..500000)
+    //   - moveInDate: string (optional, immutable, ISO 8601 date, <= 40 chars)
     //   - message: string (required, immutable, 1..1000 chars)
     //   - visitDate: string (optional, immutable, ISO 8601 date, <= 40 chars)
-    //   - status: string (required, 'Pending' | 'Responded' | 'Visit Scheduled')
+    //   - status: string (required, 'Pending' | 'Contacted' | 'Responded' | 'Visit Scheduled' | 'Closed' | 'Cancelled')
     //   - ownerReply: string (optional, 1..1000 chars; owner-only on update)
+    //   - ownerNotes: string (optional, 0..1000 chars; owner-only on update)
     //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
@@ -167,7 +178,11 @@ service cloud.firestore {
     //   - securityDeposit: number (required, immutable, 0..500000)
     //   - studentName: string (required, immutable, 1..100 chars)
     //   - studentPhone: string (required, immutable, 5..20 chars)
-    //   - status: string (required, 'Requested' | 'Owner Review' | 'Confirmed' | 'Cancelled')
+    //   - allocatedRoomId: string (optional, 1..64 chars; owner-only on confirm/reject)
+    //   - allocatedBedLabel: string (optional, 1..64 chars; owner-only on confirm/reject)
+    //   - checkInDate: string (optional, ISO 8601 date, <= 40 chars; owner-only on confirm/reject)
+    //   - checkOutDate: string (optional, ISO 8601 date, <= 40 chars; owner-only on confirm/reject)
+    //   - status: string (required, 'Requested' | 'Owner Review' | 'Confirmed' | 'Cancelled' | 'Rejected')
     //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
@@ -201,6 +216,29 @@ service cloud.firestore {
     //   - reportedBy: string (required, immutable, 1..128 chars)
     //   - reporterId: string (optional, immutable, must equal request.auth.uid if present)
     //   - status: string (required, 'Open' | 'Resolved' | 'Dismissed'; must be 'Open' on create; admin-only on update)
+    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
+    //   - updatedAt: string (ISO 8601) | timestamp (optional)
+    //
+    // Collection: notifications
+    // Document ID: {notificationId}
+    // Fields:
+    //   - id: string (optional, 1..128 chars)
+    //   - userId: string (required, immutable, 1..128 chars, must match owner)
+    //   - title: string (required, 1..120 chars)
+    //   - message: string (required, 1..500 chars)
+    //   - type: string (required, 'enquiry' | 'availability' | 'saved' | 'verification')
+    //   - read: bool (required)
+    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
+    //   - updatedAt: string (ISO 8601) | timestamp (optional)
+    //
+    // Collection: support_tickets
+    // Document ID: {ticketId}
+    // Fields:
+    //   - id: string (optional, 1..128 chars)
+    //   - userId: string (optional, immutable, 1..128 chars, must equal request.auth.uid if present)
+    //   - subject: string (required, immutable, 2..150 chars)
+    //   - details: string (required, immutable, 5..2000 chars)
+    //   - status: string (required, 'Open' | 'Resolved'; must be 'Open' on create; admin-only on update)
     //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
@@ -417,9 +455,10 @@ service cloud.firestore {
 
     function isValidUser(data, userId) {
       return hasOnlyAllowedFields([
-          'uid', 'name', 'email', 'phone', 'city', 'college',
-          'budgetMax', 'genderPreference', 'role', 'profileCompleted',
-          'createdAt', 'updatedAt'
+          'uid', 'name', 'email', 'phone', 'city', 'college', 'course',
+          'currentYear', 'budgetMax', 'genderPreference', 'role',
+          'profileCompleted', 'favourites', 'recentlyViewed', 'recentSearches',
+          'savedSearches', 'notificationPrefs', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(['name', 'email', 'role']) &&
         (!('uid' in data) || (data.uid is string && data.uid == userId && data.uid.size() <= 128)) &&
@@ -428,10 +467,22 @@ service cloud.firestore {
         isValidOptionalString('phone', 0, 20) &&
         isValidOptionalString('city', 0, 80) &&
         isValidOptionalString('college', 0, 150) &&
+        isValidOptionalString('course', 0, 150) &&
+        (!('currentYear' in data) || (data.currentYear is string && data.currentYear in ['1st', '2nd', '3rd', '4th', '5th', 'Other', ''])) &&
         (!('budgetMax' in data) || isNumberInRange(data.budgetMax, 0, 500000)) &&
         (!('genderPreference' in data) || data.genderPreference in ['Boys', 'Girls', 'Co-living']) &&
         data.role in ['student', 'owner', 'admin'] &&
         (!('profileCompleted' in data) || data.profileCompleted is bool) &&
+        (!('favourites' in data) || (data.favourites is list && data.favourites.size() <= 100)) &&
+        (!('recentlyViewed' in data) || (data.recentlyViewed is list && data.recentlyViewed.size() <= 20)) &&
+        (!('recentSearches' in data) || (data.recentSearches is list && data.recentSearches.size() <= 20)) &&
+        (!('savedSearches' in data) || (data.savedSearches is list && data.savedSearches.size() <= 20)) &&
+        (!('notificationPrefs' in data) || (
+          data.notificationPrefs is map &&
+          data.notificationPrefs.keys().hasOnly(['enquiryAlerts', 'availabilityAlerts']) &&
+          (!('enquiryAlerts' in data.notificationPrefs) || data.notificationPrefs.enquiryAlerts is bool) &&
+          (!('availabilityAlerts' in data.notificationPrefs) || data.notificationPrefs.availabilityAlerts is bool)
+        )) &&
         (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt)) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
@@ -439,7 +490,7 @@ service cloud.firestore {
     function isValidProperty(data) {
       return hasOnlyAllowedFields([
           'id', 'name', 'ownerId', 'ownerName', 'ownerPhone', 'type', 'gender',
-          'city', 'locality', 'address', 'pincode', 'lat', 'lng',
+          'city', 'state', 'locality', 'address', 'pincode', 'lat', 'lng',
           'nearbyCollegeIds', 'description', 'foodAvailable', 'mealTypes',
           'facilities', 'rules', 'photos', 'videoUrl', 'roomTypes',
           'verificationStatus', 'verificationNotes', 'listingStatus',
@@ -460,6 +511,7 @@ service cloud.firestore {
         data.type in ['PG', 'Hostel', 'Co-living'] &&
         data.gender in ['Boys', 'Girls', 'Co-living'] &&
         validStringLength('city', 1, 80) &&
+        isValidOptionalString('state', 0, 80) &&
         validStringLength('locality', 1, 120) &&
         validStringLength('address', 1, 250) &&
         data.pincode is string && data.pincode.matches("^[0-9]{4,10}$") &&
@@ -601,7 +653,8 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
           'id', 'propertyId', 'propertyName', 'studentId', 'ownerId',
           'studentName', 'studentPhone', 'collegeName', 'sharingPreference',
-          'message', 'visitDate', 'status', 'ownerReply', 'createdAt', 'updatedAt'
+          'budget', 'moveInDate', 'message', 'visitDate', 'status',
+          'ownerReply', 'ownerNotes', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields([
           'propertyId', 'propertyName', 'studentId', 'studentName',
@@ -617,10 +670,13 @@ service cloud.firestore {
         validStringLength('studentPhone', 5, 20) &&
         validStringLength('collegeName', 1, 150) &&
         isValidSharing(data.sharingPreference) &&
+        (!('budget' in data) || isNumberInRange(data.budget, 0, 500000)) &&
+        (!('moveInDate' in data) || isValidDateString(data.moveInDate)) &&
         validStringLength('message', 1, 1000) &&
         (!('visitDate' in data) || isValidDateString(data.visitDate)) &&
-        data.status in ['Pending', 'Responded', 'Visit Scheduled'] &&
+        data.status in ['Pending', 'Contacted', 'Responded', 'Visit Scheduled', 'Closed', 'Cancelled'] &&
         isValidOptionalString('ownerReply', 1, 1000) &&
+        isValidOptionalString('ownerNotes', 0, 1000) &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
@@ -629,7 +685,9 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
           'id', 'propertyId', 'propertyName', 'studentId', 'ownerId',
           'sharing', 'moveInDate', 'monthlyRent', 'securityDeposit',
-          'studentName', 'studentPhone', 'status', 'createdAt', 'updatedAt'
+          'studentName', 'studentPhone', 'allocatedRoomId',
+          'allocatedBedLabel', 'checkInDate', 'checkOutDate',
+          'status', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields([
           'propertyId', 'propertyName', 'studentId', 'sharing', 'moveInDate',
@@ -647,7 +705,11 @@ service cloud.firestore {
         isNumberInRange(data.securityDeposit, 0, 500000) &&
         validStringLength('studentName', 1, 100) &&
         validStringLength('studentPhone', 5, 20) &&
-        data.status in ['Requested', 'Owner Review', 'Confirmed', 'Cancelled'] &&
+        isValidOptionalString('allocatedRoomId', 1, 64) &&
+        isValidOptionalString('allocatedBedLabel', 1, 64) &&
+        (!('checkInDate' in data) || isValidDateString(data.checkInDate)) &&
+        (!('checkOutDate' in data) || isValidDateString(data.checkOutDate)) &&
+        data.status in ['Requested', 'Owner Review', 'Confirmed', 'Cancelled', 'Rejected'] &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
@@ -698,6 +760,40 @@ service cloud.firestore {
         validStringLength('reportedBy', 1, 128) &&
         isValidOptionalString('reporterId', 1, 128) &&
         data.status in ['Open', 'Resolved', 'Dismissed'] &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields([
+          'id', 'userId', 'title', 'message', 'type', 'read',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'userId', 'title', 'message', 'type', 'read', 'createdAt'
+        ]) &&
+        isValidOptionalString('id', 1, 128) &&
+        validStringLength('userId', 1, 128) &&
+        validStringLength('title', 1, 120) &&
+        validStringLength('message', 1, 500) &&
+        data.type in ['enquiry', 'availability', 'saved', 'verification'] &&
+        data.read is bool &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidSupportTicket(data) {
+      return hasOnlyAllowedFields([
+          'id', 'userId', 'subject', 'details', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'subject', 'details', 'status', 'createdAt'
+        ]) &&
+        isValidOptionalString('id', 1, 128) &&
+        isValidOptionalString('userId', 1, 128) &&
+        validStringLength('subject', 2, 150) &&
+        validStringLength('details', 5, 2000) &&
+        data.status in ['Open', 'Resolved'] &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
@@ -781,8 +877,8 @@ service cloud.firestore {
     }
 
     // enquiries/{enquiryId}:
-    // - Authenticated students can create and read their own enquiries.
-    // - Property owners can read and update status/ownerReply for their own properties.
+    // - Authenticated students can create, read, and cancel their own open enquiries.
+    // - Property owners can read and update status/ownerReply/ownerNotes for their own properties.
     match /enquiries/{enquiryId} {
       allow read: if isAuthenticated() && (
         resource.data.studentId == request.auth.uid ||
@@ -795,21 +891,34 @@ service cloud.firestore {
         isValidEnquiry(request.resource.data) &&
         request.resource.data.status in ['Pending', 'Visit Scheduled'] &&
         !('ownerReply' in request.resource.data) &&
+        !('ownerNotes' in request.resource.data) &&
         exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
         (!('ownerId' in request.resource.data) ||
          request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId);
 
-      allow update: if isPropertyOwner(resource.data.propertyId) &&
-        isValidEnquiry(request.resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ownerReply', 'updatedAt']) &&
-        request.resource.data.status in ['Responded', 'Visit Scheduled'];
+      allow update: if isValidEnquiry(request.resource.data) && (
+        (
+          isPropertyOwner(resource.data.propertyId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ownerReply', 'ownerNotes', 'updatedAt']) &&
+          (
+            request.resource.data.status in ['Pending', 'Contacted', 'Responded', 'Visit Scheduled', 'Closed'] ||
+            request.resource.data.status == resource.data.status
+          )
+        ) || (
+          isAuthenticated() &&
+          resource.data.studentId == request.auth.uid &&
+          resource.data.status in ['Pending', 'Contacted', 'Responded', 'Visit Scheduled'] &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          request.resource.data.status == 'Cancelled'
+        )
+      );
 
       allow delete: if false;
     }
 
     // bookings/{bookingId}:
     // - Authenticated students can create and read their own stay requests (and cancel pending ones).
-    // - Property owners can read and update status for their own properties.
+    // - Property owners can read, confirm/allocate beds, reject, or cancel for their own properties.
     match /bookings/{bookingId} {
       allow read: if isAuthenticated() && (
         resource.data.studentId == request.auth.uid ||
@@ -821,24 +930,41 @@ service cloud.firestore {
         request.resource.data.studentId == request.auth.uid &&
         isValidBooking(request.resource.data) &&
         request.resource.data.status == 'Requested' &&
+        !('allocatedRoomId' in request.resource.data) &&
+        !('allocatedBedLabel' in request.resource.data) &&
+        !('checkInDate' in request.resource.data) &&
+        !('checkOutDate' in request.resource.data) &&
         exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
         (!('ownerId' in request.resource.data) ||
          request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId);
 
-      allow update: if isValidBooking(request.resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) && (
-          (
-            isPropertyOwner(resource.data.propertyId) && (
-              (resource.data.status == 'Requested' && request.resource.data.status in ['Owner Review', 'Confirmed', 'Cancelled']) ||
-              (resource.data.status == 'Owner Review' && request.resource.data.status in ['Confirmed', 'Cancelled'])
+      allow update: if isValidBooking(request.resource.data) && (
+        (
+          isPropertyOwner(resource.data.propertyId) && (
+            (
+              resource.data.status in ['Requested', 'Owner Review'] &&
+              request.resource.data.status in ['Owner Review', 'Cancelled'] &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            ) || (
+              resource.data.status in ['Requested', 'Owner Review'] &&
+              request.resource.data.status in ['Confirmed', 'Rejected'] &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'allocatedRoomId', 'allocatedBedLabel', 'checkInDate', 'checkOutDate', 'updatedAt'
+              ])
+            ) || (
+              resource.data.status == 'Confirmed' &&
+              request.resource.data.status == 'Cancelled' &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
             )
-          ) || (
-            isAuthenticated() &&
-            resource.data.studentId == request.auth.uid &&
-            resource.data.status in ['Requested', 'Owner Review'] &&
-            request.resource.data.status == 'Cancelled'
           )
-        );
+        ) || (
+          isAuthenticated() &&
+          resource.data.studentId == request.auth.uid &&
+          resource.data.status in ['Requested', 'Owner Review'] &&
+          request.resource.data.status == 'Cancelled' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
 
       allow delete: if false;
     }
@@ -934,6 +1060,45 @@ service cloud.firestore {
         (isAdmin() || isPropertyOwner(resource.data.propertyId));
 
       allow delete: if isAdmin();
+    }
+
+    // notifications/{notificationId}:
+    // - Owner (userId == request.auth.uid) can read, create, and update read/updatedAt.
+    // - Admins can also create and read notifications.
+    match /notifications/{notificationId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
+
+      allow create: if isValidNotification(request.resource.data) && (
+        (isAuthenticated() && request.resource.data.userId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        isValidNotification(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // support_tickets/{ticketId}:
+    // - Authenticated users can create open support tickets (userId must match auth uid if provided).
+    // - Only admins can read and resolve support tickets.
+    match /support_tickets/{ticketId} {
+      allow read: if isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isValidSupportTicket(request.resource.data) &&
+        request.resource.data.status == 'Open' &&
+        (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
+
+      allow update: if isAdmin() &&
+        isValidSupportTicket(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        resource.data.status == 'Open' &&
+        request.resource.data.status == 'Resolved';
+
+      allow delete: if false;
     }
 
     // Default deny all other unmatched paths

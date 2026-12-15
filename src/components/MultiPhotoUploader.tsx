@@ -1,40 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, ImagePlus, Link2, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CloudCheck,
+  ImagePlus,
+  Link2,
+  Trash2,
+} from 'lucide-react';
+import { uploadPropertyPhoto } from '@/lib/storage';
 import { Button } from '@/components/ui/Button';
 
 interface MultiPhotoUploaderProps {
   photos: string[];
   onChange: (photos: string[]) => void;
   maxPhotos?: number;
-}
-
-async function compressImageToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxWidth = 1000;
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(reader.result as string);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
-      };
-      img.onerror = reject;
-      img.src = reader.result as string;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
 }
 
 export function MultiPhotoUploader({
@@ -44,6 +25,7 @@ export function MultiPhotoUploader({
 }: MultiPhotoUploaderProps) {
   const [urlInput, setUrlInput] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadNote, setUploadNote] = useState('');
 
   const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -54,11 +36,20 @@ export function MultiPhotoUploader({
     if (slice.length === 0) return;
 
     setUploading(true);
+    setUploadNote('');
     try {
-      const encoded = await Promise.all(
-        slice.map((file) => compressImageToDataUrl(file))
+      const uploaded = await Promise.all(
+        slice.map((file) => uploadPropertyPhoto(file))
       );
-      onChange([...photos, ...encoded].slice(0, maxPhotos));
+      onChange([...photos, ...uploaded.map((u) => u.url)].slice(0, maxPhotos));
+      const usedCloud = uploaded.every(
+        (u) => u.storageMode === 'firebase-storage'
+      );
+      setUploadNote(
+        usedCloud
+          ? 'Photos uploaded to Firebase Storage (HTTPS URLs ready for Firestore).'
+          : 'Stored as local compressed preview. Sign in as Owner with Firebase Storage enabled or add HTTPS image URLs for live publishing.'
+      );
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -89,22 +80,22 @@ export function MultiPhotoUploader({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-bold text-[#1E2421]">
+          <div className="text-xs font-bold text-[#202124]">
             Property Photos ({photos.length} / {maxPhotos})
           </div>
-          <div className="text-[11px] text-[#656E69]">
+          <div className="text-[11px] text-[#6B7280]">
             Upload up to {maxPhotos} photos (rooms, building, mess, washroom).
             Photo #1 is the cover image.
           </div>
         </div>
 
         <label
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0B5B46] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#073D32] ${
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F58220] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#E66E0B] ${
             photos.length >= maxPhotos ? 'pointer-events-none opacity-50' : ''
           }`}
         >
           <ImagePlus className="h-4 w-4" />
-          <span>{uploading ? 'Processing...' : 'Upload Photos'}</span>
+          <span>{uploading ? 'Uploading...' : 'Upload Photos'}</span>
           <input
             type="file"
             accept="image/*"
@@ -116,16 +107,23 @@ export function MultiPhotoUploader({
         </label>
       </div>
 
+      {uploadNote && (
+        <div className="flex items-start gap-2 rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3 py-2 text-[11px] text-[#6B7280]">
+          <CloudCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F58220]" />
+          <span>{uploadNote}</span>
+        </div>
+      )}
+
       {/* Add by URL */}
       <div className="flex gap-2">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2">
-          <Link2 className="h-3.5 w-3.5 text-[#656E69]" />
+        <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2">
+          <Link2 className="h-3.5 w-3.5 text-[#6B7280]" />
           <input
             type="url"
             placeholder="Or paste an image URL (https://...)"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            className="w-full bg-transparent text-xs outline-none"
+            className="w-full bg-transparent text-xs text-[#202124] outline-none"
           />
         </div>
         <Button
@@ -145,7 +143,7 @@ export function MultiPhotoUploader({
           {photos.map((src, idx) => (
             <div
               key={idx}
-              className="group relative overflow-hidden rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2]"
+              className="group relative overflow-hidden rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -154,7 +152,7 @@ export function MultiPhotoUploader({
                 className="h-32 w-full object-cover"
               />
               {idx === 0 && (
-                <span className="absolute left-2 top-2 rounded-full bg-[#0B5B46] px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="absolute left-2 top-2 rounded-full bg-[#F58220] px-2 py-0.5 text-[10px] font-bold text-white">
                   Cover
                 </span>
               )}
@@ -165,7 +163,7 @@ export function MultiPhotoUploader({
                     disabled={idx === 0}
                     onClick={() => movePhoto(idx, -1)}
                     aria-label="Move left"
-                    className="rounded p-1 text-[#656E69] hover:bg-[#FAF8F2] disabled:opacity-30"
+                    className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6] disabled:opacity-30"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                   </button>
@@ -174,7 +172,7 @@ export function MultiPhotoUploader({
                     disabled={idx === photos.length - 1}
                     onClick={() => movePhoto(idx, 1)}
                     aria-label="Move right"
-                    className="rounded p-1 text-[#656E69] hover:bg-[#FAF8F2] disabled:opacity-30"
+                    className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6] disabled:opacity-30"
                   >
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>

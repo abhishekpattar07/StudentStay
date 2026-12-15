@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
+import { useHydrated } from '@/lib/useHydrated';
 import { LANGUAGE_LABELS, translations } from '@/lib/i18n';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Language } from '@/types/studentstay';
@@ -31,40 +32,44 @@ export function Navbar() {
     notifications,
     markAllNotificationsRead,
   } = useApp();
-  const { user, profile } = useAuth();
-  const t = translations[language];
+  const { user, profile, guestRole } = useAuth();
+  const hydrated = useHydrated();
+  const t = translations[hydrated ? language : 'en'];
   const [notifOpen, setNotifOpen] = useState(false);
 
   if (pathname.startsWith('/owner')) {
     return null;
   }
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const displayNotifications = hydrated ? notifications : [];
+  const unreadCount = displayNotifications.filter((n) => !n.read).length;
+  const savedCount = hydrated ? savedIds.length : 0;
+  const compareCount = hydrated ? compareIds.length : 0;
 
   const navItems = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/search', label: 'Explore Stays', icon: Search },
     { href: '/colleges', label: 'Colleges', icon: GraduationCap },
-    { href: '/saved', label: `Saved (${savedIds.length})`, icon: Heart },
+    { href: '/saved', label: `Saved (${savedCount})`, icon: Heart },
     {
       href: '/compare',
-      label: `${t.navCompare} (${compareIds.length})`,
+      label: `${t.navCompare} (${compareCount})`,
       icon: GitCompare,
     },
     { href: '/enquiries', label: 'Enquiries', icon: MessageSquare },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#EDE4DA] bg-white/95 backdrop-blur">
-      <div className="bg-[#FCEBDD] px-4 py-1 text-center text-xs font-semibold text-[#E66E0B]">
+    <header className="sticky top-0 z-40 border-b border-[#F3F4F6] bg-white/95 backdrop-blur">
+      <div className="border-b border-[#F3F4F6] bg-[#F9FAFB] px-4 py-1 text-center text-xs font-medium text-[#6B7280]">
         {t.freeBadge}
       </div>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+        <Link href="/" className="shrink-0">
           <BrandLogo tagline={t.brandTagline} />
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -72,23 +77,23 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition xl:px-3.5 xl:text-sm ${
                   active
-                    ? 'bg-[#FCEBDD] text-[#E66E0B]'
-                    : 'text-[#202124] hover:bg-[#FFF8F0]'
+                    ? 'bg-[#F58220]/10 text-[#F58220]'
+                    : 'text-[#202124] hover:bg-[#F3F4F6]'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5 shrink-0 xl:h-4 xl:w-4" />
                 <span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Language Switcher */}
-          <div className="hidden items-center gap-1 rounded-full border border-[#EDE4DA] bg-[#FFF8F0] px-2.5 py-1.5 sm:flex">
-            <Globe className="h-3.5 w-3.5 text-[#727272]" />
+          <div className="hidden items-center gap-1 rounded-full border border-[#F3F4F6] bg-[#F9FAFB] px-2 py-1 xl:flex">
+            <Globe className="h-3.5 w-3.5 text-[#6B7280]" />
             <select
               aria-label="Select Language"
               value={language}
@@ -103,12 +108,12 @@ export function Navbar() {
             </select>
           </div>
 
-          {/* Notifications */}
+          {/* Notifications Bell (always in top-right header) */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setNotifOpen((o) => !o)}
-              className="relative rounded-full border border-[#EDE4DA] bg-white p-2 text-[#202124] hover:bg-[#FFF8F0]"
+              className="relative rounded-full border border-[#F3F4F6] bg-white p-2 text-[#202124] transition hover:bg-[#F3F4F6]"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -120,7 +125,7 @@ export function Navbar() {
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#EDE4DA] bg-white p-3.5 shadow-xl">
+              <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#F3F4F6] bg-white p-3.5 shadow-xl">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-sm font-bold text-[#202124]">
                     Notifications
@@ -134,22 +139,28 @@ export function Navbar() {
                   </button>
                 </div>
                 <div className="max-h-64 space-y-2 overflow-y-auto">
-                  {notifications.map((n) => (
-                    <div
-                      key={n.id}
-                      className={`rounded-xl p-2.5 text-xs ${
-                        n.read
-                          ? 'bg-[#FFF8F0] text-[#727272]'
-                          : 'bg-[#FCEBDD]/70 text-[#202124]'
-                      }`}
-                    >
-                      <div className="font-semibold">{n.title}</div>
-                      <div className="mt-0.5">{n.message}</div>
-                      <div className="mt-1 text-[10px] opacity-75">
-                        {n.createdAt}
+                  {notifications.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-[#6B7280]">
+                      No notifications yet.
+                    </p>
+                  ) : (
+                    notifications.slice(0, 6).map((n) => (
+                      <div
+                        key={n.id}
+                        className={`rounded-xl border p-2.5 text-xs ${
+                          n.read
+                            ? 'border-[#F3F4F6] bg-white text-[#6B7280]'
+                            : 'border-[#F58220]/20 bg-[#F58220]/5 text-[#202124]'
+                        }`}
+                      >
+                        <div className="font-semibold">{n.title}</div>
+                        <div className="mt-0.5">{n.message}</div>
+                        <div className="mt-1 text-[10px] opacity-75">
+                          {n.createdAt}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
                 <Link
                   href="/notifications"
@@ -163,20 +174,21 @@ export function Navbar() {
           </div>
 
           {/* Auth / Profile */}
-          {user ? (
+          {hydrated && (user || guestRole === 'student') ? (
             <Link
               href="/profile"
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FCEBDD] px-3.5 py-1.5 text-xs font-semibold text-[#E66E0B] hover:bg-[#f9dec5]"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#F3F4F6] bg-[#F9FAFB] px-3.5 py-1.5 text-xs font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
             >
-              <User className="h-3.5 w-3.5 shrink-0" />
+              <User className="h-3.5 w-3.5 shrink-0 text-[#F58220]" />
               <span className="max-w-[90px] truncate">
-                {profile?.name?.split(' ')[0] || 'Profile'}
+                {profile?.name?.split(' ')[0] ||
+                  (guestRole === 'student' ? 'Guest' : 'Profile')}
               </span>
             </Link>
           ) : (
             <Link
               href="/login"
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F58220] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E66E0B]"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F58220] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#E66E0B]"
             >
               <LogIn className="h-3.5 w-3.5 shrink-0" />
               <span>Sign In</span>
