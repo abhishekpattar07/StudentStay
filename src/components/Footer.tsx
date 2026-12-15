@@ -5,118 +5,72 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BrandLogo } from '@/components/BrandLogo';
 
+const HIDDEN_PREFIXES = [
+  '/owner',
+  '/admin',
+  '/splash',
+  '/onboarding',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/enquiries',
+  '/bookings',
+  '/saved',
+  '/recently-viewed',
+  '/notifications',
+  '/profile',
+  '/settings',
+];
+
 export function Footer() {
   const pathname = usePathname();
-  if (pathname.startsWith('/owner')) {
+  if (HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return null;
   }
 
   return (
-    <footer className="mt-12 border-t border-[#F3F4F6] bg-white pb-24 lg:pb-10">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <BrandLogo size={32} />
-          <p className="mt-2.5 text-xs leading-relaxed text-[#6B7280]">
-            Find your stay. Focus on your future. India&apos;s free student
-            accommodation discovery platform for PGs and hostels.
-          </p>
+    <footer className="mt-12 hidden border-t border-[#F3F4F6] bg-white lg:block">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-4 py-6">
+        <div className="flex items-center gap-4">
+          <BrandLogo size={28} />
+          <span className="text-xs text-[#6B7280]">
+            © 2026 StudentStay India • Free for Students
+          </span>
         </div>
 
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#202124]">
-            Discover
-          </h4>
-          <ul className="mt-3 space-y-2 text-xs text-[#6B7280]">
-            <li>
-              <Link href="/search" className="hover:text-[#F58220]">
-                Explore All Stays
-              </Link>
-            </li>
-            <li>
-              <Link href="/colleges" className="hover:text-[#F58220]">
-                Near Your College
-              </Link>
-            </li>
-            <li>
-              <Link href="/compare" className="hover:text-[#F58220]">
-                Compare Properties
-              </Link>
-            </li>
-            <li>
-              <Link href="/saved" className="hover:text-[#F58220]">
-                Saved Properties
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#202124]">
-            Student Account
-          </h4>
-          <ul className="mt-3 space-y-2 text-xs text-[#6B7280]">
-            <li>
-              <Link href="/enquiries" className="hover:text-[#F58220]">
-                My Enquiries
-              </Link>
-            </li>
-            <li>
-              <Link href="/bookings" className="hover:text-[#F58220]">
-                Booking Requests
-              </Link>
-            </li>
-            <li>
-              <Link href="/profile" className="hover:text-[#F58220]">
-                Student Profile
-              </Link>
-            </li>
-            <li>
-              <Link href="/notifications" className="hover:text-[#F58220]">
-                Notifications
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#202124]">
-            Platform &amp; Legal
-          </h4>
-          <ul className="mt-3 space-y-2 text-xs text-[#6B7280]">
-            <li>
-              <Link href="/about" className="hover:text-[#F58220]">
-                About StudentStay
-              </Link>
-            </li>
-            <li>
-              <Link href="/support" className="hover:text-[#F58220]">
-                Help &amp; Support
-              </Link>
-            </li>
-            <li>
-              <Link href="/privacy" className="hover:text-[#F58220]">
-                Privacy Policy
-              </Link>
-            </li>
-            <li>
-              <Link href="/terms" className="hover:text-[#F58220]">
-                Terms &amp; Conditions
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/owner/login"
-                className="font-semibold text-[#F58220] hover:underline"
-              >
-                List Your Property (Owner Portal)
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="border-t border-[#F3F4F6] px-4 py-4 text-center text-xs text-[#6B7280]">
-        © 2026 StudentStay India • 100% Free for Students
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-5 text-xs font-medium text-[#6B7280]"
+        >
+          <Link href="/search" className="hover:text-[#F58220]">
+            Explore Stays
+          </Link>
+          <Link href="/colleges" className="hover:text-[#F58220]">
+            Colleges
+          </Link>
+          <Link href="/compare" className="hover:text-[#F58220]">
+            Compare
+          </Link>
+          <Link href="/about" className="hover:text-[#F58220]">
+            About
+          </Link>
+          <Link href="/support" className="hover:text-[#F58220]">
+            Support
+          </Link>
+          <Link href="/privacy" className="hover:text-[#F58220]">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-[#F58220]">
+            Terms
+          </Link>
+          <Link
+            href="/owner/login"
+            className="font-semibold text-[#F58220] hover:underline"
+          >
+            List Your Property
+          </Link>
+        </nav>
       </div>
     </footer>
   );

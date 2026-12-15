@@ -61,9 +61,6 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#F3F4F6] bg-white/95 backdrop-blur">
-      <div className="border-b border-[#F3F4F6] bg-[#F9FAFB] px-4 py-1 text-center text-xs font-medium text-[#6B7280]">
-        {t.freeBadge}
-      </div>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         <Link href="/" className="shrink-0">
           <BrandLogo tagline={t.brandTagline} />
