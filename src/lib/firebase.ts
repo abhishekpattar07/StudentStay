@@ -12,6 +12,8 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+const databaseId = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID?.trim();
+
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId
 );
@@ -24,7 +26,7 @@ let storage: FirebaseStorage | null = null;
 if (isFirebaseConfigured) {
   app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   auth = getAuth(app);
-  db = getFirestore(app);
+  db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
   if (firebaseConfig.storageBucket) {
     storage = getStorage(app);
   }
