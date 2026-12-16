@@ -1,0 +1,377 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  GoogleAuthProvider,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { Building2, Eye, EyeOff, GraduationCap } from 'lucide-react';
+import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
+import { useAuth } from '@/context/AuthContext';
+import { BrandLogo } from '@/components/BrandLogo';
+import { Button } from '@/components/ui/Button';
+
+type LoginRoleTab = 'student' | 'owner';
+
+function getSafeStudentRedirect(nextParam: string | null): string {
+  if (
+    nextParam &&
+    nextParam.startsWith('/') &&
+    !nextParam.startsWith('//') &&
+    !nextParam.startsWith('/owner') &&
+    !nextParam.startsWith('/admin')
+  ) {
+    return nextParam;
+  }
+  return '/';
+}
+
+export function UnifiedLoginView({
+  initialRole = 'student',
+}: {
+  initialRole?: LoginRoleTab;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { continueAsGuest } = useAuth();
+
+  const roleParam = searchParams.get('role');
+  const nextPath = getSafeStudentRedirect(searchParams.get('next'));
+
+  const [role, setRole] = useState<LoginRoleTab>(() =>
+    roleParam === 'owner' ? 'owner' : initialRole
+  );
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const switchRole = (nextRole: LoginRoleTab) => {
+    setRole(nextRole);
+    setError('');
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!isFirebaseConfigured || !auth || !db) {
+      setError('Firebase is not configured in .env.local.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const cred = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
+      const snap = await getDoc(doc(db, 'users', cred.user.uid));
+      const userRole = snap.exists() ? snap.data()?.role : undefined;
+
+      if (role === 'owner') {
+        if (userRole !== 'owner' && userRole !== 'admin') {
+          await signOut(auth);
+          setError(
+            'This email is registered as a Student account. Switch to Student above or register an Owner account.'
+          );
+          return;
+        }
+        router.push('/owner/dashboard');
+        return;
+      }
+
+      if (userRole === 'owner' || userRole === 'admin') {
+        await signOut(auth);
+        setError(
+          'This email belongs to a Property Owner account. Switch to the Owner tab on the right to sign in.'
+        );
+        return;
+      }
+
+      router.push(nextPath);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Invalid email or password.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError('');
+    if (!isFirebaseConfigured || !auth || !db) {
+      setError('Firebase is not configured in .env.local.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(auth, provider);
+      const userRef = doc(db, 'users', cred.user.uid);
+      const snap = await getDoc(userRef);
+
+      if (role === 'owner') {
+        if (snap.exists()) {
+          const existingRole = snap.data()?.role;
+          if (existingRole !== 'owner' && existingRole !== 'admin') {
+            await signOut(auth);
+            setError(
+              'This Google account is registered as a Student. Please switch to the Student tab or use another account for Owner Portal.'
+            );
+            return;
+          }
+          router.push('/owner/dashboard');
+          return;
+        }
+
+        const ownerName = cred.user.displayName || 'Property Owner';
+        const ownerEmail = cred.user.email || '';
+        const now = new Date().toISOString();
+
+        await setDoc(userRef, {
+          uid: cred.user.uid,
+          name: ownerName,
+          email: ownerEmail,
+          phone: '',
+          city: 'Vijayapura',
+          role: 'owner',
+          profileCompleted: true,
+          createdAt: now,
+        });
+        await setDoc(doc(db, 'owner_profiles', cred.user.uid), {
+          uid: cred.user.uid,
+          ownerName,
+          businessName: `${ownerName} Properties`,
+          email: ownerEmail,
+          phone: '',
+          city: 'Vijayapura',
+          verificationStatus: 'Pending',
+          createdAt: now,
+        });
+        router.push('/owner/dashboard');
+        return;
+      }
+
+      // Student Google Sign-In
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          uid: cred.user.uid,
+          name: cred.user.displayName || 'Student',
+          email: cred.user.email || '',
+          role: 'student',
+          profileCompleted: false,
+          createdAt: new Date().toISOString(),
+        });
+        router.push('/profile/setup');
+        return;
+      }
+
+      const data = snap.data();
+      if (data?.role === 'owner' || data?.role === 'admin') {
+        await signOut(auth);
+        setError(
+          'This Google account is a Property Owner account. Switch to the Owner tab on the right to sign in.'
+        );
+        return;
+      }
+
+      router.push(data?.profileCompleted ? nextPath : '/profile/setup');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md py-6 sm:py-10">
+      <div className="rounded-3xl border border-[#F3F4F6] bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex flex-col items-center text-center">
+          <BrandLogo size={46} showText={false} />
+          <div className="mt-1 font-heading text-lg font-extrabold text-[#202124]">
+            Student<span className="text-[#F58220]">Stay</span>
+          </div>
+          <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#202124]">
+            {role === 'student' ? 'Welcome Back' : 'Owner Partner Sign In'}
+          </h1>
+          <p className="mt-1 text-xs text-[#6B7280]">
+            {role === 'student'
+              ? 'Sign in to manage saved stays, enquiries, live chats, and profile'
+              : 'Manage your PG & hostel listings, rooms, enquiries, and student chats'}
+          </p>
+        </div>
+
+        {/* Default Student (left) | Owner Switch (right) */}
+        <div
+          role="tablist"
+          aria-label="Select account role"
+          className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={role === 'student'}
+            onClick={() => switchRole('student')}
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+              role === 'student'
+                ? 'bg-[#F58220] text-white shadow-xs'
+                : 'text-[#6B7280] hover:text-[#202124]'
+            }`}
+          >
+            <GraduationCap className="h-4 w-4" />
+            Student
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={role === 'owner'}
+            onClick={() => switchRole('owner')}
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+              role === 'owner'
+                ? 'bg-[#F58220] text-white shadow-xs'
+                : 'text-[#6B7280] hover:text-[#202124]'
+            }`}
+          >
+            <Building2 className="h-4 w-4" />
+            Owner
+          </button>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          fullWidth
+          disabled={loading}
+          onClick={handleGoogleSignIn}
+          className="mt-5"
+        >
+          {role === 'student'
+            ? 'Continue with Google'
+            : 'Continue with Google (Owner)'}
+        </Button>
+
+        <div className="my-4 flex items-center gap-3 text-xs text-[#6B7280]">
+          <div className="h-px flex-1 bg-[#F3F4F6]" />
+          <span>or</span>
+          <div className="h-px flex-1 bg-[#F3F4F6]" />
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-3.5">
+          <div>
+            <input
+              type="email"
+              required
+              aria-label="Email Address"
+              placeholder={
+                role === 'student' ? 'Student Email Address' : 'Owner Email Address'
+              }
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                aria-label="Password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 pr-10 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((s) => !s)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#202124]"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            <div className="mt-1.5 text-right">
+              <Link
+                href={
+                  role === 'student'
+                    ? '/forgot-password'
+                    : '/owner/forgot-password'
+                }
+                className="text-xs font-semibold text-[#F58220] hover:underline"
+              >
+                Forgot Password?
+              </Link>
+            </div>
+          </div>
+
+          <Button type="submit" fullWidth size="lg" disabled={loading}>
+            {loading
+              ? 'Signing in...'
+              : role === 'student'
+              ? 'Login as Student'
+              : 'Login as Property Owner'}
+          </Button>
+        </form>
+
+        <Button
+          type="button"
+          variant="secondary"
+          fullWidth
+          className="mt-2.5"
+          onClick={() => {
+            continueAsGuest(role);
+            router.push(role === 'owner' ? '/owner/dashboard' : nextPath);
+          }}
+        >
+          {role === 'student'
+            ? 'Continue as Guest (Student)'
+            : 'Continue as Guest (Owner)'}
+        </Button>
+
+        <p className="mt-5 text-center text-xs text-[#6B7280]">
+          {role === 'student' ? (
+            <>
+              Don&apos;t have an account?{' '}
+              <Link
+                href="/register"
+                className="font-semibold text-[#F58220] hover:underline"
+              >
+                Sign Up
+              </Link>
+            </>
+          ) : (
+            <>
+              New property partner?{' '}
+              <Link
+                href="/owner/register"
+                className="font-semibold text-[#F58220] hover:underline"
+              >
+                Register Property Account
+              </Link>
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}

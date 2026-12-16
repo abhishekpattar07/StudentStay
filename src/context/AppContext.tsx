@@ -8,6 +8,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -25,6 +27,8 @@ import {
 } from '@/data/seedData';
 import {
   BookingRequest,
+  ChatMessage,
+  ChatThread,
   College,
   Enquiry,
   Language,
@@ -131,9 +135,22 @@ interface AppContextValue {
     review: Omit<PropertyReview, 'id' | 'createdAt' | 'status'>
   ) => void;
   replyToReview: (propertyId: string, reviewId: string, reply: string) => void;
+  chatThreads: ChatThread[];
+  chatMessages: Record<string, ChatMessage[]>;
+  startOrGetChatThread: (propertyId: string) => Promise<ChatThread | null>;
+  sendChatMessage: (
+    threadId: string,
+    text: string,
+    senderRole: 'student' | 'owner'
+  ) => Promise<void>;
+  markChatThreadRead: (threadId: string, viewerRole: 'student' | 'owner') => void;
+  subscribeToThreadMessages: (threadId: string) => () => void;
 }
 
 const STORAGE_KEYS = {
+  customProperties: 'studentstay_custom_properties',
+  chatThreads: 'studentstay_chat_threads',
+  chatMessages: 'studentstay_chat_messages',
   savedIds: 'studentstay_saved_ids',
   recentIds: 'studentstay_recent_ids',
   compareIds: 'studentstay_compare_ids',
@@ -195,6 +212,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     'Pune',
   ]);
   const [savedSearches, setSavedSearches] = useState<SavedSearchAlert[]>([]);
+  const [chatThreads, setChatThreads] = useState<ChatThread[]>([]);
+  const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>(
+    {}
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -202,6 +223,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await Promise.resolve();
       if (!mounted) return;
       setLanguageState(readStorage<Language>(STORAGE_KEYS.language, 'en'));
+      const savedCustomProps = readStorage<Property[]>(
+        STORAGE_KEYS.customProperties,
+        []
+      );
+      if (savedCustomProps.length > 0) {
+        setProperties((prev) => {
+          const customIds = new Set(savedCustomProps.map((p) => p.id));
+          return [
+            ...savedCustomProps,
+            ...prev.filter((p) => !customIds.has(p.id)),
+          ];
+        });
+      }
+      setChatThreads(readStorage<ChatThread[]>(STORAGE_KEYS.chatThreads, []));
+      setChatMessages(
+        readStorage<Record<string, ChatMessage[]>>(STORAGE_KEYS.chatMessages, {})
+      );
       setSavedIds(readStorage<string[]>(STORAGE_KEYS.savedIds, []));
       setRecentlyViewedIds(readStorage<string[]>(STORAGE_KEYS.recentIds, []));
       setCompareIds(readStorage<string[]>(STORAGE_KEYS.compareIds, []));
@@ -251,27 +289,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async function hydrateFromFirestore() {
       if (!db) return;
       try {
-        // Rule-compliant public read: Verified & Active/Full properties only
-        const publicPropsQuery = query(
+        // Rule-compliant public reads: Active/Full properties (Verified + Pending owner listings)
+        const verifiedPropsQuery = query(
           collection(db, 'properties'),
-          where('verificationStatus', '==', 'Verified'),
-          where('listingStatus', 'in', ['Active', 'Full'])
+          where('listingStatus', 'in', ['Active', 'Full']),
+          where('verificationStatus', '==', 'Verified')
         );
-        const [publicSnap, ownerSnap, adminSnap] = await Promise.all([
-          getDocs(publicPropsQuery).catch(() => null),
-          user
-            ? getDocs(
-                query(collection(db, 'properties'), where('ownerId', '==', user.uid))
-              ).catch(() => null)
-            : Promise.resolve(null),
-          user && profile?.role === 'admin'
-            ? getDocs(collection(db, 'properties')).catch(() => null)
-            : Promise.resolve(null),
-        ]);
+        const pendingPropsQuery = query(
+          collection(db, 'properties'),
+          where('listingStatus', 'in', ['Active', 'Full']),
+          where('verificationStatus', '==', 'Pending')
+        );
+        const [verifiedSnap, pendingSnap, ownerSnap, adminSnap] =
+          await Promise.all([
+            getDocs(verifiedPropsQuery).catch(() => null),
+            getDocs(pendingPropsQuery).catch(() => null),
+            user
+              ? getDocs(
+                  query(collection(db, 'properties'), where('ownerId', '==', user.uid))
+                ).catch(() => null)
+              : Promise.resolve(null),
+            user && profile?.role === 'admin'
+              ? getDocs(collection(db, 'properties')).catch(() => null)
+              : Promise.resolve(null),
+          ]);
         if (!active) return;
 
         const propMap = new Map<string, Property>();
-        for (const snap of [publicSnap, ownerSnap, adminSnap]) {
+        for (const snap of [verifiedSnap, pendingSnap, ownerSnap, adminSnap]) {
           if (snap && !snap.empty) {
             for (const d of snap.docs) {
               propMap.set(d.id, { ...(d.data() as Property), id: d.id });
@@ -388,6 +433,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
+  }, [user, profile?.role]);
+
+  // Real-time Firestore listener for Student <-> Owner chat threads
+  useEffect(() => {
+    if (!user || !isFirebaseConfigured || !db) return;
+    const roleFilterField = profile?.role === 'owner' ? 'ownerId' : 'studentId';
+    const q = query(
+      collection(db, 'chats'),
+      where(roleFilterField, '==', user.uid)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const liveThreads: ChatThread[] = snap.docs.map((d) => ({
+          ...(d.data() as Omit<ChatThread, 'id'>),
+          id: d.id,
+          persistedToFirestore: true,
+        }));
+        setChatThreads((prev) => {
+          const liveIds = new Set(liveThreads.map((t) => t.id));
+          const merged = [
+            ...liveThreads,
+            ...prev.filter((t) => !liveIds.has(t.id) && !t.persistedToFirestore),
+          ].sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+          writeStorage(STORAGE_KEYS.chatThreads, merged);
+          return merged;
+        });
+      },
+      () => {
+        // Ignore if rules do not yet include chats collection
+      }
+    );
+    return () => unsub();
   }, [user, profile?.role]);
 
   const syncUserField = (fields: Record<string, unknown>) => {
@@ -1040,6 +1118,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateDoc(doc(db, 'properties', id), clean).catch(() => {});
   };
 
+  const persistCustomProperties = (list: Property[]) => {
+    writeStorage(
+      STORAGE_KEYS.customProperties,
+      list.filter((p) => !p.isDemo)
+    );
+  };
+
   const addProperty = (
     prop: Omit<Property, 'id' | 'viewCount' | 'reviews' | 'lastAvailabilityUpdate'>,
     customId?: string
@@ -1052,17 +1137,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reviews: [],
       lastAvailabilityUpdate: 'Just now',
     };
-    setProperties((prev) => [newProp, ...prev]);
+    setProperties((prev) => {
+      const next = [newProp, ...prev];
+      persistCustomProperties(next);
+      return next;
+    });
   };
 
   const updateProperty = (id: string, updates: Partial<Property>) => {
-    setProperties((prev) =>
-      prev.map((p) =>
+    setProperties((prev) => {
+      const next = prev.map((p) =>
         p.id === id
           ? { ...p, ...updates, lastAvailabilityUpdate: 'Just now' }
           : p
-      )
-    );
+      );
+      persistCustomProperties(next);
+      return next;
+    });
     syncPropertyToFirestore(id, {
       ...updates,
       lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
@@ -1076,8 +1167,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ? target.roomTypes.map((r) => ({ ...r, availableBeds: 0 }))
         : target?.roomTypes;
 
-    setProperties((prev) =>
-      prev.map((p) =>
+    setProperties((prev) => {
+      const next = prev.map((p) =>
         p.id === id
           ? {
               ...p,
@@ -1089,8 +1180,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               lastAvailabilityUpdate: 'Just now',
             }
           : p
-      )
-    );
+      );
+      persistCustomProperties(next);
+      return next;
+    });
     syncPropertyToFirestore(id, {
       listingStatus: status,
       ...(updatedRooms ? { roomTypes: updatedRooms } : {}),
@@ -1108,16 +1201,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         name: `${source.name} (Copy)`,
         listingStatus: 'Draft',
         verificationStatus: 'Pending',
+        isDemo: false,
         viewCount: 0,
         reviews: [],
         lastAvailabilityUpdate: 'Just now',
       };
-      return [copy, ...prev];
+      const next = [copy, ...prev];
+      persistCustomProperties(next);
+      return next;
     });
   };
 
   const removeProperty = (id: string) => {
-    setProperties((prev) => prev.filter((p) => p.id !== id));
+    setProperties((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      persistCustomProperties(next);
+      return next;
+    });
     if (canPersistProperty(id) && db) {
       deleteDoc(doc(db, 'properties', id)).catch(() => {});
     }
@@ -1143,16 +1243,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
     const target = properties.find((p) => p.id === propertyId);
 
-    setProperties((prev) =>
-      prev.map((p) => {
+    setProperties((prev) => {
+      const next = prev.map((p) => {
         if (p.id !== propertyId) return p;
         return {
           ...p,
           lastAvailabilityUpdate: 'Just now',
           roomTypes: [...p.roomTypes, newRoom],
         };
-      })
-    );
+      });
+      persistCustomProperties(next);
+      return next;
+    });
     if (target) {
       syncPropertyToFirestore(propertyId, {
         roomTypes: [...target.roomTypes, newRoom],
@@ -1188,8 +1290,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
 
     const target = properties.find((p) => p.id === propertyId);
-    setProperties((prev) =>
-      prev.map((p) =>
+    setProperties((prev) => {
+      const next = prev.map((p) =>
         p.id === propertyId
           ? {
               ...p,
@@ -1197,8 +1299,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               roomTypes: computeUpdatedRooms(p.roomTypes),
             }
           : p
-      )
-    );
+      );
+      persistCustomProperties(next);
+      return next;
+    });
     if (target) {
       syncPropertyToFirestore(propertyId, {
         roomTypes: computeUpdatedRooms(target.roomTypes),
@@ -1209,8 +1313,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteRoomFromProperty = (propertyId: string, roomId: string) => {
     const target = properties.find((p) => p.id === propertyId);
-    setProperties((prev) =>
-      prev.map((p) =>
+    setProperties((prev) => {
+      const next = prev.map((p) =>
         p.id === propertyId
           ? {
               ...p,
@@ -1218,8 +1322,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               roomTypes: p.roomTypes.filter((r) => r.id !== roomId),
             }
           : p
-      )
-    );
+      );
+      persistCustomProperties(next);
+      return next;
+    });
     if (target) {
       const remaining = target.roomTypes.filter((r) => r.id !== roomId);
       if (remaining.length > 0) {
@@ -1249,8 +1355,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : r
       );
     const target = properties.find((p) => p.id === propertyId);
-    setProperties((prev) =>
-      prev.map((p) =>
+    setProperties((prev) => {
+      const next = prev.map((p) =>
         p.id === propertyId
           ? {
               ...p,
@@ -1258,8 +1364,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               roomTypes: computeRooms(p.roomTypes),
             }
           : p
-      )
-    );
+      );
+      persistCustomProperties(next);
+      return next;
+    });
     if (target) {
       syncPropertyToFirestore(propertyId, {
         roomTypes: computeRooms(target.roomTypes),
@@ -1361,6 +1469,253 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const startOrGetChatThread = async (
+    propertyId: string
+  ): Promise<ChatThread | null> => {
+    const prop = properties.find((p) => p.id === propertyId);
+    if (!prop) return null;
+
+    const studentUid = user?.uid || 'guest-student';
+    const existing = chatThreads.find(
+      (t) => t.propertyId === propertyId && t.studentId === studentUid
+    );
+    if (existing) return existing;
+
+    const threadId = `${propertyId}__${studentUid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const now = new Date().toISOString();
+    const newThread: ChatThread = {
+      id: threadId,
+      propertyId: prop.id,
+      propertyName: prop.name,
+      propertyLocality: `${prop.locality}, ${prop.city}`,
+      studentId: studentUid,
+      studentName: profile?.name || user?.displayName || 'Student',
+      ...(profile?.phone ? { studentPhone: profile.phone } : {}),
+      ownerId: prop.ownerId || 'own-local',
+      ownerName: prop.ownerName || 'Property Owner',
+      lastMessage: 'Started conversation',
+      lastSenderRole: 'student',
+      lastMessageAt: now,
+      unreadByStudent: 0,
+      unreadByOwner: 0,
+      createdAt: now,
+      persistedToFirestore: false,
+    };
+
+    if (user && isFirebaseConfigured && db) {
+      try {
+        const firestorePayload = {
+          id: threadId,
+          propertyId: newThread.propertyId,
+          propertyName: newThread.propertyName,
+          propertyLocality: newThread.propertyLocality,
+          studentId: newThread.studentId,
+          studentName: newThread.studentName,
+          ...(newThread.studentPhone ? { studentPhone: newThread.studentPhone } : {}),
+          ownerId: newThread.ownerId,
+          ownerName: newThread.ownerName,
+          lastMessage: newThread.lastMessage,
+          lastSenderRole: newThread.lastSenderRole,
+          lastMessageAt: newThread.lastMessageAt,
+          unreadByStudent: 0,
+          unreadByOwner: 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+        await setDoc(doc(db, 'chats', threadId), firestorePayload, { merge: true });
+        newThread.persistedToFirestore = true;
+      } catch {
+        newThread.persistedToFirestore = false;
+      }
+    }
+
+    setChatThreads((prev) => {
+      if (prev.some((t) => t.id === threadId)) return prev;
+      const next = [newThread, ...prev];
+      writeStorage(STORAGE_KEYS.chatThreads, next);
+      return next;
+    });
+
+    return newThread;
+  };
+
+  const sendChatMessage = async (
+    threadId: string,
+    text: string,
+    senderRole: 'student' | 'owner'
+  ) => {
+    const cleanText = text.trim();
+    if (!cleanText) return;
+
+    const thread = chatThreads.find((t) => t.id === threadId);
+    const now = new Date().toISOString();
+    const senderId =
+      user?.uid || (senderRole === 'owner' ? thread?.ownerId || 'own-local' : 'guest-student');
+    const senderName =
+      senderRole === 'owner'
+        ? profile?.role === 'owner'
+          ? profile.name
+          : thread?.ownerName || 'Property Owner'
+        : profile?.name || user?.displayName || thread?.studentName || 'Student';
+
+    const localMsg: ChatMessage = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      threadId,
+      senderId,
+      senderRole,
+      senderName,
+      text: cleanText,
+      createdAt: now,
+    };
+
+    setChatMessages((prev) => {
+      const existingList = prev[threadId] ?? [];
+      const next = { ...prev, [threadId]: [...existingList, localMsg] };
+      writeStorage(STORAGE_KEYS.chatMessages, next);
+      return next;
+    });
+
+    setChatThreads((prev) => {
+      const next = prev
+        .map((t) =>
+          t.id === threadId
+            ? {
+                ...t,
+                lastMessage: cleanText,
+                lastSenderRole: senderRole,
+                lastMessageAt: now,
+                unreadByOwner:
+                  senderRole === 'student' ? t.unreadByOwner + 1 : t.unreadByOwner,
+                unreadByStudent:
+                  senderRole === 'owner' ? t.unreadByStudent + 1 : t.unreadByStudent,
+              }
+            : t
+        )
+        .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+      writeStorage(STORAGE_KEYS.chatThreads, next);
+      return next;
+    });
+
+    if (user && isFirebaseConfigured && db) {
+      try {
+        if (thread && !thread.persistedToFirestore) {
+          await setDoc(
+            doc(db, 'chats', threadId),
+            {
+              id: threadId,
+              propertyId: thread.propertyId,
+              propertyName: thread.propertyName,
+              ...(thread.propertyLocality
+                ? { propertyLocality: thread.propertyLocality }
+                : {}),
+              studentId: thread.studentId,
+              studentName: thread.studentName,
+              ...(thread.studentPhone ? { studentPhone: thread.studentPhone } : {}),
+              ownerId: thread.ownerId,
+              ownerName: thread.ownerName,
+              lastMessage: cleanText,
+              lastSenderRole: senderRole,
+              lastMessageAt: now,
+              unreadByOwner: senderRole === 'student' ? 1 : 0,
+              unreadByStudent: senderRole === 'owner' ? 1 : 0,
+              createdAt: thread.createdAt,
+              updatedAt: now,
+            },
+            { merge: true }
+          );
+        } else {
+          await updateDoc(doc(db, 'chats', threadId), {
+            lastMessage: cleanText,
+            lastSenderRole: senderRole,
+            lastMessageAt: now,
+            unreadByOwner:
+              senderRole === 'student' ? (thread?.unreadByOwner ?? 0) + 1 : 0,
+            unreadByStudent:
+              senderRole === 'owner' ? (thread?.unreadByStudent ?? 0) + 1 : 0,
+            updatedAt: now,
+          });
+        }
+
+        await addDoc(collection(db, 'chats', threadId, 'messages'), {
+          threadId,
+          senderId: user.uid,
+          senderRole,
+          senderName,
+          text: cleanText,
+          createdAt: now,
+        });
+      } catch {
+        // Keep optimistic local chat message on Firestore failure
+      }
+    }
+  };
+
+  const markChatThreadRead = (
+    threadId: string,
+    viewerRole: 'student' | 'owner'
+  ) => {
+    const existing = chatThreads.find((t) => t.id === threadId);
+    if (!existing) return;
+    if (
+      (viewerRole === 'student' && existing.unreadByStudent === 0) ||
+      (viewerRole === 'owner' && existing.unreadByOwner === 0)
+    ) {
+      return;
+    }
+
+    setChatThreads((prev) => {
+      const next = prev.map((t) =>
+        t.id === threadId
+          ? {
+              ...t,
+              unreadByStudent: viewerRole === 'student' ? 0 : t.unreadByStudent,
+              unreadByOwner: viewerRole === 'owner' ? 0 : t.unreadByOwner,
+            }
+          : t
+      );
+      writeStorage(STORAGE_KEYS.chatThreads, next);
+      return next;
+    });
+
+    if (user && isFirebaseConfigured && db && existing.persistedToFirestore) {
+      updateDoc(doc(db, 'chats', threadId), {
+        ...(viewerRole === 'student'
+          ? { unreadByStudent: 0 }
+          : { unreadByOwner: 0 }),
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
+  };
+
+  const subscribeToThreadMessages = (threadId: string) => {
+    if (!user || !isFirebaseConfigured || !db || !threadId) {
+      return () => {};
+    }
+    const q = query(
+      collection(db, 'chats', threadId, 'messages'),
+      orderBy('createdAt', 'asc')
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        if (snap.empty) return;
+        const msgs: ChatMessage[] = snap.docs.map((d) => ({
+          ...(d.data() as Omit<ChatMessage, 'id'>),
+          id: d.id,
+        }));
+        setChatMessages((prev) => {
+          const next = { ...prev, [threadId]: msgs };
+          writeStorage(STORAGE_KEYS.chatMessages, next);
+          return next;
+        });
+      },
+      () => {
+        // Ignore snapshot errors on unpersisted/demo threads
+      }
+    );
+    return () => unsub();
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -1414,6 +1769,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setVerificationStatus,
         addReview,
         replyToReview,
+        chatThreads,
+        chatMessages,
+        startOrGetChatThread,
+        sendChatMessage,
+        markChatThreadRead,
+        subscribeToThreadMessages,
       }}
     >
       {children}

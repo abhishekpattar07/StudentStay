@@ -54,9 +54,14 @@ function getEnquiryBadgeVariant(
 }
 
 export default function StudentEnquiriesPage() {
-  const { enquiries, properties, addEnquiry, cancelEnquiry } = useApp();
+  const { enquiries, properties, chatThreads, addEnquiry, cancelEnquiry } =
+    useApp();
   const { profile } = useAuth();
   const visibleProps = properties.filter(isPubliclyVisibleProperty);
+  const unreadChats = chatThreads.reduce(
+    (sum, t) => sum + t.unreadByStudent,
+    0
+  );
 
   const [filter, setFilter] = useState<FilterTab>('All');
   const [composeOpen, setComposeOpen] = useState(false);
@@ -127,6 +132,12 @@ export default function StudentEnquiriesPage() {
               <Plus className="h-4 w-4" />
               {composeOpen ? 'Close Form' : 'New Enquiry'}
             </Button>
+            <Link href="/chats">
+              <Button variant="outline" size="sm">
+                <MessageCircle className="h-4 w-4 text-[#F58220]" />
+                Live Chats{unreadChats > 0 ? ` (${unreadChats})` : ''}
+              </Button>
+            </Link>
             <Link href="/bookings">
               <Button variant="secondary" size="sm">
                 <CalendarCheck className="h-4 w-4" />

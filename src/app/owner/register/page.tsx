@@ -149,7 +149,7 @@ export default function OwnerRegisterPage() {
 
         <div className="mt-6 grid grid-cols-2 rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-1">
           <Link
-            href="/owner/login"
+            href="/login?role=owner"
             className="rounded-xl py-2 text-center text-xs font-semibold text-[#656E69]"
           >
             Owner Login

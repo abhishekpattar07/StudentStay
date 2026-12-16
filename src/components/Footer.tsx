@@ -15,6 +15,7 @@ const HIDDEN_PREFIXES = [
   '/forgot-password',
   '/reset-password',
   '/enquiries',
+  '/chats',
   '/bookings',
   '/saved',
   '/recently-viewed',
@@ -65,7 +66,7 @@ export function Footer() {
             Terms
           </Link>
           <Link
-            href="/owner/login"
+            href="/login?role=owner"
             className="font-semibold text-[#F58220] hover:underline"
           >
             List Your Property

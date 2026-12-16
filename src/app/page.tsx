@@ -526,7 +526,7 @@ export default function HomePage() {
             </p>
           </div>
         </div>
-        <Link href="/owner/login">
+        <Link href="/login?role=owner">
           <Button size="sm">
             Open Owner Portal
             <ArrowRight className="h-4 w-4" />

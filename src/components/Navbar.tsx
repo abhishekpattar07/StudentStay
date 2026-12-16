@@ -11,6 +11,7 @@ import {
   Heart,
   Home,
   LogIn,
+  MessageCircle,
   MessageSquare,
   Search,
   User,
@@ -30,6 +31,7 @@ export function Navbar() {
     compareIds,
     savedIds,
     notifications,
+    chatThreads,
     markAllNotificationsRead,
   } = useApp();
   const { user, profile, guestRole } = useAuth();
@@ -45,6 +47,9 @@ export function Navbar() {
   const unreadCount = displayNotifications.filter((n) => !n.read).length;
   const savedCount = hydrated ? savedIds.length : 0;
   const compareCount = hydrated ? compareIds.length : 0;
+  const unreadChatCount = hydrated
+    ? chatThreads.reduce((s, c) => s + c.unreadByStudent, 0)
+    : 0;
 
   const navItems = [
     { href: '/', label: 'Home', icon: Home },
@@ -57,6 +62,11 @@ export function Navbar() {
       icon: GitCompare,
     },
     { href: '/enquiries', label: 'Enquiries', icon: MessageSquare },
+    {
+      href: '/chats',
+      label: unreadChatCount > 0 ? `Chats (${unreadChatCount})` : 'Chats',
+      icon: MessageCircle,
+    },
   ];
 
   return (

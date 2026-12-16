@@ -186,6 +186,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const continueAsGuest = (role: 'student' | 'owner') => {
     setGuestRole(role);
+    if (profile && profile.role !== role) {
+      setProfile(null);
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(GUEST_PROFILE_KEY);
+      }
+    }
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(GUEST_ROLE_KEY, role);
       window.sessionStorage.setItem(GUEST_ROLE_KEY, role);

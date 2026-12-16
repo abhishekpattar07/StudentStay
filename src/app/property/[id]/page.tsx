@@ -826,6 +826,14 @@ export default function PropertyDetailPage() {
               </div>
             )}
 
+            <Link
+              href={`/chats?property=${property.id}`}
+              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#F58220] bg-[#F58220]/10 px-3 py-2.5 text-xs font-bold text-[#E66E0B] transition hover:bg-[#F58220] hover:text-white"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Chat Live with Owner
+            </Link>
+
             <div className="mt-4 grid grid-cols-2 rounded-xl bg-[#F3F4F6] p-1 text-xs font-semibold">
               <button
                 type="button"

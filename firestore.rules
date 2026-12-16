@@ -242,6 +242,37 @@ service cloud.firestore {
     //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
+    // Collection: chats
+    // Document ID: {threadId}
+    // Fields:
+    //   - id: string (optional, immutable, 1..128 chars)
+    //   - propertyId: string (required, immutable, 1..128 chars)
+    //   - propertyName: string (required, 1..120 chars)
+    //   - propertyLocality: string (optional, 0..120 chars)
+    //   - studentId: string (required, immutable, 1..128 chars)
+    //   - studentName: string (required, 1..100 chars)
+    //   - studentPhone: string (optional, 0..20 chars)
+    //   - ownerId: string (required, immutable, 1..128 chars)
+    //   - ownerName: string (required, 1..100 chars)
+    //   - lastMessage: string (required, 0..2000 chars)
+    //   - lastSenderRole: string (required, 'student' | 'owner')
+    //   - lastMessageAt: string (ISO 8601) | timestamp (required)
+    //   - unreadByStudent: int (required, 0..10000)
+    //   - unreadByOwner: int (required, 0..10000)
+    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
+    //   - updatedAt: string (ISO 8601) | timestamp (optional)
+    //
+    // Subcollection: chats/{threadId}/messages
+    // Document ID: {messageId}
+    // Fields:
+    //   - id: string (optional, 1..128 chars)
+    //   - threadId: string (required, must equal parent threadId, 1..128 chars)
+    //   - senderId: string (required, must equal request.auth.uid on create, 1..128 chars)
+    //   - senderRole: string (required, 'student' | 'owner')
+    //   - senderName: string (required, 1..100 chars)
+    //   - text: string (required, 1..2000 chars)
+    //   - createdAt: string (ISO 8601) | timestamp (required)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -798,6 +829,57 @@ service cloud.firestore {
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
 
+    function isValidChatThread(data) {
+      return data.keys().hasOnly([
+          'id', 'propertyId', 'propertyName', 'propertyLocality',
+          'studentId', 'studentName', 'studentPhone',
+          'ownerId', 'ownerName',
+          'lastMessage', 'lastSenderRole', 'lastMessageAt',
+          'unreadByStudent', 'unreadByOwner',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'propertyId', 'propertyName',
+          'studentId', 'studentName',
+          'ownerId', 'ownerName',
+          'lastMessage', 'lastSenderRole', 'lastMessageAt',
+          'unreadByStudent', 'unreadByOwner',
+          'createdAt'
+        ]) &&
+        (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
+        data.propertyId is string && data.propertyId.size() >= 1 && data.propertyId.size() <= 128 &&
+        data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 120 &&
+        (!('propertyLocality' in data) || (data.propertyLocality is string && data.propertyLocality.size() <= 120)) &&
+        data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+        (!('studentPhone' in data) || (data.studentPhone is string && data.studentPhone.size() <= 20)) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+        data.lastMessage is string && data.lastMessage.size() <= 2000 &&
+        data.lastSenderRole is string && data.lastSenderRole in ['student', 'owner'] &&
+        isValidTimestampOrDateString(data.lastMessageAt) &&
+        data.unreadByStudent is int && data.unreadByStudent >= 0 && data.unreadByStudent <= 10000 &&
+        data.unreadByOwner is int && data.unreadByOwner >= 0 && data.unreadByOwner <= 10000 &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isValidChatMessageData(data) {
+      return data.keys().hasOnly([
+          'id', 'threadId', 'senderId', 'senderRole', 'senderName', 'text', 'createdAt'
+        ]) &&
+        data.keys().hasAll([
+          'threadId', 'senderId', 'senderRole', 'senderName', 'text', 'createdAt'
+        ]) &&
+        (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
+        data.threadId is string && data.threadId.size() >= 1 && data.threadId.size() <= 128 &&
+        data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+        data.senderRole is string && data.senderRole in ['student', 'owner'] &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -844,13 +926,13 @@ service cloud.firestore {
     }
 
     // properties/{propertyId}:
-    // - Public read only for Verified listings that are Active, Full, or have no listingStatus set.
-    // - Draft, Paused, Archived, Pending, and Flagged listings remain hidden from students/public.
+    // - Public read for active non-flagged listings (Verified or Pending) that are Active, Full, or have no listingStatus set.
+    // - Draft, Paused, Archived, and Flagged listings remain strictly hidden from non-owners/non-admins.
     // - Owners can read/manage their own listings; admins can read all and update verification fields.
     match /properties/{propertyId} {
       allow read: if (
-          resource.data.verificationStatus == 'Verified' &&
-          (!('listingStatus' in resource.data) || resource.data.listingStatus in ['Active', 'Full'])
+          (!('listingStatus' in resource.data) || resource.data.listingStatus in ['Active', 'Full']) &&
+          resource.data.verificationStatus in ['Verified', 'Pending']
         ) ||
         (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
         isAdmin();
@@ -1099,6 +1181,99 @@ service cloud.firestore {
         request.resource.data.status == 'Resolved';
 
       allow delete: if false;
+    }
+
+    // chats/{threadId}:
+    // - Only authenticated participants (studentId or ownerId), the referenced property's owner, or admins can read.
+    // - Authenticated users can create threads where they are studentId or ownerId.
+    // - Participants or the referenced property's owner can update summary, unread counts, and display names.
+    // - Thread deletion is disabled to preserve conversation history.
+    match /chats/{threadId} {
+      function isChatParticipant() {
+        return isAuthenticated() &&
+          exists(/databases/$(database)/documents/chats/$(threadId)) &&
+          (
+            get(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid ||
+            get(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid
+          );
+      }
+
+      function isChatParticipantAfter() {
+        return isAuthenticated() &&
+          existsAfter(/databases/$(database)/documents/chats/$(threadId)) &&
+          (
+            getAfter(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid ||
+            getAfter(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid
+          );
+      }
+
+      function isValidChatMessage(data) {
+        return isValidChatMessageData(data) &&
+          data.threadId == threadId;
+      }
+
+      allow read: if (
+          isAuthenticated() && (
+            resource.data.studentId == request.auth.uid ||
+            resource.data.ownerId == request.auth.uid ||
+            isPropertyOwner(resource.data.propertyId)
+          )
+        ) ||
+        isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isValidChatThread(request.resource.data) &&
+        (
+          request.resource.data.studentId == request.auth.uid ||
+          request.resource.data.ownerId == request.auth.uid
+        );
+
+      allow update: if isAuthenticated() &&
+        (
+          resource.data.studentId == request.auth.uid ||
+          resource.data.ownerId == request.auth.uid ||
+          isPropertyOwner(resource.data.propertyId)
+        ) &&
+        isValidChatThread(request.resource.data) &&
+        areImmutableFieldsUnchanged(['id', 'propertyId', 'studentId', 'ownerId', 'createdAt']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'lastMessage', 'lastSenderRole', 'lastMessageAt',
+          'unreadByStudent', 'unreadByOwner',
+          'studentName', 'ownerName', 'propertyName', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // chats/{threadId}/messages/{messageId}:
+      // - Only thread participants or admins can read messages.
+      // - Only thread participants can create messages with senderId == request.auth.uid and matching senderRole.
+      // - Messages are immutable once created (update and delete are disabled).
+      match /messages/{messageId} {
+        allow read: if isChatParticipant() || isAdmin();
+
+        allow create: if isValidChatMessage(request.resource.data) &&
+          request.resource.data.senderId == request.auth.uid &&
+          (
+            (
+              isChatParticipant() && (
+                (request.resource.data.senderRole == 'student' &&
+                 get(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid) ||
+                (request.resource.data.senderRole == 'owner' &&
+                 get(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid)
+              )
+            ) || (
+              !exists(/databases/$(database)/documents/chats/$(threadId)) &&
+              isChatParticipantAfter() && (
+                (request.resource.data.senderRole == 'student' &&
+                 getAfter(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid) ||
+                (request.resource.data.senderRole == 'owner' &&
+                 getAfter(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid)
+              )
+            )
+          );
+
+        allow update, delete: if false;
+      }
     }
 
     // Default deny all other unmatched paths

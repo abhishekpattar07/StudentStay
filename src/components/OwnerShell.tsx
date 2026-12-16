@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  MessageCircle,
   MessageSquare,
   PlusCircle,
   Settings,
@@ -19,6 +20,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { LoadingSkeleton } from '@/components/ui/States';
@@ -34,6 +36,7 @@ const SIDEBAR_LINKS = [
   { href: '/owner/properties', label: 'My Properties', icon: Building2 },
   { href: '/owner/add', label: 'Add Property', icon: PlusCircle },
   { href: '/owner/rooms', label: 'Rooms & Beds', icon: BedDouble },
+  { href: '/owner/chats', label: 'Student Chats', icon: MessageCircle },
   { href: '/owner/enquiries', label: 'Enquiries', icon: MessageSquare },
   { href: '/owner/bookings', label: 'Bookings', icon: CalendarCheck },
   { href: '/owner/tenants', label: 'Tenants & Rent', icon: Users },
@@ -43,9 +46,11 @@ const SIDEBAR_LINKS = [
 
 export function OwnerShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { chatThreads } = useApp();
   const { user, profile, guestRole, loading, continueAsGuest, signOut } =
     useAuth();
   const [collapsed, setCollapsed] = useState(false);
+  const unreadOwnerChats = chatThreads.reduce((s, t) => s + t.unreadByOwner, 0);
 
   const isPublicAuth = PUBLIC_OWNER_ROUTES.some((r) => pathname.startsWith(r));
 
@@ -103,7 +108,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
             Owner to explore the dashboard.
           </p>
           <div className="mt-6 space-y-2.5">
-            <Link href="/owner/login" className="block">
+            <Link href="/login?role=owner" className="block">
               <Button fullWidth>Sign In as Property Owner</Button>
             </Link>
             <Link href="/owner/register" className="block">
@@ -230,7 +235,16 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span>{item.label}</span>}
+                  {!collapsed && (
+                    <span className="flex flex-1 items-center justify-between">
+                      <span>{item.label}</span>
+                      {item.href === '/owner/chats' && unreadOwnerChats > 0 && (
+                        <span className="rounded-full bg-[#F58220] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {unreadOwnerChats}
+                        </span>
+                      )}
+                    </span>
+                  )}
                 </Link>
               );
             })}

@@ -49,11 +49,19 @@ export default function OwnerEnquiriesPage() {
           </p>
         </div>
 
-        <Link href="/owner/bookings">
-          <Button variant="secondary" size="sm">
-            Go to Bookings →
-          </Button>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/owner/chats">
+            <Button size="sm">
+              <MessageSquare className="h-4 w-4" />
+              Live Student Chats
+            </Button>
+          </Link>
+          <Link href="/owner/bookings">
+            <Button variant="secondary" size="sm">
+              Go to Bookings →
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {convertedToast && (

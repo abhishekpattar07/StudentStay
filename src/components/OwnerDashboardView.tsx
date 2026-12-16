@@ -31,9 +31,15 @@ export function OwnerDashboardView() {
 
   const metrics = useMemo(() => {
     const totalProperties = ownerProperties.length;
-    const activeListings = ownerProperties.filter(
-      (p) => p.verificationStatus === 'Verified'
-    ).length;
+    const activeListings = ownerProperties.filter((p) => {
+      const status = p.listingStatus ?? 'Active';
+      return (
+        status !== 'Draft' &&
+        status !== 'Paused' &&
+        status !== 'Archived' &&
+        p.verificationStatus !== 'Flagged'
+      );
+    }).length;
     const pendingVerification = ownerProperties.filter(
       (p) => p.verificationStatus === 'Pending'
     ).length;

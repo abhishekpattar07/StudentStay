@@ -189,12 +189,16 @@ export function detectDuplicateProperties(properties: Property[]): {
 
 /**
  * Phase 8: Public Student Visibility Rule
- * Hides Draft, Paused, Archived, and unapproved live listings from public Student discovery.
+ * Hides Draft, Paused, Archived, and Flagged listings from public Student discovery.
+ * Newly published Active owner listings appear live (without a Verified badge until approved).
  */
 export function isPubliclyVisibleProperty(p: Property): boolean {
   const status = p.listingStatus ?? 'Active';
   if (status === 'Draft' || status === 'Paused' || status === 'Archived') {
     return false;
   }
-  return Boolean(p.isDemo) || p.verificationStatus === 'Verified';
+  if (p.verificationStatus === 'Flagged') {
+    return false;
+  }
+  return true;
 }

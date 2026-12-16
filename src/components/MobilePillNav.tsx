@@ -65,7 +65,10 @@ export function MobilePillNav() {
     icon: React.ComponentType<{ className?: string }>;
   }) => {
     const Icon = tab.icon;
-    const active = pathname === tab.href;
+    const active =
+      pathname === tab.href ||
+      (tab.href === '/enquiries' && pathname.startsWith('/chats')) ||
+      (tab.href === '/owner/enquiries' && pathname.startsWith('/owner/chats'));
     return (
       <Link
         key={tab.href}

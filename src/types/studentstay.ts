@@ -215,3 +215,32 @@ export interface BookingRequest {
   createdAt: string;
   persistedToFirestore?: boolean;
 }
+
+export interface ChatMessage {
+  id: string;
+  threadId: string;
+  senderId: string;
+  senderRole: 'student' | 'owner';
+  senderName: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface ChatThread {
+  id: string;
+  propertyId: string;
+  propertyName: string;
+  propertyLocality?: string;
+  studentId: string;
+  studentName: string;
+  studentPhone?: string;
+  ownerId: string;
+  ownerName: string;
+  lastMessage: string;
+  lastSenderRole: 'student' | 'owner';
+  lastMessageAt: string;
+  unreadByStudent: number;
+  unreadByOwner: number;
+  createdAt: string;
+  persistedToFirestore?: boolean;
+}
