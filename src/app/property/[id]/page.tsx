@@ -326,7 +326,7 @@ export default function PropertyDetailPage() {
                   </button>
                 </>
               )}
-              <div className="absolute bottom-3 right-3 rounded-full bg-[#202124]/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+              <div className="absolute bottom-3 right-3 rounded-full bg-[#111214]/85 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
                 {activePhotoIndex + 1} / {photos.length}
               </div>
             </div>
@@ -1036,9 +1036,9 @@ export default function PropertyDetailPage() {
 
       {/* Mobile Safe-Area Contact Owner Bar above Glass Dock */}
       <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-md px-4 lg:hidden">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3F4F6] bg-white/95 px-4 py-2.5 shadow-[0_8px_24px_rgba(32,33,36,0.12)] backdrop-blur">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#27272A] bg-[#111214]/95 px-4 py-2.5 text-white shadow-[0_12px_28px_rgba(0,0,0,0.28)] backdrop-blur">
           <div>
-            <div className="text-[10px] text-[#6B7280]">True Monthly Cost</div>
+            <div className="text-[10px] text-[#A1A1AA]">True Monthly Cost</div>
             <div className="font-heading text-sm font-extrabold text-[#F58220]">
               ₹{cost?.monthlyTotal.toLocaleString('en-IN')}/mo
             </div>

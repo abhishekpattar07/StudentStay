@@ -58,7 +58,7 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-[#202124]/80 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur">
+          <span className="rounded-full bg-[#111214]/85 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur">
             {property.gender} • {property.type}
           </span>
           {isGenuinelyVerified && (
@@ -88,7 +88,7 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
         </button>
 
         {match?.distanceKm !== undefined && (
-          <div className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#202124] shadow">
+          <div className="absolute bottom-3 left-3 rounded-full bg-[#111214]/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow backdrop-blur">
             {match.distanceKm} km from college
           </div>
         )}

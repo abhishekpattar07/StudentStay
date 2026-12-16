@@ -165,14 +165,14 @@ export default function HomePage() {
       </div>
 
       {/* Hero Photo Banner */}
-      <section className="relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-3xl border border-[#F3F4F6] bg-[#202124] text-white shadow-sm sm:min-h-[360px]">
+      <section className="relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-3xl border border-[#1F2024] bg-[#0D0E10] text-white shadow-md sm:min-h-[360px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1400&q=80"
           alt="Student accommodation building"
-          className="absolute inset-0 h-full w-full object-cover opacity-50"
+          className="absolute inset-0 h-full w-full object-cover opacity-45"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#202124]/90 via-[#202124]/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0D0E10]/95 via-[#0D0E10]/65 to-[#0D0E10]/25" />
 
         <div className="relative z-10 flex flex-col justify-end p-5 pt-10 sm:p-8 sm:pt-14">
           <div className="max-w-2xl">
@@ -246,8 +246,8 @@ export default function HomePage() {
             onClick={() => setActiveCategory(cat)}
             className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
               activeCategory === cat
-                ? 'border-[#F58220] bg-[#F58220] text-white'
-                : 'border-[#F3F4F6] bg-white text-[#202124] hover:border-[#F58220]'
+                ? 'border-[#111214] bg-[#111214] text-white shadow-xs'
+                : 'border-[#F3F4F6] bg-white text-[#202124] hover:border-[#111214]'
             }`}
           >
             {cat === 'All' ? 'All Stays' : cat}
@@ -510,17 +510,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Owner Portal Promo Banner (Pure White + Orange Highlight, Separate Portal) */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#F3F4F6] bg-white p-6 shadow-sm sm:px-8">
+      {/* Owner Portal Promo Banner (Sleek Ink Black Contrast Spotlight) */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#1F2024] bg-[#111214] p-6 text-white shadow-md sm:px-8">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F58220]/10 text-[#F58220]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F58220]/15 text-[#F58220]">
             <Building2 className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="font-heading text-base font-extrabold text-[#202124] sm:text-lg">
+            <h2 className="font-heading text-base font-extrabold text-white sm:text-lg">
               List Your Property for Free
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B7280] sm:text-sm">
+            <p className="mt-0.5 text-xs text-[#A1A1AA] sm:text-sm">
               PG or hostel owner? Connect directly with students across India
               through our dedicated Owner Partner Portal.
             </p>

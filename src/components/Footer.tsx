@@ -31,38 +31,38 @@ export function Footer() {
   }
 
   return (
-    <footer className="mt-12 hidden border-t border-[#F3F4F6] bg-white lg:block">
+    <footer className="mt-12 hidden border-t border-[#1F2024] bg-[#111214] lg:block">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-4 py-6">
         <div className="flex items-center gap-4">
-          <BrandLogo size={28} />
-          <span className="text-xs text-[#6B7280]">
+          <BrandLogo size={28} variant="dark" />
+          <span className="text-xs text-[#A1A1AA]">
             © 2026 StudentStay India • Free for Students
           </span>
         </div>
 
         <nav
           aria-label="Footer navigation"
-          className="flex flex-wrap items-center gap-5 text-xs font-medium text-[#6B7280]"
+          className="flex flex-wrap items-center gap-5 text-xs font-medium text-[#A1A1AA]"
         >
-          <Link href="/search" className="hover:text-[#F58220]">
+          <Link href="/search" className="hover:text-white">
             Explore Stays
           </Link>
-          <Link href="/colleges" className="hover:text-[#F58220]">
+          <Link href="/colleges" className="hover:text-white">
             Colleges
           </Link>
-          <Link href="/compare" className="hover:text-[#F58220]">
+          <Link href="/compare" className="hover:text-white">
             Compare
           </Link>
-          <Link href="/about" className="hover:text-[#F58220]">
+          <Link href="/about" className="hover:text-white">
             About
           </Link>
-          <Link href="/support" className="hover:text-[#F58220]">
+          <Link href="/support" className="hover:text-white">
             Support
           </Link>
-          <Link href="/privacy" className="hover:text-[#F58220]">
+          <Link href="/privacy" className="hover:text-white">
             Privacy
           </Link>
-          <Link href="/terms" className="hover:text-[#F58220]">
+          <Link href="/terms" className="hover:text-white">
             Terms
           </Link>
           <Link
