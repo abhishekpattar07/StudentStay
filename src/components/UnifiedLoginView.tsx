@@ -14,6 +14,7 @@ import { Building2, Eye, EyeOff, GraduationCap } from 'lucide-react';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { BrandLogo } from '@/components/BrandLogo';
+import { GoogleIcon } from '@/components/GoogleIcon';
 import { Button } from '@/components/ui/Button';
 
 type LoginRoleTab = 'student' | 'owner';
@@ -254,6 +255,7 @@ export function UnifiedLoginView({
           onClick={handleGoogleSignIn}
           className="mt-5"
         >
+          <GoogleIcon className="h-4 w-4" />
           {role === 'student'
             ? 'Continue with Google'
             : 'Continue with Google (Owner)'}

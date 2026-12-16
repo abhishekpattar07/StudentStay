@@ -12,6 +12,7 @@ import {
 import { doc, setDoc } from 'firebase/firestore';
 import { Building2, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
+import { GoogleIcon } from '@/components/GoogleIcon';
 import { Button } from '@/components/ui/Button';
 
 export default function OwnerRegisterPage() {
@@ -270,6 +271,7 @@ export default function OwnerRegisterPage() {
           disabled={loading}
           onClick={handleGoogleOwnerRegister}
         >
+          <GoogleIcon className="h-4 w-4" />
           Register with Google
         </Button>
       </div>

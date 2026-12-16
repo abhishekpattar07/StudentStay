@@ -14,6 +14,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Eye, EyeOff, UserPlus } from 'lucide-react';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
 import { BrandLogo } from '@/components/BrandLogo';
+import { GoogleIcon } from '@/components/GoogleIcon';
 import { Button } from '@/components/ui/Button';
 
 export default function RegisterPage() {
@@ -138,6 +139,7 @@ export default function RegisterPage() {
           onClick={handleGoogleSignUp}
           className="mt-6"
         >
+          <GoogleIcon className="h-4 w-4" />
           Sign Up with Google
         </Button>
 
