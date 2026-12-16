@@ -150,7 +150,7 @@ export default function AddPropertyWizardPage() {
           : [
               'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
             ],
-      videoUrl: videoUrl.trim() || undefined,
+      ...(videoUrl.trim() ? { videoUrl: videoUrl.trim() } : {}),
       roomTypes: [
         {
           id: `rm-${Date.now()}`,
@@ -174,18 +174,32 @@ export default function AddPropertyWizardPage() {
         : 'Submitted via Owner Wizard — awaiting verification',
     };
 
-    addProperty(payload);
-
+    let createdId: string | undefined;
     if (isFirebaseConfigured && db && user) {
       try {
-        await addDoc(collection(db, 'properties'), {
+        const httpPhotos = payload.photos.filter((u) =>
+          /^https?:\/\//i.test(u)
+        );
+        const firestorePhotos =
+          httpPhotos.length > 0
+            ? httpPhotos
+            : [
+                'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
+              ];
+        const cleanPincode = pincode.replace(/\D/g, '').slice(0, 10) || '586101';
+        const ref = await addDoc(collection(db, 'properties'), {
           ...payload,
+          pincode: cleanPincode,
+          photos: firestorePhotos,
           createdAt: new Date().toISOString(),
         });
+        createdId = ref.id;
       } catch {
         // Fallback to local state if Firestore write is rejected
       }
     }
+
+    addProperty(payload, createdId);
 
     setPublishing(false);
     router.push('/owner/properties');

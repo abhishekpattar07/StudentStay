@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -101,7 +102,8 @@ interface AppContextValue {
   saveSearch: (label: string, query: string) => void;
   removeSavedSearch: (id: string) => void;
   addProperty: (
-    prop: Omit<Property, 'id' | 'viewCount' | 'reviews' | 'lastAvailabilityUpdate'>
+    prop: Omit<Property, 'id' | 'viewCount' | 'reviews' | 'lastAvailabilityUpdate'>,
+    customId?: string
   ) => void;
   updateProperty: (id: string, updates: Partial<Property>) => void;
   setListingStatus: (id: string, status: ListingStatus) => void;
@@ -249,14 +251,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async function hydrateFromFirestore() {
       if (!db) return;
       try {
-        // Publicly readable properties (plus owner properties when authenticated)
-        const propSnap = await getDocs(collection(db, 'properties')).catch(() => null);
+        // Rule-compliant public read: Verified & Active/Full properties only
+        const publicPropsQuery = query(
+          collection(db, 'properties'),
+          where('verificationStatus', '==', 'Verified'),
+          where('listingStatus', 'in', ['Active', 'Full'])
+        );
+        const [publicSnap, ownerSnap, adminSnap] = await Promise.all([
+          getDocs(publicPropsQuery).catch(() => null),
+          user
+            ? getDocs(
+                query(collection(db, 'properties'), where('ownerId', '==', user.uid))
+              ).catch(() => null)
+            : Promise.resolve(null),
+          user && profile?.role === 'admin'
+            ? getDocs(collection(db, 'properties')).catch(() => null)
+            : Promise.resolve(null),
+        ]);
         if (!active) return;
 
-        if (propSnap && !propSnap.empty) {
-          const liveProps = propSnap.docs.map(
-            (d) => ({ ...(d.data() as Property), id: d.id })
-          );
+        const propMap = new Map<string, Property>();
+        for (const snap of [publicSnap, ownerSnap, adminSnap]) {
+          if (snap && !snap.empty) {
+            for (const d of snap.docs) {
+              propMap.set(d.id, { ...(d.data() as Property), id: d.id });
+            }
+          }
+        }
+        const liveProps = Array.from(propMap.values());
+        if (liveProps.length > 0) {
           setProperties((prev) => {
             const liveIds = new Set(liveProps.map((p) => p.id));
             return [...liveProps, ...prev.filter((p) => !liveIds.has(p.id))];
@@ -979,12 +1002,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const canPersistProperty = (id: string) =>
+    Boolean(
+      user &&
+        isFirebaseConfigured &&
+        db &&
+        !id.startsWith('demo-') &&
+        !id.startsWith('pg-')
+    );
+
+  const syncPropertyToFirestore = (
+    id: string,
+    updates: Record<string, unknown>
+  ) => {
+    if (!canPersistProperty(id) || !db) return;
+    const clean: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(updates)) {
+      if (
+        v !== undefined &&
+        k !== 'id' &&
+        k !== 'ownerId' &&
+        k !== 'verificationStatus' &&
+        k !== 'verificationNotes' &&
+        k !== 'createdAt'
+      ) {
+        if (k === 'photos' && Array.isArray(v)) {
+          const httpPhotos = v.filter(
+            (u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)
+          );
+          if (httpPhotos.length > 0) clean[k] = httpPhotos;
+        } else {
+          clean[k] = v;
+        }
+      }
+    }
+    clean.updatedAt = new Date().toISOString();
+    updateDoc(doc(db, 'properties', id), clean).catch(() => {});
+  };
+
   const addProperty = (
-    prop: Omit<Property, 'id' | 'viewCount' | 'reviews' | 'lastAvailabilityUpdate'>
+    prop: Omit<Property, 'id' | 'viewCount' | 'reviews' | 'lastAvailabilityUpdate'>,
+    customId?: string
   ) => {
     const newProp: Property = {
       ...prop,
-      id: `pg-${Date.now()}`,
+      id: customId || `pg-${Date.now()}`,
       listingStatus: prop.listingStatus ?? 'Active',
       viewCount: 1,
       reviews: [],
@@ -1001,9 +1063,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : p
       )
     );
+    syncPropertyToFirestore(id, {
+      ...updates,
+      lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
+    });
   };
 
   const setListingStatus = (id: string, status: ListingStatus) => {
+    const target = properties.find((p) => p.id === id);
+    const updatedRooms =
+      target && status === 'Full'
+        ? target.roomTypes.map((r) => ({ ...r, availableBeds: 0 }))
+        : target?.roomTypes;
+
     setProperties((prev) =>
       prev.map((p) =>
         p.id === id
@@ -1019,6 +1091,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : p
       )
     );
+    syncPropertyToFirestore(id, {
+      listingStatus: status,
+      ...(updatedRooms ? { roomTypes: updatedRooms } : {}),
+      lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
+    });
   };
 
   const duplicateProperty = (id: string) => {
@@ -1041,38 +1118,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const removeProperty = (id: string) => {
     setProperties((prev) => prev.filter((p) => p.id !== id));
+    if (canPersistProperty(id) && db) {
+      deleteDoc(doc(db, 'properties', id)).catch(() => {});
+    }
   };
 
   const addRoomToProperty = (
     propertyId: string,
     room: Omit<RoomTypeOption, 'id'>
   ) => {
+    const safeMaint = Math.max(
+      0,
+      Math.min(room.totalBeds, room.maintenanceBeds ?? 0)
+    );
+    const safeAvail = Math.max(
+      0,
+      Math.min(room.totalBeds - safeMaint, room.availableBeds)
+    );
+    const newRoom: RoomTypeOption = {
+      ...room,
+      id: `rm-${Date.now()}`,
+      maintenanceBeds: safeMaint,
+      availableBeds: safeAvail,
+    };
+    const target = properties.find((p) => p.id === propertyId);
+
     setProperties((prev) =>
       prev.map((p) => {
         if (p.id !== propertyId) return p;
-        const safeMaint = Math.max(
-          0,
-          Math.min(room.totalBeds, room.maintenanceBeds ?? 0)
-        );
-        const safeAvail = Math.max(
-          0,
-          Math.min(room.totalBeds - safeMaint, room.availableBeds)
-        );
         return {
           ...p,
           lastAvailabilityUpdate: 'Just now',
-          roomTypes: [
-            ...p.roomTypes,
-            {
-              ...room,
-              id: `rm-${Date.now()}`,
-              maintenanceBeds: safeMaint,
-              availableBeds: safeAvail,
-            },
-          ],
+          roomTypes: [...p.roomTypes, newRoom],
         };
       })
     );
+    if (target) {
+      syncPropertyToFirestore(propertyId, {
+        roomTypes: [...target.roomTypes, newRoom],
+        lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
+      });
+    }
   };
 
   const updateRoomInProperty = (
@@ -1080,37 +1166,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     roomId: string,
     updates: Partial<RoomTypeOption>
   ) => {
-    setProperties((prev) =>
-      prev.map((p) => {
-        if (p.id !== propertyId) return p;
+    const computeUpdatedRooms = (rooms: RoomTypeOption[]) =>
+      rooms.map((r) => {
+        if (r.id !== roomId) return r;
+        const merged = { ...r, ...updates };
+        const total = Math.max(1, merged.totalBeds);
+        const maint = Math.max(
+          0,
+          Math.min(total, merged.maintenanceBeds ?? 0)
+        );
+        const avail = Math.max(
+          0,
+          Math.min(total - maint, merged.availableBeds)
+        );
         return {
-          ...p,
-          lastAvailabilityUpdate: 'Just now',
-          roomTypes: p.roomTypes.map((r) => {
-            if (r.id !== roomId) return r;
-            const merged = { ...r, ...updates };
-            const total = Math.max(1, merged.totalBeds);
-            const maint = Math.max(
-              0,
-              Math.min(total, merged.maintenanceBeds ?? 0)
-            );
-            const avail = Math.max(
-              0,
-              Math.min(total - maint, merged.availableBeds)
-            );
-            return {
-              ...merged,
-              totalBeds: total,
-              maintenanceBeds: maint,
-              availableBeds: avail,
-            };
-          }),
+          ...merged,
+          totalBeds: total,
+          maintenanceBeds: maint,
+          availableBeds: avail,
         };
-      })
+      });
+
+    const target = properties.find((p) => p.id === propertyId);
+    setProperties((prev) =>
+      prev.map((p) =>
+        p.id === propertyId
+          ? {
+              ...p,
+              lastAvailabilityUpdate: 'Just now',
+              roomTypes: computeUpdatedRooms(p.roomTypes),
+            }
+          : p
+      )
     );
+    if (target) {
+      syncPropertyToFirestore(propertyId, {
+        roomTypes: computeUpdatedRooms(target.roomTypes),
+        lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
+      });
+    }
   };
 
   const deleteRoomFromProperty = (propertyId: string, roomId: string) => {
+    const target = properties.find((p) => p.id === propertyId);
     setProperties((prev) =>
       prev.map((p) =>
         p.id === propertyId
@@ -1122,6 +1220,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : p
       )
     );
+    if (target) {
+      const remaining = target.roomTypes.filter((r) => r.id !== roomId);
+      if (remaining.length > 0) {
+        syncPropertyToFirestore(propertyId, {
+          roomTypes: remaining,
+          lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
+        });
+      }
+    }
   };
 
   const updateBedAvailability = (
@@ -1129,26 +1236,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     roomId: string,
     availableBeds: number
   ) => {
+    const computeRooms = (rooms: RoomTypeOption[]) =>
+      rooms.map((r) =>
+        r.id === roomId
+          ? {
+              ...r,
+              availableBeds: Math.max(
+                0,
+                Math.min(r.totalBeds, availableBeds)
+              ),
+            }
+          : r
+      );
+    const target = properties.find((p) => p.id === propertyId);
     setProperties((prev) =>
-      prev.map((p) => {
-        if (p.id !== propertyId) return p;
-        return {
-          ...p,
-          lastAvailabilityUpdate: 'Just now',
-          roomTypes: p.roomTypes.map((r) =>
-            r.id === roomId
-              ? {
-                  ...r,
-                  availableBeds: Math.max(
-                    0,
-                    Math.min(r.totalBeds, availableBeds)
-                  ),
-                }
-              : r
-          ),
-        };
-      })
+      prev.map((p) =>
+        p.id === propertyId
+          ? {
+              ...p,
+              lastAvailabilityUpdate: 'Just now',
+              roomTypes: computeRooms(p.roomTypes),
+            }
+          : p
+      )
     );
+    if (target) {
+      syncPropertyToFirestore(propertyId, {
+        roomTypes: computeRooms(target.roomTypes),
+        lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
+      });
+    }
     pushNotification(
       'Availability Updated',
       'Bed availability was just updated by the property owner.',
