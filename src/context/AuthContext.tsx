@@ -206,9 +206,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
     setGuestRole(null);
     if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(GUEST_ROLE_KEY);
+      const accountKeys = [
+        GUEST_ROLE_KEY,
+        GUEST_PROFILE_KEY,
+        'studentstay_profile_prefs',
+        'studentstay_custom_properties',
+        'studentstay_chat_threads',
+        'studentstay_chat_messages',
+        'studentstay_saved_ids',
+        'studentstay_recent_ids',
+        'studentstay_compare_ids',
+        'studentstay_enquiries',
+        'studentstay_bookings',
+        'studentstay_notifications',
+        'studentstay_recent_searches',
+        'studentstay_saved_searches',
+        'studentstay_notification_prefs',
+        'studentstay_support_tickets',
+      ];
+      accountKeys.forEach((key) => {
+        window.localStorage.removeItem(key);
+      });
       window.sessionStorage.removeItem(GUEST_ROLE_KEY);
-      window.localStorage.removeItem(GUEST_PROFILE_KEY);
     }
   };
 

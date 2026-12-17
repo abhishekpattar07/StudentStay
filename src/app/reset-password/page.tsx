@@ -6,6 +6,10 @@ import { useSearchParams } from 'next/navigation';
 import { confirmPasswordReset } from 'firebase/auth';
 import { ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
 import { auth, isFirebaseConfigured } from '@/lib/firebase';
+import {
+  getSafeAuthErrorMessage,
+  MIN_PASSWORD_LENGTH,
+} from '@/lib/authErrors';
 import { Button } from '@/components/ui/Button';
 
 export default function ResetPasswordPage() {
@@ -25,8 +29,10 @@ export default function ResetPasswordPage() {
       setError('Invalid or missing password reset code. Request a new link.');
       return;
     }
-    if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      setError(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -44,9 +50,10 @@ export default function ResetPasswordPage() {
       setDone(true);
     } catch (err: unknown) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Reset code expired or invalid. Request a new reset link.'
+        getSafeAuthErrorMessage(
+          err,
+          'Reset code expired or invalid. Request a new reset link.'
+        )
       );
     } finally {
       setLoading(false);
@@ -101,7 +108,7 @@ export default function ResetPasswordPage() {
             <input
               type="password"
               required
-              placeholder="New Password (min 6 characters)"
+              placeholder={`New Password (min ${MIN_PASSWORD_LENGTH} characters)`}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"

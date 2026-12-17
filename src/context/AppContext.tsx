@@ -1,6 +1,12 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   addDoc,
   collection,
@@ -16,6 +22,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { isSafeHttpsUrl } from '@/lib/intelligence';
 import { useAuth } from '@/context/AuthContext';
 import {
   SEED_COLLEGES,
@@ -216,6 +223,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>(
     {}
   );
+  const prevUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -281,6 +289,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(lang);
     writeStorage(STORAGE_KEYS.language, lang);
   };
+
+  useEffect(() => {
+    const currentUid = user?.uid ?? null;
+    if (prevUserIdRef.current && prevUserIdRef.current !== currentUid) {
+      // Clear previous signed-in user's in-memory private state when logging out or switching accounts
+      setSavedIds([]);
+      setRecentlyViewedIds([]);
+      setCompareIds([]);
+      setEnquiries([]);
+      setBookings([]);
+      setNotifications([]);
+      setSavedSearches([]);
+      setSupportTickets([]);
+      setChatThreads([]);
+      setChatMessages({});
+      setProperties(SEED_PROPERTIES);
+    }
+    prevUserIdRef.current = currentUid;
+  }, [user?.uid]);
 
   useEffect(() => {
     if (!isFirebaseConfigured || !db) return;
@@ -350,19 +377,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         if (!active) return;
 
-        if (enqSnap && !enqSnap.empty) {
+        if (enqSnap) {
           const liveEnqs = enqSnap.docs.map(
             (d) => ({ ...(d.data() as Enquiry), id: d.id, persistedToFirestore: true })
           );
-          setEnquiries((prev) => {
-            const liveIds = new Set(liveEnqs.map((e) => e.id));
-            const merged = [...liveEnqs, ...prev.filter((e) => !liveIds.has(e.id))];
-            writeStorage(STORAGE_KEYS.enquiries, merged);
-            return merged;
-          });
+          setEnquiries(liveEnqs);
+          writeStorage(STORAGE_KEYS.enquiries, liveEnqs);
         }
 
-        if (bkSnap && !bkSnap.empty) {
+        if (bkSnap) {
           const liveBookings = bkSnap.docs.map(
             (d) => ({
               ...(d.data() as BookingRequest),
@@ -370,27 +393,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               persistedToFirestore: true,
             })
           );
-          setBookings((prev) => {
-            const liveIds = new Set(liveBookings.map((b) => b.id));
-            const merged = [
-              ...liveBookings,
-              ...prev.filter((b) => !liveIds.has(b.id) && !b.persistedToFirestore),
-            ];
-            writeStorage(STORAGE_KEYS.bookings, merged);
-            return merged;
-          });
+          setBookings(liveBookings);
+          writeStorage(STORAGE_KEYS.bookings, liveBookings);
         }
 
-        if (notifSnap && !notifSnap.empty) {
+        if (notifSnap) {
           const liveNotifs = notifSnap.docs.map(
             (d) => ({ ...(d.data() as NotificationItem), id: d.id })
           );
-          setNotifications((prev) => {
-            const liveIds = new Set(liveNotifs.map((n) => n.id));
-            const merged = [...liveNotifs, ...prev.filter((n) => !liveIds.has(n.id))];
-            writeStorage(STORAGE_KEYS.notifications, merged);
-            return merged;
-          });
+          setNotifications(liveNotifs);
+          writeStorage(STORAGE_KEYS.notifications, liveNotifs);
         }
 
         if (userSnap?.exists()) {
@@ -951,9 +963,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resolveReport = (id: string, status: 'Resolved' | 'Dismissed') => {
+    if (!user || profile?.role !== 'admin') return;
     setReports((prev) =>
       prev.map((r) => (r.id === id ? { ...r, status } : r))
     );
+    if (isFirebaseConfigured && db && !id.startsWith('rep-')) {
+      updateDoc(doc(db, 'reports', id), {
+        status,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
   };
 
   const markNotificationRead = (id: string) => {
@@ -1105,10 +1124,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         k !== 'createdAt'
       ) {
         if (k === 'photos' && Array.isArray(v)) {
-          const httpPhotos = v.filter(
-            (u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)
+          const httpsPhotos = v.filter(
+            (u): u is string => typeof u === 'string' && isSafeHttpsUrl(u)
           );
-          if (httpPhotos.length > 0) clean[k] = httpPhotos;
+          if (httpsPhotos.length > 0) clean[k] = httpsPhotos;
+        } else if (k === 'videoUrl') {
+          if (typeof v === 'string' && isSafeHttpsUrl(v)) {
+            clean[k] = v.trim();
+          }
         } else {
           clean[k] = v;
         }
@@ -1386,6 +1409,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     status: VerificationStatus,
     notes?: string
   ) => {
+    if (!user || profile?.role !== 'admin') return;
     setProperties((prev) =>
       prev.map((p) =>
         p.id === propertyId
@@ -1422,7 +1446,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...(user ? { studentId: user.uid } : {}),
       id: `rev-${Date.now()}`,
       createdAt,
-      status: 'Approved',
+      status: 'Pending',
     };
     setProperties((prev) =>
       prev.map((p) =>
@@ -1444,7 +1468,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         facilities: review.facilities,
         ownerResponsiveness: review.ownerResponsiveness,
         comment: review.comment,
-        status: 'Approved',
+        status: 'Pending',
         createdAt,
       }).catch(() => {});
     }
@@ -1502,8 +1526,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       persistedToFirestore: false,
     };
 
-    if (user && isFirebaseConfigured && db) {
+    if (user && isFirebaseConfigured && db && !prop.isDemo) {
       try {
+        const threadRef = doc(db, 'chats', threadId);
+        const existingSnap = await getDoc(threadRef);
+        if (existingSnap.exists()) {
+          const data = existingSnap.data() as Omit<ChatThread, 'id'>;
+          const hydratedThread: ChatThread = {
+            ...data,
+            id: existingSnap.id,
+            persistedToFirestore: true,
+          };
+          setChatThreads((prev) => {
+            if (prev.some((t) => t.id === hydratedThread.id)) return prev;
+            const next = [hydratedThread, ...prev];
+            writeStorage(STORAGE_KEYS.chatThreads, next);
+            return next;
+          });
+          return hydratedThread;
+        }
+
         const firestorePayload = {
           id: threadId,
           propertyId: newThread.propertyId,
@@ -1522,7 +1564,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           createdAt: now,
           updatedAt: now,
         };
-        await setDoc(doc(db, 'chats', threadId), firestorePayload, { merge: true });
+        await setDoc(threadRef, firestorePayload);
         newThread.persistedToFirestore = true;
       } catch {
         newThread.persistedToFirestore = false;

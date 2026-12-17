@@ -22,7 +22,7 @@ service cloud.firestore {
     //   - currentYear: string (optional, '1st' | '2nd' | '3rd' | '4th' | '5th' | 'Other' | '')
     //   - budgetMax: number (optional, 0..500000)
     //   - genderPreference: string (optional, 'Boys' | 'Girls' | 'Co-living')
-    //   - role: string (required, 'student' | 'owner' | 'admin'; self-creation restricted to 'student' | 'owner'; immutable on self-update)
+    //   - role: string (required, 'student' | 'owner' | 'admin'; self-creation restricted to 'student' | 'owner'; immutable on self-update; self-delete disabled)
     //   - profileCompleted: bool (optional)
     //   - favourites: list (optional, max 100 items)
     //   - recentlyViewed: list (optional, max 20 items)
@@ -55,10 +55,10 @@ service cloud.firestore {
     //   - mealTypes: list<string> (optional, max 5 items, enum values)
     //   - facilities: list<string> (optional, max 10 items, enum values)
     //   - rules: list<string> (optional, max 10 items, each 1..200 chars)
-    //   - photos: list<string> (required, 1..10 valid http/https URLs, each <= 1000 chars)
-    //   - videoUrl: string (optional, valid http/https URL, <= 1000 chars)
+    //   - photos: list<string> (required, 1..10 valid https:// URLs, each <= 1000 chars)
+    //   - videoUrl: string (optional, valid https:// URL, <= 1000 chars)
     //   - roomTypes: list<map> (required, 1..10 RoomTypeOption maps)
-    //   - verificationStatus: string (required, 'Verified' | 'Pending' | 'Flagged'; must be 'Pending' on owner create; admin-only on update)
+    //   - verificationStatus: string (required, 'Verified' | 'Pending' | 'Flagged'; must be 'Pending' on owner/admin create; requires 'owner' or 'admin' user role; admin-only on update)
     //   - verificationNotes: string (optional, 0..500 chars; admin-only on update)
     //   - listingStatus: string (optional, 'Draft' | 'Active' | 'Paused' | 'Full' | 'Archived')
     //   - lastAvailabilityUpdate: string (<= 64 chars) | timestamp (optional)
@@ -81,7 +81,7 @@ service cloud.firestore {
     //   - bio: string (optional, 0..500 chars)
     //   - profileCompleted: bool (optional)
     //   - verificationDocRef: string (optional, 0..200 chars)
-    //   - verificationStatus: string (optional, 'Pending' | 'Verified' | 'Flagged'; 'Pending' on owner create; admin-only on update)
+    //   - verificationStatus: string (optional, 'Pending' | 'Verified' | 'Flagged'; requires 'owner' or 'admin' user role; 'Pending' on owner create; admin-only on update)
     //   - createdAt: string (ISO 8601) | timestamp (optional, immutable once set)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
@@ -202,7 +202,7 @@ service cloud.firestore {
     //   - ownerResponsiveness: number (required, immutable, 1..5)
     //   - comment: string (required, immutable, 1..2000 chars)
     //   - ownerReply: string (optional, 1..1000 chars; property owner only on update)
-    //   - status: string (required, 'Approved' | 'Pending' | 'Removed'; admin-only on update)
+    //   - status: string (required, 'Approved' | 'Pending' | 'Removed'; must be 'Pending' on create; admin-only on update)
     //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
@@ -246,19 +246,19 @@ service cloud.firestore {
     // Document ID: {threadId}
     // Fields:
     //   - id: string (optional, immutable, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars)
-    //   - propertyName: string (required, 1..120 chars)
-    //   - propertyLocality: string (optional, 0..120 chars)
+    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
+    //   - propertyName: string (required, immutable, 1..120 chars)
+    //   - propertyLocality: string (optional, immutable, 0..120 chars)
     //   - studentId: string (required, immutable, 1..128 chars)
-    //   - studentName: string (required, 1..100 chars)
-    //   - studentPhone: string (optional, 0..20 chars)
-    //   - ownerId: string (required, immutable, 1..128 chars)
-    //   - ownerName: string (required, 1..100 chars)
+    //   - studentName: string (required, immutable, 1..100 chars)
+    //   - studentPhone: string (optional, immutable, 0..20 chars)
+    //   - ownerId: string (required, immutable, 1..128 chars, must match property ownerId)
+    //   - ownerName: string (required, immutable, 1..100 chars)
     //   - lastMessage: string (required, 0..2000 chars)
     //   - lastSenderRole: string (required, 'student' | 'owner')
     //   - lastMessageAt: string (ISO 8601) | timestamp (required)
-    //   - unreadByStudent: int (required, 0..10000)
-    //   - unreadByOwner: int (required, 0..10000)
+    //   - unreadByStudent: int (required, 0..10000; 0..1 on create)
+    //   - unreadByOwner: int (required, 0..10000; 0..1 on create)
     //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
     //   - updatedAt: string (ISO 8601) | timestamp (optional)
     //
@@ -300,10 +300,28 @@ service cloud.firestore {
       );
     }
 
+    // Validate single-segment Firestore document ID (prevents '/' path traversal)
+    function isValidDocId(docId) {
+      return docId is string &&
+        docId.size() >= 1 &&
+        docId.size() <= 128 &&
+        docId.matches("^[^/]+$") &&
+        docId != "." &&
+        docId != "..";
+    }
+
+    // Check if user has an Owner or Admin role in their users/{uid} document
+    function isOwnerOrAdminUser() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['owner', 'admin'];
+    }
+
     // Check if user owns the referenced property document
     function isPropertyOwner(propertyId) {
       return isAuthenticated() &&
-        propertyId is string &&
+        isValidDocId(propertyId) &&
         exists(/databases/$(database)/documents/properties/$(propertyId)) &&
         get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid;
     }
@@ -314,10 +332,11 @@ service cloud.firestore {
         request.resource.data.uid == request.auth.uid;
     }
 
-    // Ensure uid field is not modified on update
+    // Ensure uid field is not modified or removed once set on update
     function uidNotModified() {
-      return !('uid' in request.resource.data) ||
-        request.resource.data.uid == resource.data.uid;
+      return (!('uid' in resource.data) && !('uid' in request.resource.data)) ||
+        (('uid' in request.resource.data) &&
+         (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid));
     }
 
     // Validate required fields exist
@@ -350,11 +369,11 @@ service cloud.firestore {
          request.resource.data[field].size() <= maxLen);
     }
 
-    // Validate URL format (must start with https:// or http://)
+    // Validate URL format (strictly HTTPS only)
     function isValidUrl(url) {
       return url is string &&
         url.size() <= 1000 &&
-        (url.matches("^https://.+") || url.matches("^http://.+"));
+        url.matches("^https://.+");
     }
 
     // Validate email format
@@ -407,6 +426,69 @@ service cloud.firestore {
         isValidBoundedStringAt(listData, 7, minLen, maxLen) &&
         isValidBoundedStringAt(listData, 8, minLen, maxLen) &&
         isValidBoundedStringAt(listData, 9, minLen, maxLen);
+    }
+
+    function isValidBoundedStringList20(listData, maxSize, minLen, maxLen) {
+      return listData is list &&
+        listData.size() <= maxSize &&
+        isValidBoundedStringAt(listData, 0, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 1, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 2, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 3, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 4, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 5, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 6, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 7, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 8, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 9, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 10, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 11, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 12, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 13, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 14, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 15, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 16, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 17, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 18, minLen, maxLen) &&
+        isValidBoundedStringAt(listData, 19, minLen, maxLen);
+    }
+
+    function isValidSavedSearchItem(item) {
+      return item is map &&
+        item.keys().hasOnly(['id', 'label', 'query']) &&
+        item.keys().hasAll(['id', 'label', 'query']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
+        item.label is string && item.label.size() >= 1 && item.label.size() <= 200 &&
+        item.query is string && item.query.size() <= 300;
+    }
+
+    function isValidSavedSearchAt(listData, idx) {
+      return listData.size() <= idx || isValidSavedSearchItem(listData[idx]);
+    }
+
+    function isValidSavedSearchesList(listData) {
+      return listData is list &&
+        listData.size() <= 20 &&
+        isValidSavedSearchAt(listData, 0) &&
+        isValidSavedSearchAt(listData, 1) &&
+        isValidSavedSearchAt(listData, 2) &&
+        isValidSavedSearchAt(listData, 3) &&
+        isValidSavedSearchAt(listData, 4) &&
+        isValidSavedSearchAt(listData, 5) &&
+        isValidSavedSearchAt(listData, 6) &&
+        isValidSavedSearchAt(listData, 7) &&
+        isValidSavedSearchAt(listData, 8) &&
+        isValidSavedSearchAt(listData, 9) &&
+        isValidSavedSearchAt(listData, 10) &&
+        isValidSavedSearchAt(listData, 11) &&
+        isValidSavedSearchAt(listData, 12) &&
+        isValidSavedSearchAt(listData, 13) &&
+        isValidSavedSearchAt(listData, 14) &&
+        isValidSavedSearchAt(listData, 15) &&
+        isValidSavedSearchAt(listData, 16) &&
+        isValidSavedSearchAt(listData, 17) &&
+        isValidSavedSearchAt(listData, 18) &&
+        isValidSavedSearchAt(listData, 19);
     }
 
     function isValidPhotoAt(listData, idx) {
@@ -505,9 +587,9 @@ service cloud.firestore {
         data.role in ['student', 'owner', 'admin'] &&
         (!('profileCompleted' in data) || data.profileCompleted is bool) &&
         (!('favourites' in data) || (data.favourites is list && data.favourites.size() <= 100)) &&
-        (!('recentlyViewed' in data) || (data.recentlyViewed is list && data.recentlyViewed.size() <= 20)) &&
-        (!('recentSearches' in data) || (data.recentSearches is list && data.recentSearches.size() <= 20)) &&
-        (!('savedSearches' in data) || (data.savedSearches is list && data.savedSearches.size() <= 20)) &&
+        (!('recentlyViewed' in data) || isValidBoundedStringList20(data.recentlyViewed, 20, 1, 128)) &&
+        (!('recentSearches' in data) || isValidBoundedStringList20(data.recentSearches, 20, 1, 200)) &&
+        (!('savedSearches' in data) || isValidSavedSearchesList(data.savedSearches)) &&
         (!('notificationPrefs' in data) || (
           data.notificationPrefs is map &&
           data.notificationPrefs.keys().hasOnly(['enquiryAlerts', 'availabilityAlerts']) &&
@@ -618,7 +700,7 @@ service cloud.firestore {
         (('name' in data && validStringLength('name', 1, 100)) ||
          ('studentName' in data && validStringLength('studentName', 1, 100))) &&
         isValidOptionalString('id', 1, 128) &&
-        validStringLength('propertyId', 1, 128) &&
+        isValidDocId(data.propertyId) &&
         validStringLength('propertyName', 1, 120) &&
         isValidOptionalString('ownerId', 1, 128) &&
         isValidOptionalString('bookingId', 1, 128) &&
@@ -655,10 +737,10 @@ service cloud.firestore {
           'propertyId', 'tenantId', 'amount', 'status', 'createdAt'
         ]) &&
         isValidOptionalString('id', 1, 128) &&
-        validStringLength('propertyId', 1, 128) &&
+        isValidDocId(data.propertyId) &&
         isValidOptionalString('propertyName', 1, 120) &&
         isValidOptionalString('ownerId', 1, 128) &&
-        validStringLength('tenantId', 1, 128) &&
+        isValidDocId(data.tenantId) &&
         isValidOptionalString('tenantName', 1, 100) &&
         isValidOptionalString('bookingId', 1, 128) &&
         isValidOptionalString('studentId', 1, 128) &&
@@ -693,7 +775,7 @@ service cloud.firestore {
           'status', 'createdAt'
         ]) &&
         isValidOptionalString('id', 1, 128) &&
-        validStringLength('propertyId', 1, 128) &&
+        isValidDocId(data.propertyId) &&
         validStringLength('propertyName', 1, 120) &&
         validStringLength('studentId', 1, 128) &&
         isValidOptionalString('ownerId', 1, 128) &&
@@ -726,7 +808,7 @@ service cloud.firestore {
           'status', 'createdAt'
         ]) &&
         isValidOptionalString('id', 1, 128) &&
-        validStringLength('propertyId', 1, 128) &&
+        isValidDocId(data.propertyId) &&
         validStringLength('propertyName', 1, 120) &&
         validStringLength('studentId', 1, 128) &&
         isValidOptionalString('ownerId', 1, 128) &&
@@ -758,7 +840,7 @@ service cloud.firestore {
           'ownerResponsiveness', 'comment', 'status', 'createdAt'
         ]) &&
         isValidOptionalString('id', 1, 128) &&
-        validStringLength('propertyId', 1, 128) &&
+        isValidDocId(data.propertyId) &&
         validStringLength('studentId', 1, 128) &&
         validStringLength('studentName', 1, 100) &&
         validStringLength('collegeName', 1, 150) &&
@@ -785,7 +867,7 @@ service cloud.firestore {
           'status', 'createdAt'
         ]) &&
         isValidOptionalString('id', 1, 128) &&
-        validStringLength('propertyId', 1, 128) &&
+        isValidDocId(data.propertyId) &&
         validStringLength('propertyName', 1, 120) &&
         validStringLength('reason', 3, 1000) &&
         validStringLength('reportedBy', 1, 128) &&
@@ -847,7 +929,7 @@ service cloud.firestore {
           'createdAt'
         ]) &&
         (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
-        data.propertyId is string && data.propertyId.size() >= 1 && data.propertyId.size() <= 128 &&
+        isValidDocId(data.propertyId) &&
         data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 120 &&
         (!('propertyLocality' in data) || (data.propertyLocality is string && data.propertyLocality.size() <= 120)) &&
         data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
@@ -872,7 +954,7 @@ service cloud.firestore {
           'threadId', 'senderId', 'senderRole', 'senderName', 'text', 'createdAt'
         ]) &&
         (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
-        data.threadId is string && data.threadId.size() >= 1 && data.threadId.size() <= 128 &&
+        isValidDocId(data.threadId) &&
         data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
         data.senderRole is string && data.senderRole in ['student', 'owner'] &&
         data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
@@ -885,8 +967,9 @@ service cloud.firestore {
     // ===============================================================
 
     // users/{userId}:
-    // - Only the authenticated user can read/write their own profile.
-    // - Role field cannot be self-elevated to 'admin'.
+    // - Only the authenticated user can read/create/update their own profile.
+    // - Role field cannot be self-elevated to 'admin' on create and is strictly immutable on update.
+    // - Self-deletion is disabled to prevent delete-and-recreate role escalation to 'owner'.
     match /users/{userId} {
       allow read: if isOwner(userId);
 
@@ -898,37 +981,40 @@ service cloud.firestore {
       allow update: if isOwner(userId) &&
         uidNotModified() &&
         isValidUser(request.resource.data, userId) &&
+        ('role' in resource.data) &&
         request.resource.data.role == resource.data.role &&
+        areImmutableFieldsUnchanged(['role']) &&
         (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
 
-      allow delete: if isOwner(userId);
+      allow delete: if isAdmin();
     }
 
     // owner_profiles/{userId}:
-    // - Only the owner (userId) or an admin can read/write private owner details.
-    // - Never publicly readable.
-    // - verificationStatus can only be modified by an admin.
+    // - Only the owner (userId, with 'owner' or 'admin' users role) or an admin can read/create/update private owner details.
+    // - Never publicly readable; Student accounts cannot create or update owner profiles.
+    // - verificationStatus is restricted to 'Pending' on create and can only be modified by an admin.
     match /owner_profiles/{userId} {
       allow read: if isOwner(userId) || isAdmin();
 
-      allow create: if (isOwner(userId) || isAdmin()) &&
+      allow create: if (isAdmin() || (isOwner(userId) && isOwnerOrAdminUser())) &&
         uidUnchanged() &&
         isValidOwnerProfile(request.resource.data, userId) &&
         (isAdmin() || !('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'Pending');
 
-      allow update: if (isOwner(userId) || isAdmin()) &&
+      allow update: if (isAdmin() || (isOwner(userId) && isOwnerOrAdminUser())) &&
         uidNotModified() &&
         isValidOwnerProfile(request.resource.data, userId) &&
         (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt) &&
         (isAdmin() || areImmutableFieldsUnchanged(['verificationStatus']));
 
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
     // properties/{propertyId}:
     // - Public read for active non-flagged listings (Verified or Pending) that are Active, Full, or have no listingStatus set.
     // - Draft, Paused, Archived, and Flagged listings remain strictly hidden from non-owners/non-admins.
-    // - Owners can read/manage their own listings; admins can read all and update verification fields.
+    // - Creating a listing requires an Owner or Admin user document role (users/{uid}.data.role in ['owner', 'admin']).
+    // - Owners can manage their own listings; admins can read all and update verification fields.
     match /properties/{propertyId} {
       allow read: if (
           (!('listingStatus' in resource.data) || resource.data.listingStatus in ['Active', 'Full']) &&
@@ -938,6 +1024,7 @@ service cloud.firestore {
         isAdmin();
 
       allow create: if isAuthenticated() &&
+        (isOwnerOrAdminUser() || isAdmin()) &&
         request.resource.data.ownerId == request.auth.uid &&
         isValidProperty(request.resource.data) &&
         request.resource.data.verificationStatus == 'Pending' &&
@@ -946,16 +1033,17 @@ service cloud.firestore {
 
       allow update: if (
           isAuthenticated() &&
+          (isOwnerOrAdminUser() || isAdmin()) &&
           resource.data.ownerId == request.auth.uid &&
           isValidProperty(request.resource.data) &&
-          areImmutableFieldsUnchanged(['id', 'ownerId', 'verificationStatus', 'verificationNotes', 'createdAt'])
+          areImmutableFieldsUnchanged(['id', 'ownerId', 'verificationStatus', 'verificationNotes', 'viewCount', 'reviews', 'createdAt'])
         ) || (
           isAdmin() &&
           isValidProperty(request.resource.data) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verificationStatus', 'verificationNotes', 'updatedAt'])
         );
 
-      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow delete: if (isAuthenticated() && (isOwnerOrAdminUser() || isAdmin()) && resource.data.ownerId == request.auth.uid) || isAdmin();
     }
 
     // enquiries/{enquiryId}:
@@ -1064,7 +1152,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
         request.resource.data.studentId == request.auth.uid &&
         isValidReview(request.resource.data) &&
-        request.resource.data.status in ['Approved', 'Pending'] &&
+        request.resource.data.status == 'Pending' &&
         !('ownerReply' in request.resource.data) &&
         exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId));
 
@@ -1185,8 +1273,9 @@ service cloud.firestore {
 
     // chats/{threadId}:
     // - Only authenticated participants (studentId or ownerId), the referenced property's owner, or admins can read.
-    // - Authenticated users can create threads where they are studentId or ownerId.
-    // - Participants or the referenced property's owner can update summary, unread counts, and display names.
+    // - Authenticated users can create threads only for existing properties, with ownerId matching the property owner,
+    //   where the caller is studentId or ownerId, and unread counts start at 0 or 1.
+    // - Participants or the referenced property's owner can only update message summary, unread counts, and timestamps.
     // - Thread deletion is disabled to preserve conversation history.
     match /chats/{threadId} {
       function isChatParticipant() {
@@ -1223,10 +1312,15 @@ service cloud.firestore {
 
       allow create: if isAuthenticated() &&
         isValidChatThread(request.resource.data) &&
+        (!('id' in request.resource.data) || request.resource.data.id == threadId) &&
         (
           request.resource.data.studentId == request.auth.uid ||
           request.resource.data.ownerId == request.auth.uid
-        );
+        ) &&
+        request.resource.data.unreadByStudent <= 1 &&
+        request.resource.data.unreadByOwner <= 1 &&
+        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
+        request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId;
 
       allow update: if isAuthenticated() &&
         (
@@ -1235,11 +1329,14 @@ service cloud.firestore {
           isPropertyOwner(resource.data.propertyId)
         ) &&
         isValidChatThread(request.resource.data) &&
-        areImmutableFieldsUnchanged(['id', 'propertyId', 'studentId', 'ownerId', 'createdAt']) &&
+        areImmutableFieldsUnchanged([
+          'id', 'propertyId', 'propertyName', 'propertyLocality',
+          'studentId', 'studentName', 'studentPhone',
+          'ownerId', 'ownerName', 'createdAt'
+        ]) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'lastMessage', 'lastSenderRole', 'lastMessageAt',
-          'unreadByStudent', 'unreadByOwner',
-          'studentName', 'ownerName', 'propertyName', 'updatedAt'
+          'unreadByStudent', 'unreadByOwner', 'updatedAt'
         ]);
 
       allow delete: if false;

@@ -1,7 +1,40 @@
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { auth, isFirebaseConfigured, storage } from '@/lib/firebase';
 
+export const MAX_PROPERTY_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
+
+export function validatePropertyImageFile(file: File): string {
+  const mime = (file.type || '').toLowerCase();
+  if (mime) {
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
+      throw new Error(
+        'Only JPEG, PNG, and WebP photos are allowed (SVG and other formats are blocked).'
+      );
+    }
+  } else if (!ALLOWED_IMAGE_EXTENSIONS.test(file.name)) {
+    throw new Error('Only .jpg, .jpeg, .png, or .webp photo files are allowed.');
+  }
+
+  if (file.size <= 0 || file.size > MAX_PROPERTY_IMAGE_BYTES) {
+    throw new Error('Each photo must be 5 MB or smaller.');
+  }
+
+  if (mime === 'image/png') return 'image/png';
+  if (mime === 'image/webp') return 'image/webp';
+  return 'image/jpeg';
+}
+
 export async function compressImageToDataUrl(file: File): Promise<string> {
+  validatePropertyImageFile(file);
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -32,13 +65,15 @@ export async function uploadPropertyPhoto(file: File): Promise<{
   url: string;
   storageMode: 'firebase-storage' | 'local-preview';
 }> {
+  const safeContentType = validatePropertyImageFile(file);
+
   if (isFirebaseConfigured && storage && auth?.currentUser) {
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
       const path = `properties/${auth.currentUser.uid}/${Date.now()}-${safeName}`;
       const fileRef = ref(storage, path);
       await uploadBytes(fileRef, file, {
-        contentType: file.type || 'image/jpeg',
+        contentType: safeContentType,
       });
       const url = await getDownloadURL(fileRef);
       return { url, storageMode: 'firebase-storage' };

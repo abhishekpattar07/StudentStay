@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
+import { getScopedOwnerProperties } from '@/lib/intelligence';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/States';
@@ -33,11 +34,10 @@ export default function OwnerPropertiesPage() {
   const [tab, setTab] = useState<TabFilter>('All');
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
-  const ownerProperties = useMemo(() => {
-    if (!user && guestRole !== 'owner') return [];
-    const owned = user ? properties.filter((p) => p.ownerId === user.uid) : [];
-    return owned.length > 0 ? owned : properties.filter((p) => !p.isDemo);
-  }, [properties, user, guestRole]);
+  const ownerProperties = useMemo(
+    () => getScopedOwnerProperties(properties, user?.uid, guestRole),
+    [properties, user?.uid, guestRole]
+  );
 
   const filtered = ownerProperties.filter((p) => {
     const status = p.listingStatus ?? 'Active';

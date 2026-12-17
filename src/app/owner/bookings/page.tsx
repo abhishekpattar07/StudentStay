@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   BedDouble,
@@ -9,12 +9,32 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import {
+  getScopedOwnerItems,
+  getScopedOwnerProperties,
+} from '@/lib/intelligence';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/States';
 
 export default function OwnerBookingsPage() {
   const { properties, bookings, processBookingAllocation } = useApp();
+  const { user, guestRole } = useAuth();
+  const userUid = user?.uid;
+
+  const ownerPropIds = useMemo(
+    () =>
+      new Set(
+        getScopedOwnerProperties(properties, userUid, guestRole).map((p) => p.id)
+      ),
+    [properties, userUid, guestRole]
+  );
+
+  const scopedBookings = useMemo(
+    () => getScopedOwnerItems(bookings, ownerPropIds, userUid, guestRole),
+    [bookings, ownerPropIds, userUid, guestRole]
+  );
 
   const [roomPick, setRoomPick] = useState<Record<string, string>>({});
   const [bedLabel, setBedLabel] = useState<Record<string, string>>({});
@@ -56,7 +76,7 @@ export default function OwnerBookingsPage() {
       <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
         <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
           <CalendarCheck className="h-6 w-6 text-[#174B3B]" />
-          Booking Requests &amp; Bed Allocation ({bookings.length})
+          Booking Requests &amp; Bed Allocation ({scopedBookings.length})
         </h1>
         <p className="mt-1 text-sm text-[#777F79]">
           Accept or reject stay requests, assign vacant beds with double-booking
@@ -81,14 +101,14 @@ export default function OwnerBookingsPage() {
         </div>
       )}
 
-      {bookings.length === 0 ? (
+      {scopedBookings.length === 0 ? (
         <EmptyState
           title="No booking requests yet"
           description="Requests submitted by students or converted from your Enquiry Inbox will appear here."
         />
       ) : (
         <div className="space-y-4">
-          {bookings.map((bk) => {
+          {scopedBookings.map((bk) => {
             const prop = properties.find((p) => p.id === bk.propertyId);
             const rooms = prop?.roomTypes ?? [];
             const defaultRoom =

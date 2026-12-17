@@ -7,11 +7,16 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  signOut,
   updateProfile,
 } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Building2, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
+import {
+  getSafeAuthErrorMessage,
+  MIN_PASSWORD_LENGTH,
+} from '@/lib/authErrors';
 import { GoogleIcon } from '@/components/GoogleIcon';
 import { Button } from '@/components/ui/Button';
 
@@ -68,8 +73,10 @@ export default function OwnerRegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -101,7 +108,10 @@ export default function OwnerRegisterPage() {
       router.push('/owner/dashboard');
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Owner registration failed.'
+        getSafeAuthErrorMessage(
+          err,
+          'Owner registration failed. Please try again.'
+        )
       );
     } finally {
       setLoading(false);
@@ -117,6 +127,20 @@ export default function OwnerRegisterPage() {
     setLoading(true);
     try {
       const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+      const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
+      if (userSnap.exists()) {
+        const existingRole = userSnap.data()?.role;
+        if (existingRole !== 'owner' && existingRole !== 'admin') {
+          await signOut(auth);
+          setError(
+            'This Google account is registered as a Student. Please use a separate email for an Owner account or sign in as a Student.'
+          );
+          return;
+        }
+        router.push('/owner/dashboard');
+        return;
+      }
+
       await saveOwnerRecords(
         cred.user.uid,
         cred.user.displayName || name.trim() || 'Property Owner',
@@ -126,7 +150,10 @@ export default function OwnerRegisterPage() {
       router.push('/owner/profile');
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Google Owner Sign-Up failed.'
+        getSafeAuthErrorMessage(
+          err,
+          'Google Owner Sign-Up failed. Please try again.'
+        )
       );
     } finally {
       setLoading(false);
@@ -212,7 +239,7 @@ export default function OwnerRegisterPage() {
             <input
               type={showPassword ? 'text' : 'password'}
               required
-              placeholder="Password (min 6 chars)"
+              placeholder={`Password (min ${MIN_PASSWORD_LENGTH} chars)`}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 pr-10 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"

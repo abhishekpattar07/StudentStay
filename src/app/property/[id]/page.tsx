@@ -91,6 +91,8 @@ export default function PropertyDetailPage() {
   const [visitDate, setVisitDate] = useState('');
   const [message, setMessage] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [enquiryError, setEnquiryError] = useState('');
+  const [enquirySubmitting, setEnquirySubmitting] = useState(false);
   const [enquirySent, setEnquirySent] = useState(false);
   const [bookingSent, setBookingSent] = useState(false);
 
@@ -184,28 +186,53 @@ export default function PropertyDetailPage() {
 
   const handleEnquiry = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      !studentName.trim() ||
-      !studentPhone.trim() ||
-      !activeRoom ||
-      !turnstileToken
-    ) {
+    setEnquiryError('');
+    if (!studentName.trim() || !studentPhone.trim() || !activeRoom) {
+      setEnquiryError('Please fill your name, phone number, and room type.');
       return;
     }
-    await addEnquiry({
-      propertyId: property.id,
-      propertyName: property.name,
-      studentName: studentName.trim(),
-      studentPhone: studentPhone.trim(),
-      collegeName: collegeName.trim() || 'Independent / Student',
-      sharingPreference: activeRoom.sharing,
-      budget: budget ? Number(budget) : cost?.monthlyTotal,
-      moveInDate: moveInDate || undefined,
-      message: message.trim() || 'Interested in this accommodation.',
-      visitDate: visitDate || undefined,
-    });
-    setEnquirySent(true);
-    setMessage('');
+    if (!turnstileToken) {
+      setEnquiryError('Please complete the security check before submitting.');
+      return;
+    }
+
+    setEnquirySubmitting(true);
+    try {
+      const verifyRes = await fetch('/api/verify-turnstile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: turnstileToken }),
+      });
+      const verifyJson = (await verifyRes.json()) as {
+        verified?: boolean;
+        error?: string;
+      };
+      if (!verifyRes.ok || !verifyJson.verified) {
+        setEnquiryError(
+          verifyJson.error || 'Security verification failed. Please retry.'
+        );
+        return;
+      }
+
+      await addEnquiry({
+        propertyId: property.id,
+        propertyName: property.name,
+        studentName: studentName.trim(),
+        studentPhone: studentPhone.trim(),
+        collegeName: collegeName.trim() || 'Independent / Student',
+        sharingPreference: activeRoom.sharing,
+        budget: budget ? Number(budget) : cost?.monthlyTotal,
+        moveInDate: moveInDate || undefined,
+        message: message.trim() || 'Interested in this accommodation.',
+        visitDate: visitDate || undefined,
+      });
+      setEnquirySent(true);
+      setMessage('');
+    } catch {
+      setEnquiryError('Unable to verify request right now. Please try again.');
+    } finally {
+      setEnquirySubmitting(false);
+    }
   };
 
   const handleBookingRequest = async (e: React.FormEvent) => {
@@ -975,9 +1002,14 @@ export default function PropertyDetailPage() {
                     className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
                   />
                   <TurnstileWidget onVerify={setTurnstileToken} />
-                  <Button type="submit" fullWidth>
+                  {enquiryError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                      {enquiryError}
+                    </div>
+                  )}
+                  <Button type="submit" fullWidth disabled={enquirySubmitting}>
                     <Send className="h-4 w-4" />
-                    {t.enquireNow}
+                    {enquirySubmitting ? 'Verifying...' : t.enquireNow}
                   </Button>
                 </form>
               )

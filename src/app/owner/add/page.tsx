@@ -15,6 +15,7 @@ import {
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { isSafeHttpsUrl } from '@/lib/intelligence';
 import { MultiPhotoUploader } from '@/components/MultiPhotoUploader';
 import { Button } from '@/components/ui/Button';
 import {
@@ -114,6 +115,11 @@ export default function AddPropertyWizardPage() {
       setValidationError('Property Name, City, Locality, and PIN Code are required.');
       return;
     }
+    const trimmedVideo = videoUrl.trim();
+    if (trimmedVideo && !isSafeHttpsUrl(trimmedVideo)) {
+      setValidationError('Video tour URL must start with https://');
+      return;
+    }
     setPublishing(true);
 
     const payload = {
@@ -150,7 +156,7 @@ export default function AddPropertyWizardPage() {
           : [
               'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
             ],
-      ...(videoUrl.trim() ? { videoUrl: videoUrl.trim() } : {}),
+      ...(trimmedVideo ? { videoUrl: trimmedVideo } : {}),
       roomTypes: [
         {
           id: `rm-${Date.now()}`,
@@ -177,12 +183,10 @@ export default function AddPropertyWizardPage() {
     let createdId: string | undefined;
     if (isFirebaseConfigured && db && user) {
       try {
-        const httpPhotos = payload.photos.filter((u) =>
-          /^https?:\/\//i.test(u)
-        );
+        const httpsPhotos = payload.photos.filter((u) => isSafeHttpsUrl(u));
         const firestorePhotos =
-          httpPhotos.length > 0
-            ? httpPhotos
+          httpsPhotos.length > 0
+            ? httpsPhotos
             : [
                 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
               ];

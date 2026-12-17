@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Save, ShieldAlert } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
+import { canManageProperty } from '@/lib/intelligence';
 import { MultiPhotoUploader } from '@/components/MultiPhotoUploader';
 import { Button } from '@/components/ui/Button';
 import {
@@ -31,7 +32,7 @@ export default function EditPropertyPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { properties, updateProperty } = useApp();
-  const { user } = useAuth();
+  const { user, guestRole } = useAuth();
 
   const property = properties.find((p) => p.id === params.id);
 
@@ -72,13 +73,8 @@ export default function EditPropertyPage() {
     );
   }
 
-  // Ownership check: prevent editing another owner's property when ownerId belongs to someone else
-  const isForeignOwned =
-    user &&
-    property.ownerId &&
-    property.ownerId !== user.uid &&
-    property.ownerId !== 'own-local' &&
-    !property.ownerId.startsWith('own-');
+  // Strict ownership check: only the property's owner (or guest owner in local preview) may edit
+  const isForeignOwned = !canManageProperty(property, user?.uid, guestRole);
 
   if (isForeignOwned) {
     return (

@@ -89,9 +89,7 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
     }
 
     if (user) {
-      return chatThreads.filter(
-        (t) => t.studentId === user.uid || t.studentId === 'guest-student'
-      );
+      return chatThreads.filter((t) => t.studentId === user.uid);
     }
     return chatThreads;
   }, [chatThreads, properties, role, user, guestRole]);

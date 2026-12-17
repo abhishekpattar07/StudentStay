@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { BedDouble, PlusCircle, Trash2, Wrench } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
+import { getScopedOwnerProperties } from '@/lib/intelligence';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/States';
 import { SharingType } from '@/types/studentstay';
@@ -19,11 +20,10 @@ export default function OwnerRoomsPage() {
   } = useApp();
   const { user, guestRole } = useAuth();
 
-  const ownerProperties = useMemo(() => {
-    if (!user && guestRole !== 'owner') return [];
-    const owned = user ? properties.filter((p) => p.ownerId === user.uid) : [];
-    return owned.length > 0 ? owned : properties.filter((p) => !p.isDemo);
-  }, [properties, user, guestRole]);
+  const ownerProperties = useMemo(
+    () => getScopedOwnerProperties(properties, user?.uid, guestRole),
+    [properties, user?.uid, guestRole]
+  );
 
   const initialId =
     searchParams.get('property') ?? ownerProperties[0]?.id ?? '';

@@ -12,6 +12,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Building2, Eye, EyeOff, GraduationCap } from 'lucide-react';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
+import { getSafeAuthErrorMessage } from '@/lib/authErrors';
 import { useAuth } from '@/context/AuthContext';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleIcon } from '@/components/GoogleIcon';
@@ -99,7 +100,7 @@ export function UnifiedLoginView({
       router.push(nextPath);
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Invalid email or password.'
+        getSafeAuthErrorMessage(err, 'Unable to sign in. Please try again.')
       );
     } finally {
       setLoading(false);
@@ -187,7 +188,12 @@ export function UnifiedLoginView({
 
       router.push(data?.profileCompleted ? nextPath : '/profile/setup');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setError(
+        getSafeAuthErrorMessage(
+          err,
+          'Google sign-in failed. Please try again.'
+        )
+      );
     } finally {
       setLoading(false);
     }

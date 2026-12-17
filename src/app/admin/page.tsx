@@ -1,26 +1,92 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   CheckCircle2,
   CopyCheck,
+  Lock,
+  ShieldAlert,
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
 import { detectDuplicateProperties } from '@/lib/intelligence';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { LoadingSkeleton } from '@/components/ui/States';
 
 export default function AdminConsolePage() {
   const { properties, reports, setVerificationStatus, resolveReport } =
     useApp();
+  const { user, profile, loading } = useAuth();
+
+  const isAdmin = Boolean(user && profile?.role === 'admin');
 
   const duplicates = useMemo(
-    () => detectDuplicateProperties(properties),
-    [properties]
+    () => (isAdmin ? detectDuplicateProperties(properties) : []),
+    [isAdmin, properties]
   );
+
+  if (loading) {
+    return (
+      <div className="py-10">
+        <LoadingSkeleton rows={3} />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-md py-12">
+        <div className="rounded-3xl border border-[#E9EAE6] bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAF7F0] text-[#174B3B]">
+            <Lock className="h-7 w-7" />
+          </div>
+          <h1 className="mt-4 font-heading text-2xl font-extrabold text-[#242824]">
+            Admin Sign-In Required
+          </h1>
+          <p className="mt-2 text-sm text-[#777F79]">
+            This moderation console is restricted to authorized StudentStay
+            administrators.
+          </p>
+          <div className="mt-6">
+            <Link href="/login" className="block">
+              <Button fullWidth>Sign In</Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-md py-12">
+        <div className="rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+            <ShieldAlert className="h-7 w-7" />
+          </div>
+          <h1 className="mt-4 font-heading text-xl font-extrabold text-[#242824]">
+            Access Denied
+          </h1>
+          <p className="mt-2 text-sm text-[#777F79]">
+            Administrator permissions are required to view verification
+            evidence or moderate listings.
+          </p>
+          <div className="mt-6">
+            <Link href="/" className="block">
+              <Button fullWidth variant="outline">
+                Return to Home
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 pb-16">

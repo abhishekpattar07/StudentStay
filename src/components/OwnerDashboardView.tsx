@@ -14,6 +14,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
+import {
+  getScopedOwnerItems,
+  getScopedOwnerProperties,
+} from '@/lib/intelligence';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/States';
@@ -21,13 +25,27 @@ import { EmptyState } from '@/components/ui/States';
 export function OwnerDashboardView() {
   const { properties, enquiries, bookings, updateBedAvailability } = useApp();
   const { user, guestRole } = useAuth();
+  const userUid = user?.uid;
 
-  // Scope to owner's own properties when created by this user, or show managed properties in preview/guest mode
-  const ownerProperties = useMemo(() => {
-    if (!user && guestRole !== 'owner') return [];
-    const owned = user ? properties.filter((p) => p.ownerId === user.uid) : [];
-    return owned.length > 0 ? owned : properties.filter((p) => !p.isDemo);
-  }, [properties, user, guestRole]);
+  const ownerProperties = useMemo(
+    () => getScopedOwnerProperties(properties, userUid, guestRole),
+    [properties, userUid, guestRole]
+  );
+
+  const ownerPropIds = useMemo(
+    () => new Set(ownerProperties.map((p) => p.id)),
+    [ownerProperties]
+  );
+
+  const ownerEnquiries = useMemo(
+    () => getScopedOwnerItems(enquiries, ownerPropIds, userUid, guestRole),
+    [enquiries, ownerPropIds, userUid, guestRole]
+  );
+
+  const ownerBookings = useMemo(
+    () => getScopedOwnerItems(bookings, ownerPropIds, userUid, guestRole),
+    [bookings, ownerPropIds, userUid, guestRole]
+  );
 
   const metrics = useMemo(() => {
     const totalProperties = ownerProperties.length;
@@ -126,10 +144,10 @@ export function OwnerDashboardView() {
             <MessageSquare className="h-4 w-4 text-[#E87932]" />
           </div>
           <div className="mt-2 font-heading text-2xl font-extrabold text-[#242824]">
-            {enquiries.length}
+            {ownerEnquiries.length}
           </div>
           <div className="mt-1 text-[11px] text-[#777F79]">
-            {enquiries.filter((e) => e.status === 'Pending').length} awaiting
+            {ownerEnquiries.filter((e) => e.status === 'Pending').length} awaiting
             reply
           </div>
         </div>
@@ -140,10 +158,10 @@ export function OwnerDashboardView() {
             <CalendarCheck className="h-4 w-4 text-[#E87932]" />
           </div>
           <div className="mt-2 font-heading text-2xl font-extrabold text-[#242824]">
-            {bookings.length}
+            {ownerBookings.length}
           </div>
           <div className="mt-1 text-[11px] text-[#777F79]">
-            {bookings.filter((b) => b.status === 'Requested').length} pending
+            {ownerBookings.filter((b) => b.status === 'Requested').length} pending
             confirmation
           </div>
         </div>
@@ -250,7 +268,7 @@ export function OwnerDashboardView() {
           Recent Activity
         </h2>
         <div className="mt-3 space-y-2.5 text-xs">
-          {enquiries.slice(0, 3).map((e) => (
+          {ownerEnquiries.slice(0, 3).map((e) => (
             <div
               key={e.id}
               className="flex items-center justify-between rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-3"

@@ -13,6 +13,10 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Eye, EyeOff, UserPlus } from 'lucide-react';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
+import {
+  getSafeAuthErrorMessage,
+  MIN_PASSWORD_LENGTH,
+} from '@/lib/authErrors';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleIcon } from '@/components/GoogleIcon';
 import { Button } from '@/components/ui/Button';
@@ -32,8 +36,10 @@ export default function RegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -69,7 +75,10 @@ export default function RegisterPage() {
       router.push('/profile/setup');
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Could not create account.'
+        getSafeAuthErrorMessage(
+          err,
+          'Could not create account. Please try again.'
+        )
       );
     } finally {
       setLoading(false);
@@ -112,7 +121,12 @@ export default function RegisterPage() {
       });
       router.push('/profile/setup');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Google Sign-Up failed.');
+      setError(
+        getSafeAuthErrorMessage(
+          err,
+          'Google Sign-Up failed. Please try again.'
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -184,7 +198,7 @@ export default function RegisterPage() {
             <input
               type={showPassword ? 'text' : 'password'}
               required
-              placeholder="Password (min 6 characters) *"
+              placeholder={`Password (min ${MIN_PASSWORD_LENGTH} characters) *`}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 pr-10 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
@@ -12,6 +12,11 @@ import {
   StickyNote,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import {
+  getScopedOwnerItems,
+  getScopedOwnerProperties,
+} from '@/lib/intelligence';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/States';
@@ -21,11 +26,14 @@ type Tab = 'All' | Enquiry['status'];
 
 export default function OwnerEnquiriesPage() {
   const {
+    properties,
     enquiries,
     replyEnquiry,
     updateEnquiryOwnerState,
     convertEnquiryToBooking,
   } = useApp();
+  const { user, guestRole } = useAuth();
+  const userUid = user?.uid;
 
   const [tab, setTab] = useState<Tab>('All');
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
@@ -33,7 +41,22 @@ export default function OwnerEnquiriesPage() {
   const [moveInInputs, setMoveInInputs] = useState<Record<string, string>>({});
   const [convertedToast, setConvertedToast] = useState<string | null>(null);
 
-  const filtered = enquiries.filter((e) => tab === 'All' || e.status === tab);
+  const ownerPropIds = useMemo(
+    () =>
+      new Set(
+        getScopedOwnerProperties(properties, userUid, guestRole).map((p) => p.id)
+      ),
+    [properties, userUid, guestRole]
+  );
+
+  const scopedEnquiries = useMemo(
+    () => getScopedOwnerItems(enquiries, ownerPropIds, userUid, guestRole),
+    [enquiries, ownerPropIds, userUid, guestRole]
+  );
+
+  const filtered = scopedEnquiries.filter(
+    (e) => tab === 'All' || e.status === tab
+  );
 
   return (
     <div className="space-y-6 pb-10">
@@ -41,7 +64,7 @@ export default function OwnerEnquiriesPage() {
         <div>
           <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
             <MessageSquare className="h-6 w-6 text-[#174B3B]" />
-            Student Enquiry Inbox ({enquiries.length})
+            Student Enquiry Inbox ({scopedEnquiries.length})
           </h1>
           <p className="mt-1 text-sm text-[#777F79]">
             Respond to students, save private notes, update statuses, or convert

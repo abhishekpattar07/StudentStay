@@ -26,6 +26,7 @@ export function MultiPhotoUploader({
   const [urlInput, setUrlInput] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadNote, setUploadNote] = useState('');
+  const [uploadError, setUploadError] = useState('');
 
   const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -37,19 +38,42 @@ export function MultiPhotoUploader({
 
     setUploading(true);
     setUploadNote('');
+    setUploadError('');
     try {
-      const uploaded = await Promise.all(
+      const settled = await Promise.allSettled(
         slice.map((file) => uploadPropertyPhoto(file))
       );
-      onChange([...photos, ...uploaded.map((u) => u.url)].slice(0, maxPhotos));
-      const usedCloud = uploaded.every(
-        (u) => u.storageMode === 'firebase-storage'
+      const uploaded = settled
+        .filter(
+          (r): r is PromiseFulfilledResult<{
+            url: string;
+            storageMode: 'firebase-storage' | 'local-preview';
+          }> => r.status === 'fulfilled'
+        )
+        .map((r) => r.value);
+      const firstRejected = settled.find(
+        (r): r is PromiseRejectedResult => r.status === 'rejected'
       );
-      setUploadNote(
-        usedCloud
-          ? 'Photos uploaded to Firebase Storage (HTTPS URLs ready for Firestore).'
-          : 'Stored as local compressed preview. Sign in as Owner with Firebase Storage enabled or add HTTPS image URLs for live publishing.'
-      );
+
+      if (firstRejected) {
+        setUploadError(
+          firstRejected.reason instanceof Error
+            ? firstRejected.reason.message
+            : 'Some selected files were skipped (JPEG, PNG, WebP up to 5 MB only).'
+        );
+      }
+
+      if (uploaded.length > 0) {
+        onChange([...photos, ...uploaded.map((u) => u.url)].slice(0, maxPhotos));
+        const usedCloud = uploaded.every(
+          (u) => u.storageMode === 'firebase-storage'
+        );
+        setUploadNote(
+          usedCloud
+            ? 'Photos uploaded to Firebase Storage (HTTPS URLs ready for Firestore).'
+            : 'Stored as local compressed preview. Sign in as Owner with Firebase Storage enabled or add HTTPS image URLs for live publishing.'
+        );
+      }
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -58,7 +82,18 @@ export function MultiPhotoUploader({
 
   const handleAddUrl = () => {
     const clean = urlInput.trim();
+    setUploadError('');
     if (!clean || photos.length >= maxPhotos) return;
+    try {
+      const parsed = new URL(clean);
+      if (parsed.protocol !== 'https:') {
+        setUploadError('Please enter a secure image URL starting with https://');
+        return;
+      }
+    } catch {
+      setUploadError('Please enter a valid https:// image URL.');
+      return;
+    }
     onChange([...photos, clean]);
     setUrlInput('');
   };
@@ -98,7 +133,7 @@ export function MultiPhotoUploader({
           <span>{uploading ? 'Uploading...' : 'Upload Photos'}</span>
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             multiple
             disabled={photos.length >= maxPhotos || uploading}
             onChange={handleFiles}
@@ -106,6 +141,12 @@ export function MultiPhotoUploader({
           />
         </label>
       </div>
+
+      {uploadError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">
+          {uploadError}
+        </div>
+      )}
 
       {uploadNote && (
         <div className="flex items-start gap-2 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-[11px] text-[#777F79]">

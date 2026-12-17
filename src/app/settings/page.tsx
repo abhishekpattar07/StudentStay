@@ -13,6 +13,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { auth, db } from '@/lib/firebase';
+import {
+  getSafeAuthErrorMessage,
+  MIN_PASSWORD_LENGTH,
+} from '@/lib/authErrors';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/context/AuthContext';
 import { LANGUAGE_LABELS } from '@/lib/i18n';
@@ -49,10 +53,10 @@ export default function SettingsPage() {
       });
       return;
     }
-    if (newPassword.length < 6) {
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
       setPasswordStatus({
         type: 'error',
-        text: 'Password must be at least 6 characters long.',
+        text: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`,
       });
       return;
     }
@@ -74,13 +78,12 @@ export default function SettingsPage() {
         text: 'Password updated successfully.',
       });
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to update password.';
       setPasswordStatus({
         type: 'error',
-        text: msg.includes('requires-recent-login')
-          ? 'For security, please log out and log back in before changing your password.'
-          : msg,
+        text: getSafeAuthErrorMessage(
+          err,
+          'Unable to update password. Please try again.'
+        ),
       });
     } finally {
       setUpdatingPassword(false);
@@ -103,18 +106,18 @@ export default function SettingsPage() {
     try {
       const uid = auth.currentUser.uid;
       if (db) {
+        await deleteDoc(doc(db, 'owner_profiles', uid)).catch(() => {});
         await deleteDoc(doc(db, 'users', uid)).catch(() => {});
       }
       await deleteUser(auth.currentUser);
       await signOut();
       router.push('/onboarding');
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to delete account.';
       setDeleteError(
-        msg.includes('requires-recent-login')
-          ? 'Please log out and sign in again before permanently deleting your account.'
-          : msg
+        getSafeAuthErrorMessage(
+          err,
+          'Unable to delete account right now. Please try signing in again first.'
+        )
       );
     } finally {
       setDeleting(false);
@@ -216,7 +219,7 @@ export default function SettingsPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               type="password"
-              placeholder="New Password (min 6 chars)"
+              placeholder={`New Password (min ${MIN_PASSWORD_LENGTH} chars)`}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"

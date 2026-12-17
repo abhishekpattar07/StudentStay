@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { ArrowLeft, MailCheck } from 'lucide-react';
 import { auth, isFirebaseConfigured } from '@/lib/firebase';
+import { getSafeAuthErrorMessage } from '@/lib/authErrors';
 import { Button } from '@/components/ui/Button';
 
 export default function ForgotPasswordPage() {
@@ -26,7 +27,10 @@ export default function ForgotPasswordPage() {
       setSent(true);
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Unable to send reset email.'
+        getSafeAuthErrorMessage(
+          err,
+          'Unable to send reset email. Please check the email and try again.'
+        )
       );
     } finally {
       setLoading(false);

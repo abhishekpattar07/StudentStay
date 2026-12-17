@@ -58,11 +58,16 @@ export default function PropertyMap({
     }).addTo(map);
 
     if (selectedCollege) {
+      const collegeEl = document.createElement('div');
+      collegeEl.style.cssText =
+        'transform:translate(-50%,-50%);display:inline-block;width:max-content;background:#10372C;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(16,55,44,0.28);';
+      collegeEl.textContent = `🎓 ${selectedCollege.shortName}`;
+
       const collegeIcon = L.divIcon({
         className: 'custom-college-pin',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div style="transform:translate(-50%,-50%);display:inline-block;width:max-content;background:#10372C;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(16,55,44,0.28);">🎓 ${selectedCollege.shortName}</div>`,
+        html: collegeEl,
       });
       L.marker([selectedCollege.lat, selectedCollege.lng], {
         icon: collegeIcon,
@@ -72,15 +77,17 @@ export default function PropertyMap({
     validProperties.forEach((p) => {
       const lowest = getLowestMonthlyCost(p);
       const isSelected = p.id === focusedId;
+      const priceEl = document.createElement('div');
+      priceEl.style.cssText = `transform:translate(-50%,-50%);display:inline-block;width:max-content;background:${
+        isSelected ? '#174B3B' : '#E87932'
+      };color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;border:2px solid #fff;white-space:nowrap;box-shadow:0 4px 12px rgba(232,121,50,0.35);cursor:pointer;`;
+      priceEl.textContent = `₹${lowest.toLocaleString('en-IN')}`;
+
       const priceIcon = L.divIcon({
         className: 'custom-price-pin',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div style="transform:translate(-50%,-50%);display:inline-block;width:max-content;background:${
-          isSelected ? '#174B3B' : '#E87932'
-        };color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;border:2px solid #fff;white-space:nowrap;box-shadow:0 4px 12px rgba(232,121,50,0.35);cursor:pointer;">₹${lowest.toLocaleString(
-          'en-IN'
-        )}</div>`,
+        html: priceEl,
       });
 
       const marker = L.marker([p.lat, p.lng], { icon: priceIcon }).addTo(map);
