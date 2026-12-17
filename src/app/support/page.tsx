@@ -33,16 +33,16 @@ export default function SupportPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 pb-24 lg:pb-12">
       <div>
-        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
-          <HelpCircle className="h-6 w-6 text-[#F58220]" />
+        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+          <HelpCircle className="h-6 w-6 text-[#174B3B]" />
           Help &amp; Support
         </h1>
-        <p className="mt-1 text-sm text-[#6B7280]">
+        <p className="mt-1 text-sm text-[#777F79]">
           Need help finding a PG, reporting a listing, or verifying an owner?
         </p>
       </div>
 
-      <div className="rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs">
+      <div className="rounded-2xl border border-[#E9EAE6] bg-white p-6 shadow-xs">
         <form onSubmit={handleSubmit} className="space-y-4">
           <input
             type="text"
@@ -50,7 +50,7 @@ export default function SupportPage() {
             placeholder="Subject (e.g. Question about Vijayapura PG listing)"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
           />
           <textarea
             rows={4}
@@ -58,11 +58,11 @@ export default function SupportPage() {
             placeholder="Describe how we can help..."
             value={details}
             onChange={(e) => setDetails(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
           />
           {statusMessage && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#F58220]/30 bg-[#F58220]/5 p-3 text-xs text-[#202124]">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F58220]" />
+            <div className="flex items-center gap-2 rounded-xl border border-[#174B3B]/25 bg-[#174B3B]/5 p-3 text-xs text-[#242824]">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#174B3B]" />
               <span>{statusMessage}</span>
             </div>
           )}
@@ -73,20 +73,20 @@ export default function SupportPage() {
       </div>
 
       {supportTickets.length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs">
-          <h2 className="font-heading text-sm font-bold text-[#202124]">
+        <div className="space-y-3 rounded-2xl border border-[#E9EAE6] bg-white p-5 shadow-xs">
+          <h2 className="font-heading text-sm font-bold text-[#242824]">
             Recent Support Requests ({supportTickets.length})
           </h2>
           {supportTickets.map((t) => (
             <div
               key={t.id}
-              className="rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] p-3 text-xs"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] p-3 text-xs"
             >
-              <div className="flex items-center justify-between font-semibold text-[#202124]">
+              <div className="flex items-center justify-between font-semibold text-[#242824]">
                 <span>{t.subject}</span>
-                <span className="text-[#F58220]">{t.status}</span>
+                <span className="text-[#174B3B]">{t.status}</span>
               </div>
-              <p className="mt-1 text-[#6B7280]">{t.details}</p>
+              <p className="mt-1 text-[#777F79]">{t.details}</p>
             </div>
           ))}
         </div>

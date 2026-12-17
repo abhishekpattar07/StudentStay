@@ -141,12 +141,12 @@ export default function HomePage() {
       {/* Greeting & Dynamic Location Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-heading text-sm font-bold text-[#202124]">
+          <p className="font-heading text-sm font-bold text-[#242824]">
             {hydrated && profile?.name
               ? `Hello, ${profile.name.split(' ')[0]}`
               : 'Welcome to StudentStay'}
           </p>
-          <p className="text-xs text-[#6B7280]">
+          <p className="text-xs text-[#777F79]">
             Find your stay. Focus on your future.
           </p>
         </div>
@@ -157,7 +157,7 @@ export default function HomePage() {
           />
           <Link
             href="/onboarding"
-            className="rounded-full border border-[#F3F4F6] bg-white px-3 py-1.5 text-xs font-semibold text-[#6B7280] shadow-xs hover:text-[#F58220]"
+            className="rounded-full border border-[#E9EAE6] bg-white px-3 py-1.5 text-xs font-semibold text-[#777F79] shadow-xs transition hover:border-[#174B3B] hover:text-[#174B3B]"
           >
             Tour
           </Link>
@@ -165,14 +165,14 @@ export default function HomePage() {
       </div>
 
       {/* Hero Photo Banner */}
-      <section className="relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-3xl border border-[#1F2024] bg-[#0D0E10] text-white shadow-md sm:min-h-[360px]">
+      <section className="relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-3xl border border-[#174B3B] bg-[#10372C] text-white shadow-md sm:min-h-[360px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1400&q=80"
           alt="Student accommodation building"
           className="absolute inset-0 h-full w-full object-cover opacity-45"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0D0E10]/95 via-[#0D0E10]/65 to-[#0D0E10]/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#10372C]/95 via-[#10372C]/70 to-[#174B3B]/35" />
 
         <div className="relative z-10 flex flex-col justify-end p-5 pt-10 sm:p-8 sm:pt-14">
           <div className="max-w-2xl">
@@ -187,16 +187,16 @@ export default function HomePage() {
 
           <form
             onSubmit={handleHeroSearch}
-            className="mt-4 grid gap-2 rounded-2xl bg-white p-2.5 text-[#202124] shadow-lg md:grid-cols-12"
+            className="mt-4 grid gap-2 rounded-2xl bg-white p-2.5 text-[#242824] shadow-lg md:grid-cols-12"
           >
-            <div className="flex items-center gap-2 rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3 py-2 md:col-span-6">
-              <Search className="h-4 w-4 shrink-0 text-[#F58220]" />
+            <div className="flex items-center gap-2 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 md:col-span-6">
+              <Search className="h-4 w-4 shrink-0 text-[#E87932]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="City, state, locality, college, or PIN..."
-                className="w-full bg-transparent text-sm text-[#202124] outline-none"
+                className="w-full bg-transparent text-sm text-[#242824] outline-none"
               />
             </div>
 
@@ -205,7 +205,7 @@ export default function HomePage() {
                 aria-label="Category"
                 value={stayType}
                 onChange={(e) => setStayType(e.target.value)}
-                className="w-full rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#202124] outline-none"
+                className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-[#242824] outline-none"
               >
                 <option value="All">PG / Hostel</option>
                 <option value="PG">PG</option>
@@ -219,7 +219,7 @@ export default function HomePage() {
                 aria-label="Budget"
                 value={budgetMax}
                 onChange={(e) => setBudgetMax(e.target.value)}
-                className="w-full rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#202124] outline-none"
+                className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-[#242824] outline-none"
               >
                 <option value="7000">≤ ₹7,000</option>
                 <option value="10000">≤ ₹10,000</option>
@@ -246,8 +246,8 @@ export default function HomePage() {
             onClick={() => setActiveCategory(cat)}
             className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
               activeCategory === cat
-                ? 'border-[#111214] bg-[#111214] text-white shadow-xs'
-                : 'border-[#F3F4F6] bg-white text-[#202124] hover:border-[#111214]'
+                ? 'border-[#174B3B] bg-[#174B3B] text-white shadow-xs'
+                : 'border-[#E9EAE6] bg-white text-[#242824] hover:border-[#174B3B]'
             }`}
           >
             {cat === 'All' ? 'All Stays' : cat}
@@ -261,11 +261,11 @@ export default function HomePage() {
           }
           className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
             budgetMax === '7000'
-              ? 'border-[#F58220] bg-[#F58220]/10 text-[#F58220]'
-              : 'border-[#F3F4F6] bg-[#F9FAFB] text-[#202124] hover:border-[#F58220]'
+              ? 'border-[#E87932] bg-[#E87932]/12 text-[#C65D24]'
+              : 'border-[#E9EAE6] bg-white text-[#242824] hover:border-[#E87932]'
           }`}
         >
-          Under ₹7,000
+          Budget-Friendly ≤ ₹7,000
         </button>
       </section>
 
@@ -273,16 +273,16 @@ export default function HomePage() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-heading text-xl font-extrabold text-[#202124]">
+            <h2 className="font-heading text-xl font-extrabold text-[#242824]">
               Popular Cities
             </h2>
-            <p className="text-xs text-[#6B7280]">
+            <p className="text-xs text-[#777F79]">
               Select any Indian city dynamically from available listings
             </p>
           </div>
           <Link
             href="/search"
-            className="text-xs font-semibold text-[#F58220] hover:underline"
+            className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
           >
             See all →
           </Link>
@@ -294,11 +294,11 @@ export default function HomePage() {
               key={city}
               type="button"
               onClick={() => setLocation(city)}
-              className={`group overflow-hidden rounded-2xl border bg-white text-left shadow-xs transition hover:border-[#F58220] ${
-                location === city ? 'border-[#F58220]' : 'border-[#F3F4F6]'
+              className={`group overflow-hidden rounded-2xl border bg-white text-left shadow-xs transition hover:border-[#174B3B] ${
+                location === city ? 'border-[#174B3B] ring-1 ring-[#174B3B]/30' : 'border-[#E9EAE6]'
               }`}
             >
-              <div className="h-28 w-full overflow-hidden bg-[#F3F4F6]">
+              <div className="h-28 w-full overflow-hidden bg-[#FAF7F0]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photo}
@@ -307,11 +307,11 @@ export default function HomePage() {
                 />
               </div>
               <div className="p-3">
-                <div className="flex items-center gap-1 font-heading text-sm font-bold text-[#202124]">
-                  <MapPin className="h-3.5 w-3.5 text-[#F58220]" />
+                <div className="flex items-center gap-1 font-heading text-sm font-bold text-[#242824]">
+                  <MapPin className="h-3.5 w-3.5 text-[#E87932]" />
                   {city}
                 </div>
-                <div className="mt-0.5 text-xs text-[#6B7280]">
+                <div className="mt-0.5 text-xs text-[#777F79]">
                   {count} {count === 1 ? 'stay' : 'stays'}
                   {state ? ` • ${state}` : ''}
                 </div>
@@ -325,13 +325,13 @@ export default function HomePage() {
       {recommendedListings.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#202124]">
-              <Sparkles className="h-5 w-5 text-[#F58220]" />
+            <h2 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#242824]">
+              <Sparkles className="h-5 w-5 text-[#E87932]" />
               Recommended Stays
             </h2>
             <Link
               href="/search"
-              className="text-xs font-semibold text-[#F58220] hover:underline"
+              className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
             >
               Explore matches →
             </Link>
@@ -352,13 +352,13 @@ export default function HomePage() {
       {newlyListed.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#202124]">
-              <Clock className="h-5 w-5 text-[#F58220]" />
+            <h2 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#242824]">
+              <Clock className="h-5 w-5 text-[#174B3B]" />
               Newly Listed Stays
             </h2>
             <Link
               href="/search"
-              className="text-xs font-semibold text-[#F58220] hover:underline"
+              className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
             >
               View newest →
             </Link>
@@ -374,13 +374,13 @@ export default function HomePage() {
       {/* Approved Verified Properties (honest live state) */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#202124]">
-            <ShieldCheck className="h-5 w-5 text-[#F58220]" />
+          <h2 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#242824]">
+            <ShieldCheck className="h-5 w-5 text-[#174B3B]" />
             Verified Properties ({verifiedListings.length})
           </h2>
           <Link
             href="/search"
-            className="text-xs font-semibold text-[#F58220] hover:underline"
+            className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
           >
             Browse all →
           </Link>
@@ -393,7 +393,7 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-5 text-xs text-[#6B7280]">
+          <div className="rounded-2xl border border-[#E9EAE6] bg-white p-5 text-xs text-[#777F79]">
             No approved non-demo properties published for this filter yet. Live
             verified listings added and approved via the Owner Portal appear
             here automatically with their verified badge.
@@ -405,12 +405,12 @@ export default function HomePage() {
       {pgListings.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-heading text-xl font-extrabold text-[#202124]">
+            <h2 className="font-heading text-xl font-extrabold text-[#242824]">
               Explore PGs ({pgListings.length})
             </h2>
             <Link
               href="/search?type=PG"
-              className="text-xs font-semibold text-[#F58220] hover:underline"
+              className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
             >
               View all PGs →
             </Link>
@@ -426,12 +426,12 @@ export default function HomePage() {
       {hostelListings.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-heading text-xl font-extrabold text-[#202124]">
+            <h2 className="font-heading text-xl font-extrabold text-[#242824]">
               Explore Hostels ({hostelListings.length})
             </h2>
             <Link
               href="/search?type=Hostel"
-              className="text-xs font-semibold text-[#F58220] hover:underline"
+              className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
             >
               View all Hostels →
             </Link>
@@ -446,15 +446,15 @@ export default function HomePage() {
 
       {/* Nearby Educational Institutions & Recently Viewed */}
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs lg:col-span-2">
+        <div className="rounded-2xl border border-[#E9EAE6] bg-white p-6 shadow-xs lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-heading text-lg font-extrabold text-[#202124]">
-              <GraduationCap className="h-5 w-5 text-[#F58220]" />
+            <h2 className="flex items-center gap-2 font-heading text-lg font-extrabold text-[#242824]">
+              <GraduationCap className="h-5 w-5 text-[#174B3B]" />
               Nearby Educational Institutions
             </h2>
             <Link
               href="/colleges"
-              className="text-xs font-semibold text-[#F58220] hover:underline"
+              className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
             >
               All Colleges →
             </Link>
@@ -464,30 +464,30 @@ export default function HomePage() {
               <Link
                 key={col.id}
                 href={`/search?college=${col.id}`}
-                className="flex items-center justify-between rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] p-3.5 transition hover:border-[#F58220]"
+                className="flex items-center justify-between rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] p-3.5 transition hover:border-[#174B3B]"
               >
                 <div>
-                  <div className="text-sm font-bold text-[#202124]">
+                  <div className="text-sm font-bold text-[#242824]">
                     {col.shortName}
                   </div>
-                  <div className="text-xs text-[#6B7280]">
+                  <div className="text-xs text-[#777F79]">
                     {col.locality}, {col.city}
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#F58220]" />
+                <ArrowRight className="h-4 w-4 text-[#E87932]" />
               </Link>
             ))}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs">
-          <h2 className="flex items-center gap-2 font-heading text-lg font-extrabold text-[#202124]">
-            <History className="h-5 w-5 text-[#F58220]" />
+        <div className="rounded-2xl border border-[#E9EAE6] bg-white p-6 shadow-xs">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-extrabold text-[#242824]">
+            <History className="h-5 w-5 text-[#174B3B]" />
             Recently Viewed
           </h2>
           <div className="mt-4 space-y-2.5">
             {recentProperties.length === 0 ? (
-              <p className="text-xs text-[#6B7280]">
+              <p className="text-xs text-[#777F79]">
                 Properties you inspect will automatically appear here.
               </p>
             ) : (
@@ -495,12 +495,12 @@ export default function HomePage() {
                 <Link
                   key={p.id}
                   href={`/property/${p.id}`}
-                  className="flex items-center justify-between rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3.5 py-2.5 text-xs transition hover:border-[#F58220]"
+                  className="flex items-center justify-between rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-xs transition hover:border-[#174B3B]"
                 >
-                  <span className="truncate font-semibold text-[#202124]">
+                  <span className="truncate font-semibold text-[#242824]">
                     {p.name}
                   </span>
-                  <span className="shrink-0 pl-2 text-[#6B7280]">
+                  <span className="shrink-0 pl-2 text-[#777F79]">
                     {p.city}
                   </span>
                 </Link>
@@ -510,17 +510,63 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Owner Portal Promo Banner (Sleek Ink Black Contrast Spotlight) */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#1F2024] bg-[#111214] p-6 text-white shadow-md sm:px-8">
+      {/* How StudentStay Works */}
+      <section className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-xs sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-heading text-lg font-extrabold text-[#242824]">
+            How StudentStay Works
+          </h2>
+          <span className="text-xs font-semibold text-[#174B3B]">
+            100% Free • Zero Student Commission
+          </span>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              step: '01',
+              title: 'Search City or College',
+              desc: 'Filter PGs and hostels by budget, room sharing, food availability, and college proximity.',
+            },
+            {
+              step: '02',
+              title: 'Compare Side by Side',
+              desc: 'Inspect rent, deposits, rules, facilities, and real coordinates before shortlisting.',
+            },
+            {
+              step: '03',
+              title: 'Chat & Enquire Directly',
+              desc: 'Message or request a visit directly with property owners inside live student chats.',
+            },
+          ].map((item) => (
+            <div
+              key={item.step}
+              className="rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4"
+            >
+              <span className="inline-flex rounded-full bg-[#174B3B] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                Step {item.step}
+              </span>
+              <h3 className="mt-2.5 font-heading text-sm font-bold text-[#242824]">
+                {item.title}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#777F79]">
+                {item.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Owner Portal Promo Banner (Forest Green Brand Spotlight) */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#174B3B] bg-[#10372C] p-6 text-white shadow-md sm:px-8">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F58220]/15 text-[#F58220]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E87932]/15 text-[#E87932]">
             <Building2 className="h-5 w-5" />
           </div>
           <div>
             <h2 className="font-heading text-base font-extrabold text-white sm:text-lg">
               List Your Property for Free
             </h2>
-            <p className="mt-0.5 text-xs text-[#A1A1AA] sm:text-sm">
+            <p className="mt-0.5 text-xs text-[#D4DDD8] sm:text-sm">
               PG or hostel owner? Connect directly with students across India
               through our dedicated Owner Partner Portal.
             </p>

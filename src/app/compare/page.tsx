@@ -43,11 +43,11 @@ export default function ComparePage() {
     <div className="space-y-6 pb-24 lg:pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
-            <GitCompare className="h-6 w-6 text-[#F58220]" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <GitCompare className="h-6 w-6 text-[#174B3B]" />
             Compare Stays ({selected.length}/4)
           </h1>
-          <p className="text-sm text-[#6B7280]">
+          <p className="text-sm text-[#777F79]">
             Compare up to 4 PGs or hostels side-by-side on monthly rent,
             deposits, extra charges, distance, facilities, and beds.
           </p>
@@ -89,18 +89,18 @@ export default function ComparePage() {
               return (
                 <div
                   key={p.id}
-                  className="rounded-2xl border border-[#F3F4F6] bg-white p-4 shadow-xs"
+                  className="rounded-2xl border border-[#E9EAE6] bg-white p-4 shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <Link
                         href={`/property/${p.id}`}
-                        className="font-heading text-base font-bold text-[#202124] hover:text-[#F58220]"
+                        className="font-heading text-base font-bold text-[#242824] hover:text-[#174B3B]"
                       >
                         {p.name}
                       </Link>
-                      <div className="mt-0.5 flex items-center gap-1 text-xs text-[#6B7280]">
-                        <MapPin className="h-3.5 w-3.5 text-[#F58220]" />
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-[#777F79]">
+                        <MapPin className="h-3.5 w-3.5 text-[#E87932]" />
                         {p.locality}, {p.city}
                       </div>
                     </div>
@@ -113,45 +113,45 @@ export default function ComparePage() {
                     </button>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl bg-[#F9FAFB] p-3 text-xs">
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] p-3 text-xs">
                     <div>
-                      <div className="text-[#6B7280]">Monthly Total</div>
-                      <div className="font-extrabold text-[#F58220]">
+                      <div className="text-[#777F79]">Monthly Total</div>
+                      <div className="font-extrabold text-[#E87932]">
                         ₹{monthly.toLocaleString('en-IN')}/mo
                       </div>
                       {isCheapest && (
-                        <span className="mt-0.5 inline-block rounded-full bg-[#F58220]/10 px-2 py-0.5 text-[10px] font-semibold text-[#E66E0B]">
+                        <span className="mt-0.5 inline-block rounded-full bg-[#174B3B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#174B3B]">
                           Lowest Cost
                         </span>
                       )}
                     </div>
                     <div>
-                      <div className="text-[#6B7280]">Security Deposit</div>
-                      <div className="font-bold text-[#202124]">
+                      <div className="text-[#777F79]">Security Deposit</div>
+                      <div className="font-bold text-[#242824]">
                         ₹{deposit.toLocaleString('en-IN')}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[#6B7280]">Extra Charges</div>
-                      <div className="text-[#202124]">
+                      <div className="text-[#777F79]">Extra Charges</div>
+                      <div className="text-[#242824]">
                         {getAdditionalChargesSummary(p)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[#6B7280]">Nearest College</div>
-                      <div className="text-[#202124]">
+                      <div className="text-[#777F79]">Nearest College</div>
+                      <div className="text-[#242824]">
                         {getNearestCollegeText(p)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[#6B7280]">Room Sharing</div>
-                      <div className="text-[#202124]">
+                      <div className="text-[#777F79]">Room Sharing</div>
+                      <div className="text-[#242824]">
                         {p.roomTypes.map((r) => r.sharing).join(', ')}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[#6B7280]">Available Beds</div>
-                      <div className="font-semibold text-[#202124]">
+                      <div className="text-[#777F79]">Available Beds</div>
+                      <div className="font-semibold text-[#174B3B]">
                         {beds} beds
                       </div>
                     </div>
@@ -162,20 +162,20 @@ export default function ComparePage() {
           </div>
 
           {/* Desktop Comparison Table (md+) */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-[#F3F4F6] bg-white shadow-xs md:block">
+          <div className="hidden overflow-x-auto rounded-2xl border border-[#E9EAE6] bg-white shadow-xs md:block">
             <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="border-b border-[#F3F4F6] bg-[#F9FAFB]">
+              <thead className="border-b border-[#E9EAE6] bg-[#FAF7F0]">
                 <tr>
-                  <th className="p-4 font-semibold text-[#6B7280]">Feature</th>
+                  <th className="p-4 font-semibold text-[#777F79]">Feature</th>
                   {selected.map((p) => (
                     <th key={p.id} className="p-4 align-top">
                       <Link
                         href={`/property/${p.id}`}
-                        className="font-heading font-bold text-[#202124] hover:text-[#F58220]"
+                        className="font-heading font-bold text-[#242824] hover:text-[#174B3B]"
                       >
                         {p.name}
                       </Link>
-                      <div className="text-xs font-normal text-[#6B7280]">
+                      <div className="text-xs font-normal text-[#777F79]">
                         {p.locality}, {p.city}
                       </div>
                       <button
@@ -189,9 +189,9 @@ export default function ComparePage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F4F6]">
+              <tbody className="divide-y divide-[#E9EAE6]">
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     True Monthly Cost (Starts)
                   </td>
                   {selected.map((p) => {
@@ -201,11 +201,11 @@ export default function ComparePage() {
                     return (
                       <td
                         key={p.id}
-                        className="p-4 font-extrabold text-[#F58220]"
+                        className="p-4 font-extrabold text-[#E87932]"
                       >
                         <div>₹{monthly.toLocaleString('en-IN')}/mo</div>
                         {isCheapest && (
-                          <span className="mt-1 inline-block rounded-full bg-[#F58220]/10 px-2 py-0.5 text-[10px] font-semibold text-[#E66E0B]">
+                          <span className="mt-1 inline-block rounded-full bg-[#174B3B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#174B3B]">
                             Lowest Monthly Cost
                           </span>
                         )}
@@ -214,11 +214,11 @@ export default function ComparePage() {
                   })}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     Security Deposit (Starts)
                   </td>
                   {selected.map((p) => (
-                    <td key={p.id} className="p-4 text-[#202124]">
+                    <td key={p.id} className="p-4 text-[#242824]">
                       ₹
                       {Math.min(
                         ...p.roomTypes.map((r) => r.securityDeposit)
@@ -227,62 +227,62 @@ export default function ComparePage() {
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     Additional Monthly Charges
                   </td>
                   {selected.map((p) => (
-                    <td key={p.id} className="p-4 text-xs text-[#202124]">
+                    <td key={p.id} className="p-4 text-xs text-[#242824]">
                       {getAdditionalChargesSummary(p)}
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     Location &amp; Nearest College
                   </td>
                   {selected.map((p) => (
-                    <td key={p.id} className="p-4 text-xs text-[#202124]">
+                    <td key={p.id} className="p-4 text-xs text-[#242824]">
                       <div>
                         {p.locality}, {p.city}
                       </div>
-                      <div className="mt-0.5 text-[#6B7280]">
+                      <div className="mt-0.5 text-[#777F79]">
                         {getNearestCollegeText(p)}
                       </div>
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     Gender &amp; Type
                   </td>
                   {selected.map((p) => (
-                    <td key={p.id} className="p-4 text-[#202124]">
+                    <td key={p.id} className="p-4 text-[#242824]">
                       {p.gender} • {p.type}
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     Room Sharing Options
                   </td>
                   {selected.map((p) => (
-                    <td key={p.id} className="p-4 text-xs text-[#202124]">
+                    <td key={p.id} className="p-4 text-xs text-[#242824]">
                       {p.roomTypes.map((r) => r.sharing).join(', ')}
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     Food / Meals
                   </td>
                   {selected.map((p) => (
-                    <td key={p.id} className="p-4 text-[#202124]">
+                    <td key={p.id} className="p-4 text-[#242824]">
                       {p.foodAvailable ? p.mealTypes.join(', ') : 'Not Included'}
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">
+                  <td className="p-4 font-medium text-[#777F79]">
                     Available Beds
                   </td>
                   {selected.map((p) => {
@@ -294,7 +294,7 @@ export default function ComparePage() {
                       <td
                         key={p.id}
                         className={`p-4 font-semibold ${
-                          beds > 0 ? 'text-[#202124]' : 'text-rose-600'
+                          beds > 0 ? 'text-[#174B3B]' : 'text-rose-600'
                         }`}
                       >
                         {beds} beds ({p.lastAvailabilityUpdate})
@@ -303,20 +303,20 @@ export default function ComparePage() {
                   })}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">Verification</td>
+                  <td className="p-4 font-medium text-[#777F79]">Verification</td>
                   {selected.map((p) => (
                     <td key={p.id} className="p-4">
                       {p.verificationStatus === 'Verified' && !p.isDemo ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F58220] px-2.5 py-0.5 text-xs font-semibold text-white">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#174B3B] px-2.5 py-0.5 text-xs font-semibold text-white">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Verified
                         </span>
                       ) : p.isDemo ? (
-                        <span className="inline-flex items-center rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-xs font-semibold text-[#6B7280]">
+                        <span className="inline-flex items-center rounded-full border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-0.5 text-xs font-semibold text-[#777F79]">
                           Demo Sample
                         </span>
                       ) : (
-                        <span className="text-xs text-[#6B7280]">
+                        <span className="text-xs text-[#777F79]">
                           {p.verificationStatus}
                         </span>
                       )}
@@ -324,9 +324,9 @@ export default function ComparePage() {
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-4 font-medium text-[#6B7280]">Facilities</td>
+                  <td className="p-4 font-medium text-[#777F79]">Facilities</td>
                   {selected.map((p) => (
-                    <td key={p.id} className="p-4 text-xs text-[#6B7280]">
+                    <td key={p.id} className="p-4 text-xs text-[#777F79]">
                       {p.facilities.join(', ')}
                     </td>
                   ))}

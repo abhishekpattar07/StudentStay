@@ -32,13 +32,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${manrope.variable} ${inter.variable} min-h-screen bg-white font-sans text-[#202124] antialiased`}
+        className={`${manrope.variable} ${inter.variable} min-h-screen bg-[#FAF7F0] font-sans text-[#242824] antialiased selection:bg-[#E87932]/20 selection:text-[#10372C]`}
       >
         <AuthProvider>
           <AppProvider>
             <Suspense
               fallback={
-                <div className="h-16 border-b border-[#F3F4F6] bg-white" />
+                <div className="h-16 border-b border-[#E9EAE6] bg-white" />
               }
             >
               <Navbar />
@@ -46,7 +46,7 @@ export default function RootLayout({
             <main className="mx-auto min-h-[70vh] max-w-7xl px-4 py-6">
               <Suspense
                 fallback={
-                  <div className="p-8 text-center text-sm text-[#6B7280]">
+                  <div className="p-8 text-center text-sm text-[#777F79]">
                     Loading...
                   </div>
                 }

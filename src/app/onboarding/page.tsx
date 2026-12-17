@@ -48,36 +48,36 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[78vh] max-w-md flex-col justify-between rounded-3xl border border-[#F3F4F6] bg-white p-6 shadow-sm">
+    <div className="mx-auto flex min-h-[78vh] max-w-md flex-col justify-between rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
       <div className="flex items-center justify-between">
-        <span className="rounded-full bg-[#F3F4F6] px-3 py-1 text-xs font-semibold text-[#202124]">
+        <span className="rounded-full bg-[#FAF7F0] px-3 py-1 text-xs font-semibold text-[#174B3B] border border-[#E9EAE6]">
           {step + 1} of {SLIDES.length}
         </span>
         <Link
           href="/"
-          className="text-xs font-semibold text-[#6B7280] hover:text-[#F58220]"
+          className="text-xs font-semibold text-[#777F79] hover:text-[#174B3B]"
         >
           Skip
         </Link>
       </div>
 
       <div className="my-6 text-center">
-        <div className="relative mx-auto h-56 w-full overflow-hidden rounded-2xl bg-[#F3F4F6]">
+        <div className="relative mx-auto h-56 w-full overflow-hidden rounded-2xl bg-[#FAF7F0]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={current.photo}
             alt={current.title}
             className="h-full w-full object-cover"
           />
-          <div className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#F58220] text-white shadow-md">
+          <div className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#174B3B] text-white shadow-md">
             <Icon className="h-5 w-5" />
           </div>
         </div>
 
-        <h1 className="mt-6 font-heading text-2xl font-extrabold text-[#202124]">
+        <h1 className="mt-6 font-heading text-2xl font-extrabold text-[#242824]">
           {current.title}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+        <p className="mt-2 text-sm leading-relaxed text-[#777F79]">
           {current.description}
         </p>
       </div>
@@ -91,7 +91,7 @@ export default function OnboardingPage() {
               aria-label={`Slide ${idx + 1}`}
               onClick={() => setStep(idx)}
               className={`h-2 rounded-full transition-all ${
-                idx === step ? 'w-7 bg-[#F58220]' : 'w-2 bg-[#F3F4F6]'
+                idx === step ? 'w-7 bg-[#E87932]' : 'w-2 bg-[#E9EAE6]'
               }`}
             />
           ))}
@@ -105,7 +105,7 @@ export default function OnboardingPage() {
         <div className="text-center">
           <Link
             href="/"
-            className="text-xs font-semibold text-[#6B7280] hover:text-[#202124]"
+            className="text-xs font-semibold text-[#777F79] hover:text-[#174B3B]"
           >
             Skip to Home
           </Link>

@@ -60,11 +60,11 @@ export default function EditPropertyPage() {
 
   if (!property) {
     return (
-      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-8 text-center">
-        <p className="text-sm text-[#656E69]">Property not found.</p>
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-8 text-center">
+        <p className="text-sm text-[#777F79]">Property not found.</p>
         <Link
           href="/owner/properties"
-          className="mt-3 inline-block text-xs font-bold text-[#0B5B46] underline"
+          className="mt-3 inline-block text-xs font-bold text-[#174B3B] underline"
         >
           Back to My Properties
         </Link>
@@ -84,10 +84,10 @@ export default function EditPropertyPage() {
     return (
       <div className="mx-auto max-w-md rounded-3xl border border-rose-200 bg-white p-8 text-center">
         <ShieldAlert className="mx-auto h-10 w-10 text-rose-600" />
-        <h1 className="mt-3 font-heading text-lg font-bold text-[#1E2421]">
+        <h1 className="mt-3 font-heading text-lg font-bold text-[#242824]">
           Access Denied
         </h1>
-        <p className="mt-1 text-xs text-[#656E69]">
+        <p className="mt-1 text-xs text-[#777F79]">
           You can only edit properties owned by your account.
         </p>
         <Link href="/owner/properties" className="mt-4 inline-block">
@@ -133,23 +133,23 @@ export default function EditPropertyPage() {
     <div className="mx-auto max-w-3xl space-y-6 pb-12">
       <Link
         href="/owner/properties"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#656E69] hover:text-[#0B5B46]"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#777F79] hover:text-[#174B3B]"
       >
         <ArrowLeft className="h-4 w-4" /> Back to My Properties
       </Link>
 
       <form
         onSubmit={handleSave}
-        className="space-y-5 rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm"
+        className="space-y-5 rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-heading text-2xl font-extrabold text-[#1E2421]">
+          <h1 className="font-heading text-2xl font-extrabold text-[#242824]">
             Edit Property
           </h1>
           <select
             value={listingStatus}
             onChange={(e) => setListingStatus(e.target.value as ListingStatus)}
-            className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs font-bold text-[#0B5B46]"
+            className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-bold text-[#174B3B]"
           >
             <option value="Active">Status: Active</option>
             <option value="Draft">Status: Draft</option>
@@ -161,22 +161,22 @@ export default function EditPropertyPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="text-xs font-semibold">Property Name</label>
+            <label className="text-xs font-semibold text-[#242824]">Property Name</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold">Type</label>
+            <label className="text-xs font-semibold text-[#242824]">Type</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as PropertyType)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             >
               <option value="PG">PG</option>
               <option value="Hostel">Hostel</option>
@@ -185,11 +185,11 @@ export default function EditPropertyPage() {
           </div>
 
           <div>
-            <label className="text-xs font-semibold">Accommodation For</label>
+            <label className="text-xs font-semibold text-[#242824]">Accommodation For</label>
             <select
               value={gender}
               onChange={(e) => setGender(e.target.value as GenderType)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             >
               <option value="Boys">Boys</option>
               <option value="Girls">Girls</option>
@@ -198,55 +198,55 @@ export default function EditPropertyPage() {
           </div>
 
           <div>
-            <label className="text-xs font-semibold">City</label>
+            <label className="text-xs font-semibold text-[#242824]">City</label>
             <input
               type="text"
               required
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold">PIN Code</label>
+            <label className="text-xs font-semibold text-[#242824]">PIN Code</label>
             <input
               type="text"
               required
               value={pincode}
               onChange={(e) => setPincode(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="text-xs font-semibold">Locality</label>
+            <label className="text-xs font-semibold text-[#242824]">Locality</label>
             <input
               type="text"
               required
               value={locality}
               onChange={(e) => setLocality(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="text-xs font-semibold">Full Address</label>
+            <label className="text-xs font-semibold text-[#242824]">Full Address</label>
             <input
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="text-xs font-semibold">Description</label>
+            <label className="text-xs font-semibold text-[#242824]">Description</label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             />
           </div>
 
@@ -260,19 +260,19 @@ export default function EditPropertyPage() {
         </div>
 
         <div>
-          <label className="flex items-center gap-2 text-xs font-semibold">
+          <label className="flex items-center gap-2 text-xs font-semibold text-[#242824]">
             <input
               type="checkbox"
               checked={foodAvailable}
               onChange={(e) => setFoodAvailable(e.target.checked)}
-              className="accent-[#0B5B46]"
+              className="accent-[#174B3B]"
             />
             Food / Meals Available
           </label>
         </div>
 
         <div>
-          <div className="mb-2 text-xs font-semibold">Facilities</div>
+          <div className="mb-2 text-xs font-semibold text-[#242824]">Facilities</div>
           <div className="flex flex-wrap gap-2">
             {ALL_FACILITIES.map((fac) => {
               const active = facilities.includes(fac);
@@ -281,10 +281,10 @@ export default function EditPropertyPage() {
                   key={fac}
                   type="button"
                   onClick={() => toggleFacility(fac)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                     active
-                      ? 'border-[#0B5B46] bg-[#0B5B46] text-white'
-                      : 'border-[#E5E7E1] bg-[#FAF8F2] text-[#656E69]'
+                      ? 'border-[#174B3B] bg-[#174B3B] text-white'
+                      : 'border-[#E9EAE6] bg-[#FAF7F0] text-[#777F79]'
                   }`}
                 >
                   {fac}
@@ -295,19 +295,19 @@ export default function EditPropertyPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold">
+          <label className="text-xs font-semibold text-[#242824]">
             House Rules (one per line)
           </label>
           <textarea
             rows={3}
             value={rulesText}
             onChange={(e) => setRulesText(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+            className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
           />
         </div>
 
         {savedToast && (
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B5B46]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#174B3B]">
             <CheckCircle2 className="h-4 w-4" /> Changes saved!
           </div>
         )}

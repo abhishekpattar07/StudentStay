@@ -62,7 +62,7 @@ export default function PropertyMap({
         className: 'custom-college-pin',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div style="transform:translate(-50%,-50%);display:inline-block;width:max-content;background:#202124;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.2);">🎓 ${selectedCollege.shortName}</div>`,
+        html: `<div style="transform:translate(-50%,-50%);display:inline-block;width:max-content;background:#10372C;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(16,55,44,0.28);">🎓 ${selectedCollege.shortName}</div>`,
       });
       L.marker([selectedCollege.lat, selectedCollege.lng], {
         icon: collegeIcon,
@@ -77,8 +77,8 @@ export default function PropertyMap({
         iconSize: [0, 0],
         iconAnchor: [0, 0],
         html: `<div style="transform:translate(-50%,-50%);display:inline-block;width:max-content;background:${
-          isSelected ? '#202124' : '#F58220'
-        };color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;border:2px solid #fff;white-space:nowrap;box-shadow:0 4px 12px rgba(245,130,32,0.35);cursor:pointer;">₹${lowest.toLocaleString(
+          isSelected ? '#174B3B' : '#E87932'
+        };color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;border:2px solid #fff;white-space:nowrap;box-shadow:0 4px 12px rgba(232,121,50,0.35);cursor:pointer;">₹${lowest.toLocaleString(
           'en-IN'
         )}</div>`,
       });
@@ -97,9 +97,9 @@ export default function PropertyMap({
 
   if (validProperties.length === 0) {
     return (
-      <div className="flex h-[320px] flex-col items-center justify-center rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-6 text-center text-xs text-[#6B7280]">
-        <MapPin className="mb-2 h-6 w-6 text-[#F58220]" />
-        <p className="font-semibold text-[#202124]">
+      <div className="flex h-[320px] flex-col items-center justify-center rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-6 text-center text-xs text-[#777F79]">
+        <MapPin className="mb-2 h-6 w-6 text-[#E87932]" />
+        <p className="font-semibold text-[#242824]">
           No map coordinates available for the current results.
         </p>
         <p className="mt-1">Switch to List view or broaden your filters.</p>
@@ -111,11 +111,11 @@ export default function PropertyMap({
     validProperties.find((p) => p.id === focusedId) ?? validProperties[0];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#F3F4F6] bg-white shadow-sm">
+    <div className="relative overflow-hidden rounded-2xl border border-[#E9EAE6] bg-white shadow-sm">
       <div ref={mapRef} className="h-[460px] w-full" />
 
       {focusedProperty && (
-        <div className="absolute bottom-3 left-3 right-3 z-[400] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#F3F4F6] bg-white/95 p-3 shadow-xl backdrop-blur">
+        <div className="absolute bottom-3 left-3 right-3 z-[400] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#E9EAE6] bg-white/95 p-3 shadow-xl backdrop-blur">
           <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -124,16 +124,16 @@ export default function PropertyMap({
               className="h-14 w-16 shrink-0 rounded-xl object-cover"
             />
             <div className="min-w-0">
-              <div className="truncate font-heading text-sm font-bold text-[#202124]">
+              <div className="truncate font-heading text-sm font-bold text-[#242824]">
                 {focusedProperty.name}
               </div>
-              <div className="flex items-center gap-1 truncate text-[11px] text-[#6B7280]">
-                <MapPin className="h-3 w-3 shrink-0 text-[#F58220]" />
+              <div className="flex items-center gap-1 truncate text-[11px] text-[#777F79]">
+                <MapPin className="h-3 w-3 shrink-0 text-[#E87932]" />
                 <span className="truncate">
                   {focusedProperty.locality}, {focusedProperty.city}
                 </span>
               </div>
-              <div className="mt-0.5 text-xs font-extrabold text-[#F58220]">
+              <div className="mt-0.5 text-xs font-extrabold text-[#174B3B]">
                 ₹{getLowestMonthlyCost(focusedProperty).toLocaleString('en-IN')}
                 /mo
               </div>
@@ -143,7 +143,7 @@ export default function PropertyMap({
           <button
             type="button"
             onClick={() => onSelectProperty(focusedProperty.id)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F58220] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#E66E0B]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#E87932] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#C65D24]"
           >
             <span>View</span>
             <ArrowRight className="h-3.5 w-3.5" />

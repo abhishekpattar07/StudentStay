@@ -58,13 +58,13 @@ export default function OwnerRoomsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#1E2421]">
-            <BedDouble className="h-6 w-6 text-[#0B5B46]" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <BedDouble className="h-6 w-6 text-[#174B3B]" />
             Rooms &amp; Bed Inventory
           </h1>
-          <p className="mt-1 text-sm text-[#656E69]">
+          <p className="mt-1 text-sm text-[#777F79]">
             Manage room types, rent, vacant beds, and maintenance capacity
             safely.
           </p>
@@ -75,7 +75,7 @@ export default function OwnerRoomsPage() {
             aria-label="Select property"
             value={selectedProperty?.id ?? ''}
             onChange={(e) => setSelectedPropertyId(e.target.value)}
-            className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2 text-xs font-bold text-[#1E2421]"
+            className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2 text-xs font-bold text-[#242824]"
           >
             {ownerProperties.map((p) => (
               <option key={p.id} value={p.id}>
@@ -111,14 +111,14 @@ export default function OwnerRoomsPage() {
                 return (
                   <div
                     key={r.id}
-                    className="rounded-3xl border border-[#E5E7E1] bg-white p-5 shadow-sm"
+                    className="rounded-3xl border border-[#E9EAE6] bg-white p-5 shadow-sm"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h2 className="font-heading text-lg font-bold text-[#1E2421]">
+                        <h2 className="font-heading text-lg font-bold text-[#242824]">
                           {r.sharing} Sharing Room
                         </h2>
-                        <p className="text-xs text-[#656E69]">
+                        <p className="text-xs text-[#777F79]">
                           Rent: ₹{r.monthlyRent.toLocaleString('en-IN')}/mo •
                           Food: ₹{r.foodCharge.toLocaleString('en-IN')} •
                           Deposit: ₹{r.securityDeposit.toLocaleString('en-IN')}
@@ -139,8 +139,8 @@ export default function OwnerRoomsPage() {
 
                     {/* Capacity Bar */}
                     <div className="mt-4 grid gap-3 sm:grid-cols-4">
-                      <div className="rounded-2xl bg-[#DCEFE6]/60 p-3 text-xs">
-                        <div className="text-[#073D32]">Vacant</div>
+                      <div className="rounded-2xl border border-[#174B3B]/15 bg-[#174B3B]/8 p-3 text-xs">
+                        <div className="text-[#10372C]">Vacant</div>
                         <div className="mt-1 flex items-center gap-2">
                           <button
                             type="button"
@@ -149,11 +149,11 @@ export default function OwnerRoomsPage() {
                                 availableBeds: r.availableBeds - 1,
                               })
                             }
-                            className="rounded bg-white px-2 py-0.5 font-bold"
+                            className="rounded bg-white px-2 py-0.5 font-bold text-[#242824]"
                           >
                             -
                           </button>
-                          <span className="font-heading text-base font-extrabold text-[#0B5B46]">
+                          <span className="font-heading text-base font-extrabold text-[#174B3B]">
                             {r.availableBeds}
                           </span>
                           <button
@@ -163,22 +163,22 @@ export default function OwnerRoomsPage() {
                                 availableBeds: r.availableBeds + 1,
                               })
                             }
-                            className="rounded bg-white px-2 py-0.5 font-bold"
+                            className="rounded bg-white px-2 py-0.5 font-bold text-[#242824]"
                           >
                             +
                           </button>
                         </div>
                       </div>
 
-                      <div className="rounded-2xl bg-[#FAF8F2] p-3 text-xs">
-                        <div className="text-[#656E69]">Occupied</div>
-                        <div className="mt-1 font-heading text-base font-extrabold text-[#1E2421]">
+                      <div className="rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-3 text-xs">
+                        <div className="text-[#777F79]">Occupied</div>
+                        <div className="mt-1 font-heading text-base font-extrabold text-[#242824]">
                           {occupied}
                         </div>
                       </div>
 
-                      <div className="rounded-2xl bg-[#F2B85B]/20 p-3 text-xs">
-                        <div className="flex items-center gap-1 text-[#6b4809]">
+                      <div className="rounded-2xl border border-[#E87932]/20 bg-[#E87932]/10 p-3 text-xs">
+                        <div className="flex items-center gap-1 text-[#C65D24]">
                           <Wrench className="h-3 w-3" /> Maintenance
                         </div>
                         <div className="mt-1 flex items-center gap-2">
@@ -189,11 +189,11 @@ export default function OwnerRoomsPage() {
                                 maintenanceBeds: maint - 1,
                               })
                             }
-                            className="rounded bg-white px-2 py-0.5 font-bold"
+                            className="rounded bg-white px-2 py-0.5 font-bold text-[#242824]"
                           >
                             -
                           </button>
-                          <span className="font-heading text-base font-extrabold text-[#6b4809]">
+                          <span className="font-heading text-base font-extrabold text-[#C65D24]">
                             {maint}
                           </span>
                           <button
@@ -203,15 +203,15 @@ export default function OwnerRoomsPage() {
                                 maintenanceBeds: maint + 1,
                               })
                             }
-                            className="rounded bg-white px-2 py-0.5 font-bold"
+                            className="rounded bg-white px-2 py-0.5 font-bold text-[#242824]"
                           >
                             +
                           </button>
                         </div>
                       </div>
 
-                      <div className="rounded-2xl border border-[#E5E7E1] bg-white p-3 text-xs">
-                        <div className="text-[#656E69]">Total Capacity</div>
+                      <div className="rounded-2xl border border-[#E9EAE6] bg-white p-3 text-xs">
+                        <div className="text-[#777F79]">Total Capacity</div>
                         <input
                           type="number"
                           min={1}
@@ -221,7 +221,7 @@ export default function OwnerRoomsPage() {
                               totalBeds: Number(e.target.value),
                             })
                           }
-                          className="mt-1 w-20 rounded-lg border border-[#E5E7E1] px-2 py-0.5 font-heading text-sm font-bold"
+                          className="mt-1 w-20 rounded-lg border border-[#E9EAE6] px-2 py-0.5 font-heading text-sm font-bold text-[#242824]"
                         />
                       </div>
                     </div>
@@ -234,19 +234,19 @@ export default function OwnerRoomsPage() {
           {/* Add Room Type Form */}
           <form
             onSubmit={handleAddRoom}
-            className="h-fit space-y-3 rounded-3xl border border-[#E5E7E1] bg-white p-5 shadow-sm lg:col-span-4"
+            className="h-fit space-y-3 rounded-3xl border border-[#E9EAE6] bg-white p-5 shadow-sm lg:col-span-4"
           >
-            <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#1E2421]">
-              <PlusCircle className="h-4 w-4 text-[#0B5B46]" />
+            <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#242824]">
+              <PlusCircle className="h-4 w-4 text-[#174B3B]" />
               Add Room Type
             </h2>
 
             <div>
-              <label className="text-xs font-semibold">Sharing Type</label>
+              <label className="text-xs font-semibold text-[#242824]">Sharing Type</label>
               <select
                 value={newSharing}
                 onChange={(e) => setNewSharing(e.target.value as SharingType)}
-                className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
               >
                 <option value="Single">Single</option>
                 <option value="Double">Double</option>
@@ -257,40 +257,40 @@ export default function OwnerRoomsPage() {
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-xs font-semibold">Rent (₹/mo)</label>
+                <label className="text-xs font-semibold text-[#242824]">Rent (₹/mo)</label>
                 <input
                   type="number"
                   value={newRent}
                   onChange={(e) => setNewRent(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold">Food (₹/mo)</label>
+                <label className="text-xs font-semibold text-[#242824]">Food (₹/mo)</label>
                 <input
                   type="number"
                   value={newFood}
                   onChange={(e) => setNewFood(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold">Deposit (₹)</label>
+                <label className="text-xs font-semibold text-[#242824]">Deposit (₹)</label>
                 <input
                   type="number"
                   value={newDeposit}
                   onChange={(e) => setNewDeposit(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold">Total Beds</label>
+                <label className="text-xs font-semibold text-[#242824]">Total Beds</label>
                 <input
                   type="number"
                   min={1}
                   value={newTotalBeds}
                   onChange={(e) => setNewTotalBeds(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
                 />
               </div>
             </div>

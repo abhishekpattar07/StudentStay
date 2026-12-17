@@ -210,17 +210,17 @@ export default function AddPropertyWizardPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/owner/properties"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#656E69] hover:text-[#0B5B46]"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#777F79] hover:text-[#174B3B]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to My Properties
         </Link>
-        <span className="rounded-full bg-[#DCEFE6] px-3 py-1 text-xs font-bold text-[#073D32]">
+        <span className="rounded-full bg-[#174B3B]/10 px-3 py-1 text-xs font-bold text-[#174B3B]">
           Step {step + 1} of {STEPS.length}
         </span>
       </div>
 
-      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-        <h1 className="font-heading text-2xl font-extrabold text-[#1E2421]">
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+        <h1 className="font-heading text-2xl font-extrabold text-[#242824]">
           {STEPS[step]}
         </h1>
         <div className="mt-3 grid grid-cols-7 gap-1.5">
@@ -230,7 +230,7 @@ export default function AddPropertyWizardPage() {
               type="button"
               onClick={() => setStep(idx)}
               className={`h-2 rounded-full transition ${
-                idx <= step ? 'bg-[#0B5B46]' : 'bg-[#DCEFE6]'
+                idx <= step ? 'bg-[#174B3B]' : 'bg-[#E9EAE6]'
               }`}
               aria-label={label}
             />
@@ -247,13 +247,13 @@ export default function AddPropertyWizardPage() {
           {step === 0 && (
             <>
               <div>
-                <label className="text-xs font-semibold">Property Name *</label>
+                <label className="text-xs font-semibold text-[#242824]">Property Name *</label>
                 <input
                   type="text"
                   placeholder="e.g. Vidya Sagar Boys PG"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -264,8 +264,8 @@ export default function AddPropertyWizardPage() {
                     onClick={() => setType(t)}
                     className={`rounded-xl border py-2.5 text-xs font-bold ${
                       type === t
-                        ? 'border-[#0B5B46] bg-[#DCEFE6] text-[#073D32]'
-                        : 'border-[#E5E7E1] bg-[#FAF8F2] text-[#656E69]'
+                        ? 'border-[#174B3B] bg-[#174B3B] text-white'
+                        : 'border-[#E9EAE6] bg-[#FAF7F0] text-[#777F79]'
                     }`}
                   >
                     {t}
@@ -278,14 +278,14 @@ export default function AddPropertyWizardPage() {
                   placeholder="Owner Full Name"
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
                 <input
                   type="tel"
                   placeholder="Owner Contact (+91...)"
                   value={ownerPhone}
                   onChange={(e) => setOwnerPhone(e.target.value)}
-                  className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
               </div>
               <textarea
@@ -293,7 +293,7 @@ export default function AddPropertyWizardPage() {
                 placeholder="Describe proximity to colleges, atmosphere, and highlights..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
               />
             </>
           )}
@@ -302,53 +302,53 @@ export default function AddPropertyWizardPage() {
             <>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="text-xs font-semibold">State</label>
+                  <label className="text-xs font-semibold text-[#242824]">State</label>
                   <input
                     type="text"
                     value={stateName}
                     onChange={(e) => setStateName(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold">City *</label>
+                  <label className="text-xs font-semibold text-[#242824]">City *</label>
                   <input
                     type="text"
                     placeholder="e.g. Vijayapura"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold">PIN Code *</label>
+                  <label className="text-xs font-semibold text-[#242824]">PIN Code *</label>
                   <input
                     type="text"
                     placeholder="e.g. 586103"
                     value={pincode}
                     onChange={(e) => setPincode(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-semibold">Locality / Area *</label>
+                <label className="text-xs font-semibold text-[#242824]">Locality / Area *</label>
                 <input
                   type="text"
                   placeholder="e.g. Ashram Road, Koramangala"
                   value={locality}
                   onChange={(e) => setLocality(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold">Full Street Address</label>
+                <label className="text-xs font-semibold text-[#242824]">Full Street Address</label>
                 <input
                   type="text"
                   placeholder="Plot / House no., Landmark"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
               </div>
             </>
@@ -358,11 +358,11 @@ export default function AddPropertyWizardPage() {
             <>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold">Accommodation For</label>
+                  <label className="text-xs font-semibold text-[#242824]">Accommodation For</label>
                   <select
                     value={gender}
                     onChange={(e) => setGender(e.target.value as GenderType)}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   >
                     <option value="Boys">Boys</option>
                     <option value="Girls">Girls</option>
@@ -370,11 +370,11 @@ export default function AddPropertyWizardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-semibold">Primary Room Sharing</label>
+                  <label className="text-xs font-semibold text-[#242824]">Primary Room Sharing</label>
                   <select
                     value={sharing}
                     onChange={(e) => setSharing(e.target.value as SharingType)}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   >
                     <option value="Single">Single</option>
                     <option value="Double">Double</option>
@@ -386,39 +386,39 @@ export default function AddPropertyWizardPage() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold">Monthly Rent (₹)</label>
+                  <label className="text-xs font-semibold text-[#242824]">Monthly Rent (₹)</label>
                   <input
                     type="number"
                     value={monthlyRent}
                     onChange={(e) => setMonthlyRent(Number(e.target.value))}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold">Security Deposit (₹)</label>
+                  <label className="text-xs font-semibold text-[#242824]">Security Deposit (₹)</label>
                   <input
                     type="number"
                     value={securityDeposit}
                     onChange={(e) => setSecurityDeposit(Number(e.target.value))}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold">Monthly Food Charge (₹)</label>
+                  <label className="text-xs font-semibold text-[#242824]">Monthly Food Charge (₹)</label>
                   <input
                     type="number"
                     value={foodCharge}
                     onChange={(e) => setFoodCharge(Number(e.target.value))}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold">Total Available Beds</label>
+                  <label className="text-xs font-semibold text-[#242824]">Total Available Beds</label>
                   <input
                     type="number"
                     value={totalBeds}
                     onChange={(e) => setTotalBeds(Number(e.target.value))}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                   />
                 </div>
               </div>
@@ -427,18 +427,18 @@ export default function AddPropertyWizardPage() {
 
           {step === 3 && (
             <>
-              <label className="flex items-center gap-2 rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-3.5 text-sm font-semibold">
+              <label className="flex items-center gap-2 rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-3.5 text-sm font-semibold text-[#242824]">
                 <input
                   type="checkbox"
                   checked={foodAvailable}
                   onChange={(e) => setFoodAvailable(e.target.checked)}
-                  className="h-4 w-4 accent-[#0B5B46]"
+                  className="h-4 w-4 accent-[#174B3B]"
                 />
                 Meals / Food Included or Available
               </label>
 
               <div>
-                <div className="mb-2 text-xs font-semibold">Select Facilities</div>
+                <div className="mb-2 text-xs font-semibold text-[#242824]">Select Facilities</div>
                 <div className="flex flex-wrap gap-2">
                   {ALL_FACILITIES.map((fac) => {
                     const active = facilities.includes(fac);
@@ -449,8 +449,8 @@ export default function AddPropertyWizardPage() {
                         onClick={() => toggleFacility(fac)}
                         className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                           active
-                            ? 'border-[#0B5B46] bg-[#0B5B46] text-white'
-                            : 'border-[#E5E7E1] bg-[#FAF8F2] text-[#656E69]'
+                            ? 'border-[#174B3B] bg-[#174B3B] text-white'
+                            : 'border-[#E9EAE6] bg-[#FAF7F0] text-[#777F79]'
                         }`}
                       >
                         {fac}
@@ -470,7 +470,7 @@ export default function AddPropertyWizardPage() {
                 maxPhotos={6}
               />
               <div>
-                <label className="text-xs font-semibold">
+                <label className="text-xs font-semibold text-[#242824]">
                   Walkthrough Video URL (Optional)
                 </label>
                 <input
@@ -478,7 +478,7 @@ export default function AddPropertyWizardPage() {
                   placeholder="https://..."
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
               </div>
             </>
@@ -487,22 +487,22 @@ export default function AddPropertyWizardPage() {
           {step === 5 && (
             <>
               <div>
-                <label className="text-xs font-semibold">
+                <label className="text-xs font-semibold text-[#242824]">
                   House Rules (one per line)
                 </label>
                 <textarea
                   rows={4}
                   value={rulesText}
                   onChange={(e) => setRulesText(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
               </div>
-              <div className="rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-4">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E2421]">
-                  <FileText className="h-4 w-4 text-[#0B5B46]" />
+              <div className="rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#242824]">
+                  <FileText className="h-4 w-4 text-[#174B3B]" />
                   Verification Evidence (Private — Admin Only)
                 </div>
-                <p className="mt-1 text-[11px] text-[#656E69]">
+                <p className="mt-1 text-[11px] text-[#777F79]">
                   Provide municipal trade license number or utility bill
                   reference. Verification is reviewed independently by Admin.
                 </p>
@@ -511,15 +511,15 @@ export default function AddPropertyWizardPage() {
                   placeholder="e.g. Municipal License # / Electricity Bill Consumer ID"
                   value={verificationDocRef}
                   onChange={(e) => setVerificationDocRef(e.target.value)}
-                  className="mt-2 w-full rounded-xl border border-[#E5E7E1] bg-white px-3 py-2 text-xs"
+                  className="mt-2 w-full rounded-xl border border-[#E9EAE6] bg-white px-3 py-2 text-xs text-[#242824]"
                 />
               </div>
             </>
           )}
 
           {step === 6 && (
-            <div className="space-y-3 rounded-2xl border border-[#DCEFE6] bg-[#FAF8F2] p-4 text-sm">
-              <div className="flex items-center gap-2 font-bold text-[#0B5B46]">
+            <div className="space-y-3 rounded-2xl border border-[#174B3B]/20 bg-[#FAF7F0] p-4 text-sm text-[#242824]">
+              <div className="flex items-center gap-2 font-bold text-[#174B3B]">
                 <CheckCircle2 className="h-5 w-5" />
                 Preview Listing Before Publishing
               </div>
@@ -538,7 +538,7 @@ export default function AddPropertyWizardPage() {
               <div>
                 <b>Amenities:</b> {facilities.join(', ')}
               </div>
-              <div className="text-xs text-[#656E69]">
+              <div className="text-xs text-[#777F79]">
                 Note: All new listings enter <b>Pending Verification</b> until
                 verified by platform trust checks.
               </div>
@@ -546,7 +546,7 @@ export default function AddPropertyWizardPage() {
           )}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7E1] pt-4">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E9EAE6] pt-4">
           <Button
             type="button"
             variant="outline"

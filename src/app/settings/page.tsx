@@ -125,26 +125,26 @@ export default function SettingsPage() {
     <StudentAuthGuard>
       <div className="mx-auto max-w-2xl space-y-6 pb-24 lg:pb-12">
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
-            <Settings className="h-6 w-6 text-[#F58220]" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <Settings className="h-6 w-6 text-[#174B3B]" />
             Preferences &amp; Security
           </h1>
-          <p className="text-sm text-[#6B7280]">
+          <p className="text-sm text-[#777F79]">
             Manage your language, persistent notification preferences, password,
             and account.
           </p>
         </div>
 
         {/* Preferences */}
-        <div className="space-y-4 rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs">
+        <div className="space-y-4 rounded-2xl border border-[#E9EAE6] bg-white p-6 shadow-xs">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <Globe className="h-4 w-4 text-[#F58220]" />
+              <Globe className="h-4 w-4 text-[#174B3B]" />
               <div>
-                <div className="text-sm font-bold text-[#202124]">
+                <div className="text-sm font-bold text-[#242824]">
                   Preferred Language
                 </div>
-                <div className="text-xs text-[#6B7280]">
+                <div className="text-xs text-[#777F79]">
                   Choose English, Hindi, or Kannada
                 </div>
               </div>
@@ -152,7 +152,7 @@ export default function SettingsPage() {
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as Language)}
-              className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#202124] focus:border-[#F58220] focus:outline-none"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-[#242824] focus:border-[#174B3B] focus:outline-none"
             >
               {(Object.keys(LANGUAGE_LABELS) as Language[]).map((lang) => (
                 <option key={lang} value={lang}>
@@ -162,9 +162,9 @@ export default function SettingsPage() {
             </select>
           </div>
 
-          <div className="space-y-3 border-t border-[#F3F4F6] pt-4">
+          <div className="space-y-3 border-t border-[#E9EAE6] pt-4">
             <label className="flex items-center justify-between text-sm">
-              <span className="font-medium text-[#202124]">
+              <span className="font-medium text-[#242824]">
                 Owner Enquiry &amp; Booking Alerts
               </span>
               <input
@@ -176,11 +176,11 @@ export default function SettingsPage() {
                     enquiryAlerts: e.target.checked,
                   })
                 }
-                className="h-4 w-4 accent-[#F58220]"
+                className="h-4 w-4 accent-[#174B3B]"
               />
             </label>
             <label className="flex items-center justify-between text-sm">
-              <span className="font-medium text-[#202124]">
+              <span className="font-medium text-[#242824]">
                 Saved Stay Availability Updates
               </span>
               <input
@@ -192,7 +192,7 @@ export default function SettingsPage() {
                     availabilityAlerts: e.target.checked,
                   })
                 }
-                className="h-4 w-4 accent-[#F58220]"
+                className="h-4 w-4 accent-[#174B3B]"
               />
             </label>
           </div>
@@ -201,15 +201,15 @@ export default function SettingsPage() {
         {/* Change Password */}
         <form
           onSubmit={handlePasswordChange}
-          className="space-y-4 rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs"
+          className="space-y-4 rounded-2xl border border-[#E9EAE6] bg-white p-6 shadow-xs"
         >
           <div className="flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-[#F58220]" />
-            <h2 className="font-heading text-base font-bold text-[#202124]">
+            <KeyRound className="h-5 w-5 text-[#174B3B]" />
+            <h2 className="font-heading text-base font-bold text-[#242824]">
               Change Password
             </h2>
           </div>
-          <p className="text-xs text-[#6B7280]">
+          <p className="text-xs text-[#777F79]">
             Update your password if you signed up with Email &amp; Password.
           </p>
 
@@ -219,14 +219,14 @@ export default function SettingsPage() {
               placeholder="New Password (min 6 chars)"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
             />
             <input
               type="password"
               placeholder="Confirm New Password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -234,12 +234,12 @@ export default function SettingsPage() {
             <div
               className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
                 passwordStatus.type === 'success'
-                  ? 'border border-[#F58220]/30 bg-[#F58220]/5 text-[#202124]'
+                  ? 'border border-[#174B3B]/25 bg-[#174B3B]/5 text-[#242824]'
                   : 'bg-rose-50 text-rose-700'
               }`}
             >
               {passwordStatus.type === 'success' && (
-                <CheckCircle2 className="h-4 w-4 text-[#F58220]" />
+                <CheckCircle2 className="h-4 w-4 text-[#174B3B]" />
               )}
               <span>{passwordStatus.text}</span>
             </div>
@@ -263,7 +263,7 @@ export default function SettingsPage() {
               Delete Account
             </h2>
           </div>
-          <p className="text-xs text-[#6B7280]">
+          <p className="text-xs text-[#777F79]">
             Permanently remove your StudentStay sign-in account, profile
             record, and local saved state. This action cannot be undone.
           </p>
@@ -274,7 +274,7 @@ export default function SettingsPage() {
               placeholder="Type DELETE to confirm"
               value={deleteConfirmText}
               onChange={(e) => setDeleteConfirmText(e.target.value)}
-              className="flex-1 rounded-xl border border-rose-200 bg-rose-50/40 px-3 py-2 text-xs text-[#202124] focus:border-rose-500 focus:outline-none"
+              className="flex-1 rounded-xl border border-rose-200 bg-rose-50/40 px-3 py-2 text-xs text-[#242824] focus:border-rose-500 focus:outline-none"
             />
             <Button
               type="button"

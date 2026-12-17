@@ -2,15 +2,18 @@
 @source "../";
 
 :root {
-  --background: #FFFFFF;
-  --foreground: #202124;
-  --primary-orange: #F58220;
-  --dark-orange: #E66E0B;
+  --background: #FAF7F0;
+  --foreground: #242824;
+  --forest-green: #174B3B;
+  --dark-green: #10372C;
+  --primary-orange: #E87932;
+  --dark-orange: #C65D24;
+  --warm-cream: #FAF7F0;
   --pure-white: #FFFFFF;
   --light-grey: #F3F4F6;
-  --dark-text: #202124;
-  --secondary-text: #6B7280;
-  --border-subtle: #F3F4F6;
+  --dark-text: #242824;
+  --secondary-text: #777F79;
+  --border-subtle: #E9EAE6;
 }
 
 @theme inline {
@@ -41,16 +44,8 @@ h1, h2, h3, h4, .font-heading {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
-.glass-dock {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 8px 30px rgba(32, 33, 36, 0.10), 0 0 0 1px rgba(32, 33, 36, 0.05);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-dock {
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(22px) saturate(180%);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-  }
+.forest-dock {
+  background: #10372C;
+  border: 1px solid #174B3B;
+  box-shadow: 0 14px 34px rgba(16, 55, 44, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }

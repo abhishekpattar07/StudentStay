@@ -53,12 +53,12 @@ export default function OwnerBookingsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#1E2421]">
-          <CalendarCheck className="h-6 w-6 text-[#0B5B46]" />
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+          <CalendarCheck className="h-6 w-6 text-[#174B3B]" />
           Booking Requests &amp; Bed Allocation ({bookings.length})
         </h1>
-        <p className="mt-1 text-sm text-[#656E69]">
+        <p className="mt-1 text-sm text-[#777F79]">
           Accept or reject stay requests, assign vacant beds with double-booking
           protection, and manage check-in / check-out history.
         </p>
@@ -68,12 +68,12 @@ export default function OwnerBookingsPage() {
         <div
           className={`flex items-center gap-2 rounded-2xl p-3.5 text-xs font-semibold ${
             feedback.type === 'ok'
-              ? 'bg-[#DCEFE6] text-[#073D32]'
+              ? 'border border-[#174B3B]/20 bg-[#174B3B]/8 text-[#10372C]'
               : 'bg-rose-50 text-rose-700'
           }`}
         >
           {feedback.type === 'ok' ? (
-            <CheckCircle2 className="h-4 w-4 text-[#0B5B46]" />
+            <CheckCircle2 className="h-4 w-4 text-[#174B3B]" />
           ) : (
             <AlertCircle className="h-4 w-4 text-rose-600" />
           )}
@@ -99,12 +99,12 @@ export default function OwnerBookingsPage() {
             return (
               <div
                 key={bk.id}
-                className="rounded-3xl border border-[#E5E7E1] bg-white p-5 shadow-sm"
+                className="rounded-3xl border border-[#E9EAE6] bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-heading text-base font-bold text-[#1E2421]">
+                      <h2 className="font-heading text-base font-bold text-[#242824]">
                         {bk.studentName}
                       </h2>
                       <Badge
@@ -119,11 +119,11 @@ export default function OwnerBookingsPage() {
                         {bk.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-xs text-[#656E69]">
+                    <p className="mt-1 text-xs text-[#777F79]">
                       {bk.propertyName} • {bk.sharing} • {bk.studentPhone} •
                       Move-in: {bk.moveInDate}
                     </p>
-                    <p className="mt-0.5 text-xs font-semibold text-[#0B5B46]">
+                    <p className="mt-0.5 text-xs font-semibold text-[#174B3B]">
                       Rent: ₹{bk.monthlyRent.toLocaleString('en-IN')}/mo •
                       Deposit: ₹{bk.securityDeposit.toLocaleString('en-IN')}
                     </p>
@@ -142,8 +142,8 @@ export default function OwnerBookingsPage() {
                 </div>
 
                 {bk.allocatedBedLabel && (
-                  <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#DCEFE6]/60 px-3.5 py-2 text-xs font-semibold text-[#073D32]">
-                    <BedDouble className="h-4 w-4 text-[#0B5B46]" />
+                  <div className="mt-3 flex items-center gap-2 rounded-2xl border border-[#174B3B]/20 bg-[#174B3B]/8 px-3.5 py-2 text-xs font-semibold text-[#10372C]">
+                    <BedDouble className="h-4 w-4 text-[#174B3B]" />
                     Allocated Bed: {bk.allocatedBedLabel} • Check-in:{' '}
                     {bk.checkInDate || bk.moveInDate}
                     {bk.checkOutDate ? ` → Check-out: ${bk.checkOutDate}` : ''}
@@ -151,7 +151,7 @@ export default function OwnerBookingsPage() {
                 )}
 
                 {isPending && (
-                  <div className="mt-4 grid gap-3 border-t border-[#E5E7E1] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="mt-4 grid gap-3 border-t border-[#E9EAE6] pt-4 sm:grid-cols-2 lg:grid-cols-4">
                     <select
                       aria-label="Room Type"
                       value={roomPick[bk.id] || defaultRoom?.id || ''}
@@ -161,7 +161,7 @@ export default function OwnerBookingsPage() {
                           [bk.id]: e.target.value,
                         }))
                       }
-                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
                     >
                       {rooms.map((r) => (
                         <option key={r.id} value={r.id}>
@@ -180,7 +180,7 @@ export default function OwnerBookingsPage() {
                           [bk.id]: e.target.value,
                         }))
                       }
-                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
                     />
 
                     <input
@@ -193,7 +193,7 @@ export default function OwnerBookingsPage() {
                           [bk.id]: e.target.value,
                         }))
                       }
-                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
                     />
 
                     <input
@@ -206,7 +206,7 @@ export default function OwnerBookingsPage() {
                           [bk.id]: e.target.value,
                         }))
                       }
-                      className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
                     />
 
                     <div className="flex gap-2 sm:col-span-2 lg:col-span-4">

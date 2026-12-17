@@ -67,7 +67,7 @@ export default function ProfileSetupPage() {
         <div className="flex items-center justify-between">
           <Link
             href="/profile"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#6B7280] hover:text-[#F58220]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#777F79] hover:text-[#174B3B]"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Profile
@@ -75,11 +75,11 @@ export default function ProfileSetupPage() {
         </div>
 
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
-            <UserCheck className="h-6 w-6 text-[#F58220]" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <UserCheck className="h-6 w-6 text-[#174B3B]" />
             Edit Student Profile
           </h1>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <p className="mt-1 text-sm text-[#777F79]">
             Keep your contact details accurate for owner enquiries. College and
             course details are completely optional.
           </p>
@@ -87,10 +87,10 @@ export default function ProfileSetupPage() {
 
         <form
           onSubmit={handleSave}
-          className="space-y-4 rounded-2xl border border-[#F3F4F6] bg-white p-6 shadow-xs"
+          className="space-y-4 rounded-2xl border border-[#E9EAE6] bg-white p-6 shadow-xs"
         >
           <div>
-            <label className="text-xs font-semibold text-[#202124]">
+            <label className="text-xs font-semibold text-[#242824]">
               Full Name *
             </label>
             <input
@@ -99,12 +99,12 @@ export default function ProfileSetupPage() {
               placeholder="e.g. Abhishek Pattar"
               value={name}
               onChange={(e) => setNameInput(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-[#202124]">
+            <label className="text-xs font-semibold text-[#242824]">
               Email Address *
             </label>
             <input
@@ -113,12 +113,12 @@ export default function ProfileSetupPage() {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmailInput(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-[#202124]">
+            <label className="text-xs font-semibold text-[#242824]">
               Mobile Number *
             </label>
             <input
@@ -127,18 +127,18 @@ export default function ProfileSetupPage() {
               placeholder="+91 98765 43210"
               value={phone}
               onChange={(e) => setPhoneInput(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="border-t border-[#F3F4F6] pt-4">
-            <p className="mb-3 text-xs font-medium text-[#6B7280]">
+          <div className="border-t border-[#E9EAE6] pt-4">
+            <p className="mb-3 text-xs font-medium text-[#777F79]">
               Optional study or exam preparation info
             </p>
 
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-[#202124]">
+                <label className="text-xs font-semibold text-[#242824]">
                   College / Institution Name (Optional)
                 </label>
                 <input
@@ -146,13 +146,13 @@ export default function ProfileSetupPage() {
                   placeholder="e.g. BLDEA College or leave blank if independent learner"
                   value={college}
                   onChange={(e) => setCollegeInput(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-[#202124]">
+                  <label className="text-xs font-semibold text-[#242824]">
                     Course / Preparation (Optional)
                   </label>
                   <input
@@ -160,18 +160,18 @@ export default function ProfileSetupPage() {
                     placeholder="e.g. BCA, UPSC Preparation, Banking"
                     value={course}
                     onChange={(e) => setCourseInput(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-[#202124]">
+                  <label className="text-xs font-semibold text-[#242824]">
                     Current Year (Optional)
                   </label>
                   <select
                     value={currentYear}
                     onChange={(e) => setYearInput(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#202124] focus:border-[#F58220] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] focus:border-[#174B3B] focus:bg-white focus:outline-none"
                   >
                     <option value="">Not specified</option>
                     {YEAR_OPTIONS.filter(Boolean).map((yr) => (
@@ -192,8 +192,8 @@ export default function ProfileSetupPage() {
           )}
 
           {saved && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#F58220]/30 bg-[#F58220]/5 px-3.5 py-2.5 text-xs font-semibold text-[#202124]">
-              <CheckCircle2 className="h-4 w-4 text-[#F58220]" />
+            <div className="flex items-center gap-2 rounded-xl border border-[#174B3B]/25 bg-[#174B3B]/5 px-3.5 py-2.5 text-xs font-semibold text-[#242824]">
+              <CheckCircle2 className="h-4 w-4 text-[#174B3B]" />
               Profile saved cleanly!
             </div>
           )}

@@ -57,23 +57,23 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
   if (isPublicAuth) {
     return (
       <div className="min-h-[85vh]">
-        <div className="mb-6 flex items-center justify-between border-b border-[#E5E7E1] pb-4">
+        <div className="mb-6 flex items-center justify-between border-b border-[#E9EAE6] pb-4">
           <Link href="/owner/login" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B5B46] text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#174B3B] text-white">
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <div className="font-heading text-lg font-extrabold text-[#1E2421]">
-                StudentStay <span className="text-[#0B5B46]">Owners</span>
+              <div className="font-heading text-lg font-extrabold text-[#242824]">
+                StudentStay <span className="text-[#174B3B]">Owners</span>
               </div>
-              <div className="text-[11px] text-[#656E69]">
+              <div className="text-[11px] text-[#777F79]">
                 Property Partner Portal • 100% Free Listings
               </div>
             </div>
           </Link>
           <Link
             href="/"
-            className="text-xs font-semibold text-[#656E69] hover:text-[#0B5B46]"
+            className="text-xs font-semibold text-[#777F79] hover:text-[#174B3B]"
           >
             Student Site →
           </Link>
@@ -96,23 +96,25 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
   if (!user && !isGuestOwner) {
     return (
       <div className="mx-auto max-w-md py-12">
-        <div className="rounded-3xl border border-[#E5E7E1] bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCEFE6] text-[#0B5B46]">
+        <div className="rounded-3xl border border-[#E9EAE6] bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAF7F0] text-[#174B3B]">
             <Lock className="h-7 w-7" />
           </div>
-          <h1 className="mt-4 font-heading text-2xl font-extrabold text-[#1E2421]">
+          <h1 className="mt-4 font-heading text-2xl font-extrabold text-[#242824]">
             Owner Sign-In Required
           </h1>
-          <p className="mt-2 text-sm text-[#656E69]">
+          <p className="mt-2 text-sm text-[#777F79]">
             Sign in with your Property Owner account or continue as a Guest
             Owner to explore the dashboard.
           </p>
           <div className="mt-6 space-y-2.5">
             <Link href="/login?role=owner" className="block">
-              <Button fullWidth>Sign In as Property Owner</Button>
+              <Button variant="secondary" fullWidth>
+                Sign In as Property Owner
+              </Button>
             </Link>
             <Link href="/owner/register" className="block">
-              <Button fullWidth variant="secondary">
+              <Button fullWidth variant="primary">
                 Register Free Owner Account
               </Button>
             </Link>
@@ -137,10 +139,10 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <ShieldAlert className="h-7 w-7" />
           </div>
-          <h1 className="mt-4 font-heading text-xl font-extrabold text-[#1E2421]">
+          <h1 className="mt-4 font-heading text-xl font-extrabold text-[#242824]">
             Owner Account Required
           </h1>
-          <p className="mt-2 text-sm text-[#656E69]">
+          <p className="mt-2 text-sm text-[#777F79]">
             You are currently signed in with a Student account ({profile.email}).
             Student accounts cannot access Property Owner management tools.
           </p>
@@ -165,16 +167,16 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-6 pb-20 md:pb-8">
       {/* Owner Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E7E1] bg-white px-4 py-3 shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E9EAE6] bg-white px-4 py-3 shadow-sm">
         <Link href="/owner/dashboard" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B5B46] text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#174B3B] text-white">
             <Building2 className="h-5 w-5" />
           </div>
           <div>
-            <div className="font-heading text-base font-extrabold text-[#1E2421]">
-              StudentStay <span className="text-[#0B5B46]">Owner Portal</span>
+            <div className="font-heading text-base font-extrabold text-[#242824]">
+              StudentStay <span className="text-[#174B3B]">Owner Portal</span>
             </div>
-            <div className="text-[11px] text-[#656E69]">
+            <div className="text-[11px] text-[#777F79]">
               {profile?.name || user?.email || 'Guest Owner (Preview Mode)'} •
               Free Partner Account
             </div>
@@ -198,7 +200,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
       <div className="flex gap-6">
         {/* Collapsible Desktop Sidebar */}
         <aside
-          className={`hidden shrink-0 flex-col rounded-3xl border border-[#E5E7E1] bg-white p-3 shadow-sm transition-all lg:flex ${
+          className={`hidden shrink-0 flex-col rounded-3xl border border-[#E9EAE6] bg-white p-3 shadow-sm transition-all lg:flex ${
             collapsed ? 'w-20' : 'w-64'
           } h-fit`}
         >
@@ -207,7 +209,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               aria-label="Toggle sidebar"
-              className="rounded-lg p-1.5 text-[#656E69] hover:bg-[#FAF8F2]"
+              className="rounded-lg p-1.5 text-[#777F79] hover:bg-[#FAF7F0]"
             >
               {collapsed ? (
                 <ChevronRight className="h-4 w-4" />
@@ -230,8 +232,8 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
                   title={item.label}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
                     active
-                      ? 'bg-[#0B5B46] text-white'
-                      : 'text-[#1E2421] hover:bg-[#DCEFE6]/60'
+                      ? 'bg-[#174B3B] text-white'
+                      : 'text-[#242824] hover:bg-[#FAF7F0] hover:text-[#174B3B]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -239,7 +241,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
                     <span className="flex flex-1 items-center justify-between">
                       <span>{item.label}</span>
                       {item.href === '/owner/chats' && unreadOwnerChats > 0 && (
-                        <span className="rounded-full bg-[#F58220] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="rounded-full bg-[#E87932] px-1.5 py-0.5 text-[10px] font-bold text-white">
                           {unreadOwnerChats}
                         </span>
                       )}

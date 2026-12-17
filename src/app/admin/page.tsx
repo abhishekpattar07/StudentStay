@@ -24,37 +24,37 @@ export default function AdminConsolePage() {
 
   return (
     <div className="space-y-8 pb-16">
-      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#1E2421]">
-          <ShieldCheck className="h-6 w-6 text-[#0B5B46]" />
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+          <ShieldCheck className="h-6 w-6 text-[#174B3B]" />
           Admin Trust &amp; Verification Console
         </h1>
-        <p className="mt-1 text-sm text-[#656E69]">
+        <p className="mt-1 text-sm text-[#777F79]">
           Verify owner identities &amp; property evidence, detect duplicate
           listings, and moderate suspicious reports.
         </p>
       </div>
 
       {/* Verification Queue */}
-      <section className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-        <h2 className="font-heading text-lg font-bold text-[#1E2421]">
+      <section className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+        <h2 className="font-heading text-lg font-bold text-[#242824]">
           Property &amp; Owner Verification Queue ({properties.length})
         </h2>
         <div className="mt-4 space-y-3">
           {properties.map((p) => (
             <div
               key={p.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-4"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4"
             >
               <div>
-                <div className="font-heading font-bold text-[#1E2421]">
+                <div className="font-heading font-bold text-[#242824]">
                   {p.name}
                 </div>
-                <div className="text-xs text-[#656E69]">
+                <div className="text-xs text-[#777F79]">
                   Owner: {p.ownerName} ({p.ownerPhone}) • {p.locality}, {p.city}
                 </div>
                 {p.verificationNotes && (
-                  <div className="mt-1 text-xs text-[#656E69]">
+                  <div className="mt-1 text-xs text-[#777F79]">
                     Evidence: {p.verificationNotes}
                   </div>
                 )}
@@ -109,8 +109,8 @@ export default function AdminConsolePage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Suspicious Reports */}
-        <section className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#1E2421]">
+        <section className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#242824]">
             <AlertTriangle className="h-5 w-5 text-rose-500" />
             Suspicious Listing Reports ({reports.length})
           </h2>
@@ -118,16 +118,16 @@ export default function AdminConsolePage() {
             {reports.map((r) => (
               <div
                 key={r.id}
-                className="rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-4 text-xs"
+                className="rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4 text-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#1E2421]">
+                  <span className="font-bold text-[#242824]">
                     {r.propertyName}
                   </span>
                   <Badge variant="neutral">{r.status}</Badge>
                 </div>
-                <p className="mt-1.5 text-[#1E2421]">{r.reason}</p>
-                <div className="mt-1 text-[#656E69]">
+                <p className="mt-1.5 text-[#242824]">{r.reason}</p>
+                <div className="mt-1 text-[#777F79]">
                   Reported by {r.reportedBy} on {r.createdAt}
                 </div>
                 {r.status === 'Open' && (
@@ -155,14 +155,14 @@ export default function AdminConsolePage() {
         </section>
 
         {/* Duplicate Detection */}
-        <section className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#1E2421]">
-            <CopyCheck className="h-5 w-5 text-[#0B5B46]" />
+        <section className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#242824]">
+            <CopyCheck className="h-5 w-5 text-[#174B3B]" />
             Duplicate Listing Detector
           </h2>
           <div className="mt-4">
             {duplicates.length === 0 ? (
-              <div className="rounded-2xl bg-[#DCEFE6] p-4 text-xs font-medium text-[#073D32]">
+              <div className="rounded-2xl border border-[#174B3B]/20 bg-[#174B3B]/8 p-4 text-xs font-medium text-[#10372C]">
                 No duplicate listings detected across {properties.length}{' '}
                 active properties.
               </div>
@@ -171,7 +171,7 @@ export default function AdminConsolePage() {
                 {duplicates.map((d, idx) => (
                   <div
                     key={idx}
-                    className="rounded-2xl border border-[#F2B85B] bg-[#F2B85B]/15 p-4 text-xs text-[#6b4809]"
+                    className="rounded-2xl border border-[#E87932]/40 bg-[#E87932]/12 p-4 text-xs text-[#C65D24]"
                   >
                     <div className="font-bold">
                       Potential Duplicate: {d.pair[0].name} &amp;{' '}

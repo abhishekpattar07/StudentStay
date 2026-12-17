@@ -110,12 +110,12 @@ export default function OwnerTenantsPage() {
 
   return (
     <div className="space-y-8 pb-10">
-      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#1E2421]">
-          <Users className="h-6 w-6 text-[#0B5B46]" />
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+          <Users className="h-6 w-6 text-[#174B3B]" />
           Tenants, Rent &amp; Operations
         </h1>
-        <p className="mt-1 text-sm text-[#656E69]">
+        <p className="mt-1 text-sm text-[#777F79]">
           Track active residents, monthly rent payments, maintenance tasks, and
           property staff.
         </p>
@@ -123,14 +123,14 @@ export default function OwnerTenantsPage() {
 
       {/* Tenants & Rent Tracking */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm lg:col-span-8">
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#1E2421]">
-            <IndianRupee className="h-5 w-5 text-[#0B5B46]" />
+        <div className="space-y-4 rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm lg:col-span-8">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#242824]">
+            <IndianRupee className="h-5 w-5 text-[#174B3B]" />
             Active Tenants &amp; Rent Status ({allTenants.length})
           </h2>
 
           {allTenants.length === 0 ? (
-            <p className="rounded-2xl bg-[#FAF8F2] p-4 text-xs text-[#656E69]">
+            <p className="rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4 text-xs text-[#777F79]">
               Confirm a booking or add a resident on the right to start tracking
               monthly rent payments.
             </p>
@@ -139,11 +139,11 @@ export default function OwnerTenantsPage() {
               {allTenants.map((t) => (
                 <div
                   key={t.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-4 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4 text-xs"
                 >
                   <div>
-                    <div className="font-bold text-[#1E2421]">{t.name}</div>
-                    <div className="text-[#656E69]">
+                    <div className="font-bold text-[#242824]">{t.name}</div>
+                    <div className="text-[#777F79]">
                       {t.propertyName} • Bed: {t.bedLabel} • ₹
                       {t.monthlyRent.toLocaleString('en-IN')}/mo
                     </div>
@@ -174,10 +174,10 @@ export default function OwnerTenantsPage() {
         {/* Add Tenant Form */}
         <form
           onSubmit={handleAddTenant}
-          className="h-fit space-y-3 rounded-3xl border border-[#E5E7E1] bg-white p-5 shadow-sm lg:col-span-4"
+          className="h-fit space-y-3 rounded-3xl border border-[#E9EAE6] bg-white p-5 shadow-sm lg:col-span-4"
         >
-          <h3 className="flex items-center gap-1.5 font-heading text-base font-bold text-[#1E2421]">
-            <PlusCircle className="h-4 w-4 text-[#0B5B46]" />
+          <h3 className="flex items-center gap-1.5 font-heading text-base font-bold text-[#242824]">
+            <PlusCircle className="h-4 w-4 text-[#174B3B]" />
             Add Resident
           </h3>
           <input
@@ -186,12 +186,12 @@ export default function OwnerTenantsPage() {
             placeholder="Student Name"
             value={tName}
             onChange={(e) => setTName(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
           />
           <select
             value={tProp}
             onChange={(e) => setTProp(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
           >
             {properties.map((p) => (
               <option key={p.id} value={p.name}>
@@ -205,14 +205,14 @@ export default function OwnerTenantsPage() {
             placeholder="Bed Label (e.g. R102-B2)"
             value={tBed}
             onChange={(e) => setTBed(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
           />
           <input
             type="number"
             placeholder="Monthly Rent (₹)"
             value={tRent}
             onChange={(e) => setTRent(Number(e.target.value))}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
           />
           <Button type="submit" fullWidth size="sm">
             Add to Roster
@@ -222,20 +222,20 @@ export default function OwnerTenantsPage() {
 
       {/* Maintenance & Staff */}
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#1E2421]">
-            <Wrench className="h-5 w-5 text-[#0B5B46]" />
+        <section className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#242824]">
+            <Wrench className="h-5 w-5 text-[#174B3B]" />
             Maintenance Requests
           </h2>
           <div className="mt-4 space-y-2.5">
             {maintenance.map((m) => (
               <div
                 key={m.id}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-[#FAF8F2] p-3 text-xs"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-3 text-xs"
               >
                 <div>
-                  <div className="font-bold text-[#1E2421]">{m.issue}</div>
-                  <div className="text-[#656E69]">{m.propertyName}</div>
+                  <div className="font-bold text-[#242824]">{m.issue}</div>
+                  <div className="text-[#777F79]">{m.propertyName}</div>
                 </div>
                 {m.status === 'Open' ? (
                   <Button
@@ -266,7 +266,7 @@ export default function OwnerTenantsPage() {
               placeholder="Log maintenance issue..."
               value={newIssue}
               onChange={(e) => setNewIssue(e.target.value)}
-              className="flex-1 rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+              className="flex-1 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824]"
             />
             <Button
               type="button"
@@ -290,20 +290,20 @@ export default function OwnerTenantsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#1E2421]">
-            <UserCheck className="h-5 w-5 text-[#0B5B46]" />
+        <section className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-[#242824]">
+            <UserCheck className="h-5 w-5 text-[#174B3B]" />
             Staff &amp; Wardens
           </h2>
           <div className="mt-4 space-y-2.5">
             {staff.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between rounded-2xl bg-[#FAF8F2] p-3 text-xs"
+                className="flex items-center justify-between rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-3 text-xs"
               >
                 <div>
-                  <div className="font-bold text-[#1E2421]">{s.name}</div>
-                  <div className="text-[#656E69]">
+                  <div className="font-bold text-[#242824]">{s.name}</div>
+                  <div className="text-[#777F79]">
                     {s.role} • {s.phone}
                   </div>
                 </div>
@@ -317,14 +317,14 @@ export default function OwnerTenantsPage() {
               placeholder="Staff Name"
               value={staffName}
               onChange={(e) => setStaffName(e.target.value)}
-              className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-2.5 py-2 text-xs"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-2 text-xs text-[#242824]"
             />
             <input
               type="text"
               placeholder="Role (Warden)"
               value={staffRole}
               onChange={(e) => setStaffRole(e.target.value)}
-              className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-2.5 py-2 text-xs"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-2 text-xs text-[#242824]"
             />
             <Button
               type="button"

@@ -46,13 +46,13 @@ export default function OwnerPropertiesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#1E2421]">
-            <Building2 className="h-6 w-6 text-[#0B5B46]" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <Building2 className="h-6 w-6 text-[#174B3B]" />
             My Properties ({ownerProperties.length})
           </h1>
-          <p className="mt-1 text-sm text-[#656E69]">
+          <p className="mt-1 text-sm text-[#777F79]">
             Edit, duplicate, pause, mark occupied, archive, or safely remove
             your PG &amp; hostel listings.
           </p>
@@ -76,8 +76,8 @@ export default function OwnerPropertiesPage() {
               onClick={() => setTab(t)}
               className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
                 tab === t
-                  ? 'border-[#0B5B46] bg-[#0B5B46] text-white'
-                  : 'border-[#E5E7E1] bg-white text-[#656E69] hover:text-[#1E2421]'
+                  ? 'border-[#174B3B] bg-[#174B3B] text-white'
+                  : 'border-[#E9EAE6] bg-white text-[#777F79] hover:text-[#242824]'
               }`}
             >
               {t}
@@ -109,10 +109,11 @@ export default function OwnerPropertiesPage() {
             return (
               <div
                 key={p.id}
-                className="rounded-3xl border border-[#E5E7E1] bg-white p-5 shadow-sm"
+                className="rounded-3xl border border-[#E9EAE6] bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex gap-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={p.photos[0]}
                       alt={p.name}
@@ -120,7 +121,7 @@ export default function OwnerPropertiesPage() {
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-heading text-base font-bold text-[#1E2421]">
+                        <h2 className="font-heading text-base font-bold text-[#242824]">
                           {p.name}
                         </h2>
                         <Badge
@@ -142,11 +143,11 @@ export default function OwnerPropertiesPage() {
                           {p.verificationStatus}
                         </Badge>
                       </div>
-                      <p className="mt-1 text-xs text-[#656E69]">
+                      <p className="mt-1 text-xs text-[#777F79]">
                         {p.gender} • {p.type} • {p.locality}, {p.city} –{' '}
                         {p.pincode}
                       </p>
-                      <p className="mt-1 text-xs font-semibold text-[#0B5B46]">
+                      <p className="mt-1 text-xs font-semibold text-[#174B3B]">
                         {vacantBeds} vacant / {totalBeds} total beds •{' '}
                         {p.roomTypes.length} room types
                       </p>
@@ -181,7 +182,7 @@ export default function OwnerPropertiesPage() {
                         size="sm"
                         onClick={() => setListingStatus(p.id, 'Active')}
                       >
-                        <PlayCircle className="h-3.5 w-3.5 text-[#0B5B46]" />{' '}
+                        <PlayCircle className="h-3.5 w-3.5 text-[#174B3B]" />{' '}
                         Activate
                       </Button>
                     ) : (
@@ -235,7 +236,7 @@ export default function OwnerPropertiesPage() {
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(null)}
-                          className="text-xs text-[#656E69]"
+                          className="text-xs text-[#777F79]"
                         >
                           No
                         </button>

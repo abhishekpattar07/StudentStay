@@ -35,19 +35,19 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="mx-auto max-w-md py-10">
-      <div className="rounded-3xl border border-[#F3F4F6] bg-white p-6 shadow-sm sm:p-8">
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm sm:p-8">
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#F58220]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#777F79] hover:text-[#174B3B]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Login
         </Link>
 
-        <h1 className="mt-4 font-heading text-2xl font-extrabold text-[#202124]">
+        <h1 className="mt-4 font-heading text-2xl font-extrabold text-[#242824]">
           Forgot Password
         </h1>
-        <p className="mt-1 text-xs text-[#6B7280]">
+        <p className="mt-1 text-xs text-[#777F79]">
           Enter your registered email address and we will send a password reset
           link.
         </p>
@@ -59,8 +59,8 @@ export default function ForgotPasswordPage() {
         )}
 
         {sent ? (
-          <div className="mt-5 rounded-2xl border border-[#F58220]/30 bg-[#F58220]/5 p-4 text-xs text-[#202124]">
-            <MailCheck className="mb-1.5 h-5 w-5 text-[#F58220]" />
+          <div className="mt-5 rounded-2xl border border-[#174B3B]/25 bg-[#174B3B]/5 p-4 text-xs text-[#242824]">
+            <MailCheck className="mb-1.5 h-5 w-5 text-[#174B3B]" />
             Reset link sent to <b>{email}</b>. Please check your inbox and spam
             folder.
           </div>
@@ -72,7 +72,7 @@ export default function ForgotPasswordPage() {
               placeholder="Enter your email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
             <Button type="submit" fullWidth disabled={loading}>
               {loading ? 'Sending...' : 'Send Reset Link'}

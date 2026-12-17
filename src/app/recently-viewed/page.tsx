@@ -20,11 +20,11 @@ export default function RecentlyViewedPage() {
     <div className="space-y-6 pb-24 lg:pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#202124]">
-            <History className="h-6 w-6 text-[#F58220]" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <History className="h-6 w-6 text-[#174B3B]" />
             Recently Viewed Stays ({recentProperties.length})
           </h1>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <p className="mt-1 text-sm text-[#777F79]">
             Pick up right where you left off.
           </p>
         </div>

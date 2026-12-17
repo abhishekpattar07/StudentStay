@@ -70,7 +70,7 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#F3F4F6] bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-[#E9EAE6] bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         <Link href="/" className="shrink-0">
           <BrandLogo tagline={t.brandTagline} />
@@ -86,8 +86,8 @@ export function Navbar() {
                 href={item.href}
                 className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition xl:px-3.5 xl:text-sm ${
                   active
-                    ? 'bg-[#F58220]/10 text-[#F58220]'
-                    : 'text-[#202124] hover:bg-[#F3F4F6]'
+                    ? 'bg-[#174B3B] text-white shadow-xs'
+                    : 'text-[#242824] hover:bg-[#FAF7F0] hover:text-[#174B3B]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0 xl:h-4 xl:w-4" />
@@ -99,13 +99,13 @@ export function Navbar() {
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Language Switcher */}
-          <div className="hidden items-center gap-1 rounded-full border border-[#F3F4F6] bg-[#F9FAFB] px-2 py-1 xl:flex">
-            <Globe className="h-3.5 w-3.5 text-[#6B7280]" />
+          <div className="hidden items-center gap-1 rounded-full border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-1 xl:flex">
+            <Globe className="h-3.5 w-3.5 text-[#777F79]" />
             <select
               aria-label="Select Language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as Language)}
-              className="bg-transparent text-xs font-semibold text-[#202124] outline-none"
+              className="bg-transparent text-xs font-semibold text-[#242824] outline-none"
             >
               {(Object.keys(LANGUAGE_LABELS) as Language[]).map((lang) => (
                 <option key={lang} value={lang}>
@@ -120,34 +120,34 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setNotifOpen((o) => !o)}
-              className="relative rounded-full border border-[#F3F4F6] bg-white p-2 text-[#202124] transition hover:bg-[#F3F4F6]"
+              className="relative rounded-full border border-[#E9EAE6] bg-white p-2 text-[#242824] transition hover:border-[#174B3B]/30 hover:bg-[#FAF7F0]"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F58220] text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#E87932] text-[10px] font-bold text-white">
                   {unreadCount}
                 </span>
               )}
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#F3F4F6] bg-white p-3.5 shadow-xl">
+              <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#E9EAE6] bg-white p-3.5 shadow-xl">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#202124]">
+                  <span className="text-sm font-bold text-[#242824]">
                     Notifications
                   </span>
                   <button
                     type="button"
                     onClick={markAllNotificationsRead}
-                    className="text-xs font-semibold text-[#F58220] hover:underline"
+                    className="text-xs font-semibold text-[#E87932] hover:underline"
                   >
                     Mark all read
                   </button>
                 </div>
                 <div className="max-h-64 space-y-2 overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-[#6B7280]">
+                    <p className="py-4 text-center text-xs text-[#777F79]">
                       No notifications yet.
                     </p>
                   ) : (
@@ -156,8 +156,8 @@ export function Navbar() {
                         key={n.id}
                         className={`rounded-xl border p-2.5 text-xs ${
                           n.read
-                            ? 'border-[#F3F4F6] bg-white text-[#6B7280]'
-                            : 'border-[#F58220]/20 bg-[#F58220]/5 text-[#202124]'
+                            ? 'border-[#E9EAE6] bg-white text-[#777F79]'
+                            : 'border-[#E87932]/25 bg-[#FAF7F0] text-[#242824]'
                         }`}
                       >
                         <div className="font-semibold">{n.title}</div>
@@ -172,7 +172,7 @@ export function Navbar() {
                 <Link
                   href="/notifications"
                   onClick={() => setNotifOpen(false)}
-                  className="mt-2 block text-center text-xs font-semibold text-[#F58220] hover:underline"
+                  className="mt-2 block text-center text-xs font-semibold text-[#E87932] hover:underline"
                 >
                   View all notifications →
                 </Link>
@@ -184,9 +184,9 @@ export function Navbar() {
           {hydrated && (user || guestRole === 'student') ? (
             <Link
               href="/profile"
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#F3F4F6] bg-[#F9FAFB] px-3.5 py-1.5 text-xs font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-1.5 text-xs font-semibold text-[#242824] transition hover:border-[#174B3B] hover:text-[#174B3B]"
             >
-              <User className="h-3.5 w-3.5 shrink-0 text-[#F58220]" />
+              <User className="h-3.5 w-3.5 shrink-0 text-[#174B3B]" />
               <span className="max-w-[90px] truncate">
                 {profile?.name?.split(' ')[0] ||
                   (guestRole === 'student' ? 'Guest' : 'Profile')}
@@ -195,7 +195,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F58220] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#E66E0B]"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#E87932] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#C65D24]"
             >
               <LogIn className="h-3.5 w-3.5 shrink-0" />
               <span>Sign In</span>

@@ -171,15 +171,15 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
   return (
     <div className="space-y-4 pb-24 lg:pb-10">
       {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F3F4F6] bg-white px-5 py-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E9EAE6] bg-white px-5 py-4 shadow-xs">
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#202124] sm:text-2xl">
-            <MessageCircle className="h-6 w-6 text-[#F58220]" />
+          <h1 className="flex items-center gap-2 font-heading text-xl font-extrabold text-[#242824] sm:text-2xl">
+            <MessageCircle className="h-6 w-6 text-[#174B3B]" />
             {role === 'student'
               ? 'Direct Owner Chats'
               : 'Student Messages & Live Chat'}
           </h1>
-          <p className="mt-0.5 text-xs text-[#6B7280] sm:text-sm">
+          <p className="mt-0.5 text-xs text-[#777F79] sm:text-sm">
             {role === 'student'
               ? 'Chat directly with PG & hostel owners about beds, rent, meals, and visits.'
               : 'Reply live to students inquiring about your PG and hostel listings.'}
@@ -207,15 +207,15 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
 
       {/* Quick Start Property Chat Picker (Student) */}
       {role === 'student' && pickerOpen && (
-        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#F3F4F6] bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#E9EAE6] bg-white p-4 shadow-xs">
           <div className="min-w-[220px] flex-1">
-            <label className="text-xs font-semibold text-[#202124]">
+            <label className="text-xs font-semibold text-[#242824]">
               Choose PG or Hostel to Message
             </label>
             <select
               value={newChatPropId || visibleProperties[0]?.id || ''}
               onChange={(e) => setNewChatPropId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#202124] focus:border-[#F58220] focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824] focus:border-[#174B3B] focus:outline-none"
             >
               {visibleProperties.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -251,18 +251,18 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
           }
         />
       ) : (
-        <div className="grid min-h-[540px] w-full max-w-full grid-cols-1 overflow-hidden rounded-3xl border border-[#F3F4F6] bg-white shadow-sm lg:grid-cols-12">
+        <div className="grid min-h-[540px] w-full max-w-full grid-cols-1 overflow-hidden rounded-3xl border border-[#E9EAE6] bg-white shadow-sm lg:grid-cols-12">
           {/* Left: Thread List */}
           <div
-            className={`min-w-0 w-full border-b border-[#F3F4F6] lg:col-span-4 lg:border-b-0 lg:border-r ${
+            className={`min-w-0 w-full border-b border-[#E9EAE6] lg:col-span-4 lg:border-b-0 lg:border-r ${
               mobileShowThread && activeThread ? 'hidden lg:block' : 'block'
             }`}
           >
-            <div className="border-b border-[#F3F4F6] bg-[#F9FAFB] px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#6B7280]">
+            <div className="border-b border-[#E9EAE6] bg-[#FAF7F0] px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#777F79]">
               Conversations ({scopedThreads.length})
             </div>
 
-            <div className="max-h-[520px] divide-y divide-[#F3F4F6] overflow-y-auto">
+            <div className="max-h-[520px] divide-y divide-[#E9EAE6] overflow-y-auto">
               {scopedThreads.map((thread) => {
                 const isSelected = activeThread?.id === thread.id;
                 const unread =
@@ -283,15 +283,15 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
                     }}
                     className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition ${
                       isSelected
-                        ? 'bg-[#F58220]/10'
-                        : 'bg-white hover:bg-[#F9FAFB]'
+                        ? 'bg-[#FAF7F0]'
+                        : 'bg-white hover:bg-[#FAF7F0]/60'
                     }`}
                   >
                     <div
                       className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                         isSelected
-                          ? 'bg-[#F58220] text-white'
-                          : 'bg-[#F3F4F6] text-[#202124]'
+                          ? 'bg-[#174B3B] text-white'
+                          : 'bg-[#FAF7F0] text-[#242824]'
                       }`}
                     >
                       {role === 'student' ? (
@@ -303,22 +303,22 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-heading text-sm font-bold text-[#202124]">
+                        <span className="truncate font-heading text-sm font-bold text-[#242824]">
                           {counterpartName}
                         </span>
-                        <span className="shrink-0 text-[10px] text-[#6B7280]">
+                        <span className="shrink-0 text-[10px] text-[#777F79]">
                           {formatMessageTime(thread.lastMessageAt)}
                         </span>
                       </div>
-                      <div className="truncate text-[11px] font-semibold text-[#F58220]">
+                      <div className="truncate text-[11px] font-semibold text-[#174B3B]">
                         {thread.propertyName}
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2">
-                        <span className="truncate text-xs text-[#6B7280]">
+                        <span className="truncate text-xs text-[#777F79]">
                           {thread.lastMessage}
                         </span>
                         {unread > 0 && (
-                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#F58220] px-1.5 text-[10px] font-bold text-white">
+                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#E87932] px-1.5 text-[10px] font-bold text-white">
                             {unread}
                           </span>
                         )}
@@ -339,23 +339,23 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
             {activeThread ? (
               <>
                 {/* Conversation Top Bar */}
-                <div className="flex items-center justify-between gap-3 border-b border-[#F3F4F6] bg-white px-4 py-3">
+                <div className="flex items-center justify-between gap-3 border-b border-[#E9EAE6] bg-white px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => setMobileShowThread(false)}
                       aria-label="Back to chats list"
-                      className="rounded-full p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] lg:hidden"
+                      className="rounded-full p-1.5 text-[#777F79] hover:bg-[#FAF7F0] lg:hidden"
                     >
                       <ArrowLeft className="h-4 w-4" />
                     </button>
                     <div className="min-w-0">
-                      <div className="truncate font-heading text-sm font-bold text-[#202124]">
+                      <div className="truncate font-heading text-sm font-bold text-[#242824]">
                         {role === 'student'
                           ? activeThread.ownerName
                           : activeThread.studentName}
                       </div>
-                      <div className="truncate text-xs text-[#6B7280]">
+                      <div className="truncate text-xs text-[#777F79]">
                         {activeThread.propertyName}
                         {activeThread.propertyLocality
                           ? ` • ${activeThread.propertyLocality}`
@@ -366,7 +366,7 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
 
                   <Link
                     href={`/property/${activeThread.propertyId}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E5E7EB] px-3 py-1.5 text-xs font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E9EAE6] px-3 py-1.5 text-xs font-semibold text-[#242824] transition hover:border-[#174B3B] hover:text-[#174B3B]"
                   >
                     <span>View Listing</span>
                     <ExternalLink className="h-3 w-3" />
@@ -374,11 +374,11 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
                 </div>
 
                 {/* Messages Scroll Area */}
-                <div className="flex-1 space-y-3 overflow-y-auto bg-[#F9FAFB] p-4">
+                <div className="flex-1 space-y-3 overflow-y-auto bg-[#FAF7F0] p-4">
                   {activeMessages.length === 0 ? (
-                    <div className="mx-auto max-w-md rounded-2xl border border-[#F3F4F6] bg-white p-5 text-center text-xs text-[#6B7280]">
+                    <div className="mx-auto max-w-md rounded-2xl border border-[#E9EAE6] bg-white p-5 text-center text-xs text-[#777F79]">
                       Start chatting about{' '}
-                      <strong className="text-[#202124]">
+                      <strong className="text-[#242824]">
                         {activeThread.propertyName}
                       </strong>
                       . Tap a quick message below or write your question.
@@ -396,13 +396,13 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
                           <div
                             className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-2xs ${
                               isSelf
-                                ? 'rounded-br-sm bg-[#F58220] text-white'
-                                : 'rounded-bl-sm border border-[#E5E7EB] bg-white text-[#202124]'
+                                ? 'rounded-br-sm bg-[#174B3B] text-white'
+                                : 'rounded-bl-sm border border-[#E9EAE6] bg-white text-[#242824]'
                             }`}
                           >
                             <div
                               className={`mb-0.5 text-[10px] font-semibold ${
-                                isSelf ? 'text-white/85' : 'text-[#F58220]'
+                                isSelf ? 'text-white/85' : 'text-[#E87932]'
                               }`}
                             >
                               {msg.senderName} •{' '}
@@ -412,7 +412,7 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
                               {msg.text}
                             </p>
                           </div>
-                          <span className="mt-1 px-1 text-[10px] text-[#6B7280]">
+                          <span className="mt-1 px-1 text-[10px] text-[#777F79]">
                             {formatMessageTime(msg.createdAt)}
                           </span>
                         </div>
@@ -423,13 +423,13 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
                 </div>
 
                 {/* Quick Reply Chips */}
-                <div className="flex flex-wrap gap-1.5 border-t border-[#F3F4F6] bg-white px-4 pt-2.5">
+                <div className="flex flex-wrap gap-1.5 border-t border-[#E9EAE6] bg-white px-4 pt-2.5">
                   {quickReplies.map((q) => (
                     <button
                       key={q}
                       type="button"
                       onClick={() => void handleSend(q)}
-                      className="rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1 text-[11px] font-medium text-[#202124] transition hover:border-[#F58220] hover:text-[#F58220]"
+                      className="rounded-full border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-1 text-[11px] font-medium text-[#242824] transition hover:border-[#174B3B] hover:text-[#174B3B]"
                     >
                       {q}
                     </button>
@@ -453,7 +453,7 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
                     }
                     value={draftText}
                     onChange={(e) => setDraftText(e.target.value)}
-                    className="min-w-0 flex-1 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+                    className="min-w-0 flex-1 rounded-full border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
                   />
                   <Button
                     type="submit"
@@ -468,7 +468,7 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
                 </form>
               </>
             ) : (
-              <div className="flex flex-1 items-center justify-center p-8 text-sm text-[#6B7280]">
+              <div className="flex flex-1 items-center justify-center p-8 text-sm text-[#777F79]">
                 Select a conversation on the left to start messaging.
               </div>
             )}

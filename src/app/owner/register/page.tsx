@@ -135,27 +135,27 @@ export default function OwnerRegisterPage() {
 
   return (
     <div className="mx-auto max-w-md py-6">
-      <div className="rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm sm:p-8">
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0B5B46] text-white">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#174B3B] text-white">
             <Building2 className="h-6 w-6" />
           </div>
-          <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#1E2421]">
+          <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#242824]">
             Register as Property Owner
           </h1>
-          <p className="mt-1 text-xs text-[#656E69]">
+          <p className="mt-1 text-xs text-[#777F79]">
             List your PG or hostel for free—no brokerage or mandatory fees.
           </p>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 rounded-2xl border border-[#E5E7E1] bg-[#FAF8F2] p-1">
+        <div className="mt-6 grid grid-cols-2 rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-1">
           <Link
             href="/login?role=owner"
-            className="rounded-xl py-2 text-center text-xs font-semibold text-[#656E69]"
+            className="rounded-xl py-2 text-center text-xs font-semibold text-[#777F79] hover:text-[#242824]"
           >
             Owner Login
           </Link>
-          <div className="rounded-xl bg-[#0B5B46] py-2 text-center text-xs font-semibold text-white">
+          <div className="rounded-xl bg-[#174B3B] py-2 text-center text-xs font-semibold text-white">
             Register
           </div>
         </div>
@@ -173,14 +173,14 @@ export default function OwnerRegisterPage() {
             placeholder="Owner Full Name *"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
           <input
             type="text"
             placeholder="PG / Hostel / Business Name"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
           <div className="grid grid-cols-2 gap-2.5">
             <input
@@ -189,7 +189,7 @@ export default function OwnerRegisterPage() {
               placeholder="Mobile (+91...)"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
             <input
               type="text"
@@ -197,7 +197,7 @@ export default function OwnerRegisterPage() {
               placeholder="Primary City"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+              className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
           </div>
           <input
@@ -206,7 +206,7 @@ export default function OwnerRegisterPage() {
             placeholder="Owner Email *"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
           <div className="relative">
             <input
@@ -215,13 +215,13 @@ export default function OwnerRegisterPage() {
               placeholder="Password (min 6 chars)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 pr-10 text-sm"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 pr-10 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
               aria-label="Toggle password"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#656E69]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777F79] hover:text-[#242824]"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -236,15 +236,15 @@ export default function OwnerRegisterPage() {
             placeholder="Confirm Password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3.5 py-2.5 text-sm"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
 
-          <label className="flex items-start gap-2 text-xs text-[#656E69]">
+          <label className="flex items-start gap-2 text-xs text-[#777F79]">
             <input
               type="checkbox"
               checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-0.5 accent-[#0B5B46]"
+              className="mt-0.5 accent-[#174B3B]"
             />
             <span>
               I confirm I am authorized to list these properties and agree to
@@ -252,16 +252,16 @@ export default function OwnerRegisterPage() {
             </span>
           </label>
 
-          <Button type="submit" fullWidth disabled={loading}>
+          <Button type="submit" variant="secondary" fullWidth disabled={loading}>
             <UserPlus className="h-4 w-4" />
             {loading ? 'Creating Owner Account...' : 'Register Free Owner Account'}
           </Button>
         </form>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-[#656E69]">
-          <div className="h-px flex-1 bg-[#E5E7E1]" />
+        <div className="my-4 flex items-center gap-3 text-xs text-[#777F79]">
+          <div className="h-px flex-1 bg-[#E9EAE6]" />
           <span>or</span>
-          <div className="h-px flex-1 bg-[#E5E7E1]" />
+          <div className="h-px flex-1 bg-[#E9EAE6]" />
         </div>
 
         <Button

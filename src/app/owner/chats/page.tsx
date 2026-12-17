@@ -7,7 +7,7 @@ export default function OwnerChatsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-sm text-[#6B7280]">
+        <div className="p-8 text-center text-sm text-[#777F79]">
           Loading student messages...
         </div>
       }

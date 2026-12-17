@@ -37,13 +37,13 @@ export default function OwnerEnquiriesPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E5E7E1] bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm">
         <div>
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#1E2421]">
-            <MessageSquare className="h-6 w-6 text-[#0B5B46]" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <MessageSquare className="h-6 w-6 text-[#174B3B]" />
             Student Enquiry Inbox ({enquiries.length})
           </h1>
-          <p className="mt-1 text-sm text-[#656E69]">
+          <p className="mt-1 text-sm text-[#777F79]">
             Respond to students, save private notes, update statuses, or convert
             an enquiry into a booking request.
           </p>
@@ -65,8 +65,8 @@ export default function OwnerEnquiriesPage() {
       </div>
 
       {convertedToast && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#DCEFE6] p-3.5 text-xs font-semibold text-[#073D32]">
-          <CheckCircle2 className="h-4 w-4 text-[#0B5B46]" />
+        <div className="flex items-center gap-2 rounded-2xl border border-[#174B3B]/20 bg-[#174B3B]/8 p-3.5 text-xs font-semibold text-[#10372C]">
+          <CheckCircle2 className="h-4 w-4 text-[#174B3B]" />
           <span>{convertedToast}</span>
         </div>
       )}
@@ -82,8 +82,8 @@ export default function OwnerEnquiriesPage() {
             onClick={() => setTab(t)}
             className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
               tab === t
-                ? 'border-[#0B5B46] bg-[#0B5B46] text-white'
-                : 'border-[#E5E7E1] bg-white text-[#656E69] hover:text-[#1E2421]'
+                ? 'border-[#174B3B] bg-[#174B3B] text-white'
+                : 'border-[#E9EAE6] bg-white text-[#777F79] hover:text-[#242824]'
             }`}
           >
             {t}
@@ -101,12 +101,12 @@ export default function OwnerEnquiriesPage() {
           {filtered.map((enq) => (
             <div
               key={enq.id}
-              className="rounded-3xl border border-[#E5E7E1] bg-white p-5 shadow-sm"
+              className="rounded-3xl border border-[#E9EAE6] bg-white p-5 shadow-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-heading text-base font-bold text-[#1E2421]">
+                    <h2 className="font-heading text-base font-bold text-[#242824]">
                       {enq.studentName}
                     </h2>
                     <Badge variant="sage">{enq.collegeName}</Badge>
@@ -122,15 +122,15 @@ export default function OwnerEnquiriesPage() {
                       {enq.status}
                     </Badge>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#656E69]">
+                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#777F79]">
                     <span>
-                      Property: <b>{enq.propertyName}</b>
+                      Property: <b className="text-[#242824]">{enq.propertyName}</b>
                     </span>
                     <span>• Room: {enq.sharingPreference}</span>
                     {enq.budget && (
                       <span>• Budget: ₹{enq.budget.toLocaleString('en-IN')}</span>
                     )}
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#0B5B46]">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#174B3B]">
                       <Phone className="h-3 w-3" /> {enq.studentPhone}
                     </span>
                   </div>
@@ -144,7 +144,7 @@ export default function OwnerEnquiriesPage() {
                       status: e.target.value as Enquiry['status'],
                     })
                   }
-                  className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-1.5 text-xs font-semibold"
+                  className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-1.5 text-xs font-semibold text-[#242824] outline-none focus:border-[#174B3B]"
                 >
                   <option value="Pending">Pending</option>
                   <option value="Contacted">Contacted</option>
@@ -154,25 +154,25 @@ export default function OwnerEnquiriesPage() {
                 </select>
               </div>
 
-              <p className="mt-3 rounded-2xl bg-[#FAF8F2] p-3 text-sm text-[#1E2421]">
+              <p className="mt-3 rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-3 text-sm text-[#242824]">
                 &ldquo;{enq.message}&rdquo;
               </p>
 
               {enq.visitDate && (
-                <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#0B5B46]">
+                <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#174B3B]">
                   <Calendar className="h-3.5 w-3.5" />
                   Visit Date: {enq.visitDate}
                 </div>
               )}
 
               {enq.ownerReply && (
-                <div className="mt-2 rounded-2xl bg-[#DCEFE6]/50 p-3 text-xs text-[#073D32]">
+                <div className="mt-2 rounded-2xl border border-[#174B3B]/20 bg-[#174B3B]/5 p-3 text-xs text-[#10372C]">
                   <b>Your Reply:</b> {enq.ownerReply}
                 </div>
               )}
 
               {/* Reply & Private Notes */}
-              <div className="mt-4 grid gap-3 border-t border-[#E5E7E1] pt-4 md:grid-cols-2">
+              <div className="mt-4 grid gap-3 border-t border-[#E9EAE6] pt-4 md:grid-cols-2">
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -184,7 +184,7 @@ export default function OwnerEnquiriesPage() {
                         [enq.id]: e.target.value,
                       }))
                     }
-                    className="flex-1 rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                    className="flex-1 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
                   />
                   <Button
                     type="button"
@@ -212,7 +212,7 @@ export default function OwnerEnquiriesPage() {
                         [enq.id]: e.target.value,
                       }))
                     }
-                    className="flex-1 rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-3 py-2 text-xs"
+                    className="flex-1 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
                   />
                   <Button
                     type="button"
@@ -231,7 +231,7 @@ export default function OwnerEnquiriesPage() {
 
               {/* Convert Enquiry to Booking */}
               {enq.status !== 'Closed' && (
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[#E5E7E1] pt-3">
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[#E9EAE6] pt-3">
                   <input
                     type="date"
                     aria-label="Move-in date"
@@ -242,7 +242,7 @@ export default function OwnerEnquiriesPage() {
                         [enq.id]: e.target.value,
                       }))
                     }
-                    className="rounded-xl border border-[#E5E7E1] bg-[#FAF8F2] px-2.5 py-1.5 text-xs"
+                    className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-1.5 text-xs text-[#242824]"
                   />
                   <Button
                     type="button"

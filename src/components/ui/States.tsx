@@ -7,12 +7,12 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="animate-pulse overflow-hidden rounded-2xl border border-[#F3F4F6] bg-white p-4 shadow-xs"
+          className="animate-pulse overflow-hidden rounded-2xl border border-[#E9EAE6] bg-white p-4 shadow-xs"
         >
-          <div className="h-40 w-full rounded-xl bg-[#F3F4F6]" />
-          <div className="mt-4 h-4 w-2/3 rounded bg-[#F3F4F6]" />
-          <div className="mt-2 h-3 w-1/2 rounded bg-[#F3F4F6]" />
-          <div className="mt-4 h-8 w-full rounded-xl bg-[#F3F4F6]" />
+          <div className="h-40 w-full rounded-xl bg-[#FAF7F0]" />
+          <div className="mt-4 h-4 w-2/3 rounded bg-[#FAF7F0]" />
+          <div className="mt-2 h-3 w-1/2 rounded bg-[#FAF7F0]" />
+          <div className="mt-4 h-8 w-full rounded-xl bg-[#FAF7F0]" />
         </div>
       ))}
     </div>
@@ -29,14 +29,14 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#F3F4F6] bg-white px-6 py-12 text-center shadow-xs">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3F4F6] text-[#F58220]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E9EAE6] bg-white px-6 py-12 text-center shadow-xs">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF7F0] text-[#E87932]">
         <Inbox className="h-6 w-6" />
       </div>
-      <h3 className="mt-4 font-heading text-base font-bold text-[#202124]">
+      <h3 className="mt-4 font-heading text-base font-bold text-[#242824]">
         {title}
       </h3>
-      <p className="mt-1 max-w-sm text-sm text-[#6B7280]">{description}</p>
+      <p className="mt-1 max-w-sm text-sm text-[#777F79]">{description}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

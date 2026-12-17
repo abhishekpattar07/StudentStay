@@ -120,13 +120,13 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-10">
-      <div className="rounded-3xl border border-[#F3F4F6] bg-white p-6 shadow-sm sm:p-8">
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-col items-center text-center">
           <BrandLogo size={46} showText={false} />
-          <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#202124]">
+          <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#242824]">
             Create Student Account
           </h1>
-          <p className="mt-1 text-xs text-[#6B7280]">
+          <p className="mt-1 text-xs text-[#777F79]">
             100% free access to PGs &amp; hostels across India.
           </p>
         </div>
@@ -143,10 +143,10 @@ export default function RegisterPage() {
           Sign Up with Google
         </Button>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-[#6B7280]">
-          <div className="h-px flex-1 bg-[#F3F4F6]" />
+        <div className="my-4 flex items-center gap-3 text-xs text-[#777F79]">
+          <div className="h-px flex-1 bg-[#E9EAE6]" />
           <span>or</span>
-          <div className="h-px flex-1 bg-[#F3F4F6]" />
+          <div className="h-px flex-1 bg-[#E9EAE6]" />
         </div>
 
         {error && (
@@ -162,7 +162,7 @@ export default function RegisterPage() {
             placeholder="Full Name *"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
           <input
             type="email"
@@ -170,7 +170,7 @@ export default function RegisterPage() {
             placeholder="Email Address *"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
           <input
             type="tel"
@@ -178,7 +178,7 @@ export default function RegisterPage() {
             placeholder="Mobile Number (+91...) *"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
           <div className="relative">
             <input
@@ -187,12 +187,12 @@ export default function RegisterPage() {
               placeholder="Password (min 6 characters) *"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 pr-10 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 pr-10 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#777F79] hover:text-[#242824]"
               aria-label="Toggle password visibility"
             >
               {showPassword ? (
@@ -208,28 +208,28 @@ export default function RegisterPage() {
             placeholder="Confirm Password *"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2.5 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+            className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-2.5 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
 
-          <label className="flex items-start gap-2 text-xs text-[#6B7280]">
+          <label className="flex items-start gap-2 text-xs text-[#777F79]">
             <input
               type="checkbox"
               checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-0.5 accent-[#F58220]"
+              className="mt-0.5 accent-[#174B3B]"
             />
             <span>
               I agree to StudentStay&apos;s{' '}
               <Link
                 href="/terms"
-                className="font-semibold text-[#F58220] underline"
+                className="font-semibold text-[#174B3B] underline"
               >
                 Terms
               </Link>{' '}
               &amp;{' '}
               <Link
                 href="/privacy"
-                className="font-semibold text-[#F58220] underline"
+                className="font-semibold text-[#174B3B] underline"
               >
                 Privacy Policy
               </Link>
@@ -243,11 +243,11 @@ export default function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-[#6B7280]">
+        <p className="mt-5 text-center text-xs text-[#777F79]">
           Already have an account?{' '}
           <Link
             href="/login"
-            className="font-semibold text-[#F58220] hover:underline"
+            className="font-semibold text-[#E87932] hover:underline"
           >
             Log In
           </Link>

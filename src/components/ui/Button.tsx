@@ -11,13 +11,13 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#F58220] text-white hover:bg-[#E66E0B] active:bg-[#E66E0B] shadow-sm focus-visible:ring-[#F58220]',
+    'bg-[#E87932] text-white hover:bg-[#C65D24] active:bg-[#C65D24] shadow-sm focus-visible:ring-[#E87932]',
   secondary:
-    'bg-[#F3F4F6] text-[#202124] hover:bg-[#E5E7EB] focus-visible:ring-[#F58220]',
+    'bg-[#174B3B] text-white hover:bg-[#10372C] active:bg-[#10372C] shadow-sm focus-visible:ring-[#174B3B]',
   outline:
-    'border border-[#E5E7EB] bg-white text-[#202124] hover:bg-[#F3F4F6] focus-visible:ring-[#F58220]',
+    'border border-[#E9EAE6] bg-white text-[#242824] hover:border-[#174B3B]/40 hover:bg-[#FAF7F0] focus-visible:ring-[#174B3B]',
   ghost:
-    'bg-transparent text-[#F58220] hover:bg-[#F58220]/10 focus-visible:ring-[#F58220]',
+    'bg-transparent text-[#174B3B] hover:bg-[#174B3B]/8 focus-visible:ring-[#174B3B]',
   danger:
     'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-600',
 };

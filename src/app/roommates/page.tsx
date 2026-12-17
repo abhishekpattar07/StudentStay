@@ -52,14 +52,14 @@ export default function RoommatesPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-24 lg:pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-            <Users className="h-6 w-6 text-indigo-600" />
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold text-[#242824]">
+            <Users className="h-6 w-6 text-[#174B3B]" />
             Roommate Discovery
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#777F79]">
             Optional roommate matching by college, budget, and lifestyle—with
             built-in privacy controls.
           </p>
@@ -68,7 +68,7 @@ export default function RoommatesPage() {
         <select
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+          className="rounded-xl border border-[#E9EAE6] bg-white px-3 py-2 text-sm text-[#242824] outline-none focus:border-[#174B3B]"
         >
           {cities.map((c) => (
             <option key={c} value={c}>
@@ -83,32 +83,32 @@ export default function RoommatesPage() {
           {filtered.map((r) => (
             <div
               key={r.id}
-              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="flex flex-col rounded-2xl border border-[#E9EAE6] bg-white p-5 shadow-xs"
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="font-heading text-base font-bold text-[#242824]">
                     {r.name}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#777F79]">
                     {r.gender} • {r.collegeName} ({r.city})
                   </p>
                 </div>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                <span className="rounded-full bg-[#174B3B]/10 px-2.5 py-1 text-xs font-semibold text-[#174B3B]">
                   ≤ ₹{r.budgetMax.toLocaleString('en-IN')}/mo
                 </span>
               </div>
 
-              <p className="mt-3 text-sm text-slate-600">{r.bio}</p>
+              <p className="mt-3 text-sm text-[#242824]">{r.bio}</p>
 
               <div className="mt-3 flex flex-wrap gap-1.5">
-                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                <span className="rounded-md bg-[#E87932]/12 px-2 py-0.5 text-[11px] font-medium text-[#C65D24]">
                   {r.sharingPreference} Sharing
                 </span>
                 {r.lifestyleTags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600"
+                    className="rounded-md border border-[#E9EAE6] bg-[#FAF7F0] px-2 py-0.5 text-[11px] text-[#777F79]"
                   >
                     {tag}
                   </span>
@@ -116,8 +116,8 @@ export default function RoommatesPage() {
               </div>
 
               <div className="mt-auto pt-4">
-                <div className="flex items-center gap-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                  {!r.showContact && <Lock className="h-3.5 w-3.5 text-slate-400" />}
+                <div className="flex items-center gap-1.5 border-t border-[#E9EAE6] pt-3 text-xs text-[#777F79]">
+                  {!r.showContact && <Lock className="h-3.5 w-3.5 text-[#777F79]" />}
                   <span>Contact: {r.contactHandle}</span>
                 </div>
               </div>
@@ -128,10 +128,10 @@ export default function RoommatesPage() {
         {/* Opt-in Roommate Profile Form */}
         <form
           onSubmit={handleSubmit}
-          className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="h-fit rounded-2xl border border-[#E9EAE6] bg-white p-5 shadow-xs"
         >
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <UserPlus className="h-4 w-4 text-indigo-600" />
+          <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#242824]">
+            <UserPlus className="h-4 w-4 text-[#174B3B]" />
             Post Roommate Profile
           </h2>
           <div className="mt-4 space-y-3">
@@ -141,7 +141,7 @@ export default function RoommatesPage() {
               placeholder="Your Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
             <div className="grid grid-cols-2 gap-2">
               <select
@@ -149,7 +149,7 @@ export default function RoommatesPage() {
                 onChange={(e) =>
                   setGender(e.target.value as 'Male' | 'Female' | 'Other')
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
               >
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
@@ -160,7 +160,7 @@ export default function RoommatesPage() {
                 onChange={(e) =>
                   setSharingPreference(e.target.value as SharingType)
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
               >
                 <option value="Double">Double</option>
                 <option value="Triple">Triple</option>
@@ -170,7 +170,7 @@ export default function RoommatesPage() {
             <select
               value={collegeId}
               onChange={(e) => setCollegeId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824]"
             >
               {colleges.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -179,7 +179,7 @@ export default function RoommatesPage() {
               ))}
             </select>
             <div>
-              <label className="text-xs text-slate-500">
+              <label className="text-xs text-[#777F79]">
                 Max Budget: ₹{budgetMax.toLocaleString('en-IN')}/mo
               </label>
               <input
@@ -189,7 +189,7 @@ export default function RoommatesPage() {
                 step={500}
                 value={budgetMax}
                 onChange={(e) => setBudgetMax(Number(e.target.value))}
-                className="w-full accent-indigo-600"
+                className="w-full accent-[#174B3B]"
               />
             </div>
             <input
@@ -197,20 +197,21 @@ export default function RoommatesPage() {
               placeholder="Lifestyle tags (comma separated)"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
             <textarea
               rows={2}
               placeholder="Short bio..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
-            <label className="flex items-center gap-2 text-xs text-slate-600">
+            <label className="flex items-center gap-2 text-xs text-[#777F79]">
               <input
                 type="checkbox"
                 checked={showContact}
                 onChange={(e) => setShowContact(e.target.checked)}
+                className="accent-[#174B3B]"
               />
               Show my contact handle publicly
             </label>
@@ -220,12 +221,12 @@ export default function RoommatesPage() {
                 placeholder="Contact handle (e.g. @name)"
                 value={contactHandle}
                 onChange={(e) => setContactHandle(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
               />
             )}
             <button
               type="submit"
-              className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="w-full rounded-xl bg-[#E87932] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C65D24]"
             >
               Publish Profile
             </button>

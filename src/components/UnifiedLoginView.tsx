@@ -195,16 +195,16 @@ export function UnifiedLoginView({
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-10">
-      <div className="rounded-3xl border border-[#F3F4F6] bg-white p-6 shadow-sm sm:p-8">
+      <div className="rounded-3xl border border-[#E9EAE6] bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-col items-center text-center">
           <BrandLogo size={46} showText={false} />
-          <div className="mt-1 font-heading text-lg font-extrabold text-[#202124]">
-            Student<span className="text-[#F58220]">Stay</span>
+          <div className="mt-1 font-heading text-lg font-extrabold text-[#10372C]">
+            Student<span className="text-[#E87932]">Stay</span>
           </div>
-          <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#202124]">
+          <h1 className="mt-3 font-heading text-2xl font-extrabold text-[#242824]">
             {role === 'student' ? 'Welcome Back' : 'Owner Partner Sign In'}
           </h1>
-          <p className="mt-1 text-xs text-[#6B7280]">
+          <p className="mt-1 text-xs text-[#777F79]">
             {role === 'student'
               ? 'Sign in to manage saved stays, enquiries, live chats, and profile'
               : 'Manage your PG & hostel listings, rooms, enquiries, and student chats'}
@@ -215,7 +215,7 @@ export function UnifiedLoginView({
         <div
           role="tablist"
           aria-label="Select account role"
-          className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] p-1"
+          className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-1"
         >
           <button
             type="button"
@@ -224,8 +224,8 @@ export function UnifiedLoginView({
             onClick={() => switchRole('student')}
             className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
               role === 'student'
-                ? 'bg-[#F58220] text-white shadow-xs'
-                : 'text-[#6B7280] hover:text-[#202124]'
+                ? 'bg-[#E87932] text-white shadow-xs'
+                : 'text-[#777F79] hover:text-[#242824]'
             }`}
           >
             <GraduationCap className="h-4 w-4" />
@@ -238,8 +238,8 @@ export function UnifiedLoginView({
             onClick={() => switchRole('owner')}
             className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
               role === 'owner'
-                ? 'bg-[#F58220] text-white shadow-xs'
-                : 'text-[#6B7280] hover:text-[#202124]'
+                ? 'bg-[#174B3B] text-white shadow-xs'
+                : 'text-[#777F79] hover:text-[#242824]'
             }`}
           >
             <Building2 className="h-4 w-4" />
@@ -261,10 +261,10 @@ export function UnifiedLoginView({
             : 'Continue with Google (Owner)'}
         </Button>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-[#6B7280]">
-          <div className="h-px flex-1 bg-[#F3F4F6]" />
+        <div className="my-4 flex items-center gap-3 text-xs text-[#777F79]">
+          <div className="h-px flex-1 bg-[#E9EAE6]" />
           <span>or</span>
-          <div className="h-px flex-1 bg-[#F3F4F6]" />
+          <div className="h-px flex-1 bg-[#E9EAE6]" />
         </div>
 
         {error && (
@@ -284,7 +284,7 @@ export function UnifiedLoginView({
               }
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+              className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
             />
           </div>
 
@@ -297,13 +297,13 @@ export function UnifiedLoginView({
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 pr-10 text-sm text-[#202124] outline-none focus:border-[#F58220] focus:bg-white"
+                className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-4 py-3 pr-10 text-sm text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
               />
               <button
                 type="button"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((s) => !s)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#202124]"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#777F79] hover:text-[#242824]"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -319,14 +319,20 @@ export function UnifiedLoginView({
                     ? '/forgot-password'
                     : '/owner/forgot-password'
                 }
-                className="text-xs font-semibold text-[#F58220] hover:underline"
+                className="text-xs font-semibold text-[#174B3B] hover:text-[#E87932] hover:underline"
               >
                 Forgot Password?
               </Link>
             </div>
           </div>
 
-          <Button type="submit" fullWidth size="lg" disabled={loading}>
+          <Button
+            type="submit"
+            variant={role === 'owner' ? 'secondary' : 'primary'}
+            fullWidth
+            size="lg"
+            disabled={loading}
+          >
             {loading
               ? 'Signing in...'
               : role === 'student'
@@ -337,9 +343,9 @@ export function UnifiedLoginView({
 
         <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           fullWidth
-          className="mt-2.5"
+          className="mt-2.5 bg-[#FAF7F0]"
           onClick={() => {
             continueAsGuest(role);
             router.push(role === 'owner' ? '/owner/dashboard' : nextPath);
@@ -350,13 +356,13 @@ export function UnifiedLoginView({
             : 'Continue as Guest (Owner)'}
         </Button>
 
-        <p className="mt-5 text-center text-xs text-[#6B7280]">
+        <p className="mt-5 text-center text-xs text-[#777F79]">
           {role === 'student' ? (
             <>
               Don&apos;t have an account?{' '}
               <Link
                 href="/register"
-                className="font-semibold text-[#F58220] hover:underline"
+                className="font-semibold text-[#E87932] hover:underline"
               >
                 Sign Up
               </Link>
@@ -366,7 +372,7 @@ export function UnifiedLoginView({
               New property partner?{' '}
               <Link
                 href="/owner/register"
-                className="font-semibold text-[#F58220] hover:underline"
+                className="font-semibold text-[#174B3B] hover:underline"
               >
                 Register Property Account
               </Link>

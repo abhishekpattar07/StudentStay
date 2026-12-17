@@ -35,7 +35,7 @@ import {
 const PropertyMap = dynamic(() => import('@/components/PropertyMap'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[460px] items-center justify-center rounded-2xl border border-[#F3F4F6] bg-[#F9FAFB] text-sm text-[#6B7280]">
+    <div className="flex h-[460px] items-center justify-center rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] text-sm text-[#777F79]">
       Loading interactive map...
     </div>
   ),
@@ -296,13 +296,13 @@ export default function SearchPage() {
   const filterForm = (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <span className="font-heading text-sm font-bold text-[#202124]">
+        <span className="font-heading text-sm font-bold text-[#242824]">
           Filters
         </span>
         <button
           type="button"
           onClick={resetFilters}
-          className="text-xs font-semibold text-[#F58220] hover:underline"
+          className="text-xs font-semibold text-[#E87932] hover:text-[#C65D24] hover:underline"
         >
           Clear Filters
         </button>
@@ -310,7 +310,7 @@ export default function SearchPage() {
 
       {/* Min / Max Monthly Budget */}
       <div>
-        <label className="text-xs font-semibold text-[#202124]">
+        <label className="text-xs font-semibold text-[#242824]">
           Monthly Budget (₹)
         </label>
         <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -323,7 +323,7 @@ export default function SearchPage() {
             onChange={(e) =>
               updateFilter({ budgetMin: Math.max(0, Number(e.target.value)) })
             }
-            className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1.5 text-xs text-[#202124] outline-none focus:border-[#F58220]"
+            className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-1.5 text-xs text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
           <input
             type="number"
@@ -336,7 +336,7 @@ export default function SearchPage() {
                 budgetMax: Math.max(1000, Number(e.target.value)),
               })
             }
-            className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1.5 text-xs text-[#202124] outline-none focus:border-[#F58220]"
+            className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-1.5 text-xs text-[#242824] outline-none focus:border-[#174B3B] focus:bg-white"
           />
         </div>
         <input
@@ -346,18 +346,18 @@ export default function SearchPage() {
           step={500}
           value={draft.budgetMax}
           onChange={(e) => updateFilter({ budgetMax: Number(e.target.value) })}
-          className="mt-2 w-full accent-[#F58220]"
+          className="mt-2 w-full accent-[#174B3B]"
         />
       </div>
 
       <div>
-        <label className="text-xs font-semibold text-[#202124]">
+        <label className="text-xs font-semibold text-[#242824]">
           College / Institution
         </label>
         <select
           value={draft.selectedCollegeId}
           onChange={(e) => updateFilter({ selectedCollegeId: e.target.value })}
-          className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-xs text-[#202124] outline-none focus:border-[#F58220]"
+          className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs text-[#242824] outline-none focus:border-[#174B3B]"
         >
           <option value="">All Colleges / Independent</option>
           {colleges.map((c) => (
@@ -369,7 +369,7 @@ export default function SearchPage() {
       </div>
 
       <div>
-        <label className="text-xs font-semibold text-[#202124]">
+        <label className="text-xs font-semibold text-[#242824]">
           Max Distance from Institution ({draft.maxDistanceKm} km)
         </label>
         <input
@@ -382,10 +382,10 @@ export default function SearchPage() {
           onChange={(e) =>
             updateFilter({ maxDistanceKm: Number(e.target.value) })
           }
-          className="mt-2 w-full accent-[#F58220] disabled:opacity-40"
+          className="mt-2 w-full accent-[#174B3B] disabled:opacity-40"
         />
         {!draft.selectedCollegeId && (
-          <p className="mt-1 text-[11px] text-[#6B7280]">
+          <p className="mt-1 text-[11px] text-[#777F79]">
             Select an educational institution above to filter by distance.
           </p>
         )}
@@ -393,13 +393,13 @@ export default function SearchPage() {
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-xs font-semibold text-[#202124]">Type</label>
+          <label className="text-xs font-semibold text-[#242824]">Type</label>
           <select
             value={draft.stayType}
             onChange={(e) =>
               updateFilter({ stayType: e.target.value as PropertyType | 'All' })
             }
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
+            className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-2 text-xs text-[#242824] outline-none focus:border-[#174B3B]"
           >
             <option value="All">All</option>
             <option value="PG">PG</option>
@@ -409,13 +409,13 @@ export default function SearchPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#202124]">Gender</label>
+          <label className="text-xs font-semibold text-[#242824]">Gender</label>
           <select
             value={draft.gender}
             onChange={(e) =>
               updateFilter({ gender: e.target.value as GenderType | 'Any' })
             }
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
+            className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-2 text-xs text-[#242824] outline-none focus:border-[#174B3B]"
           >
             <option value="Any">Any</option>
             <option value="Boys">Boys</option>
@@ -427,13 +427,13 @@ export default function SearchPage() {
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-xs font-semibold text-[#202124]">Sharing</label>
+          <label className="text-xs font-semibold text-[#242824]">Sharing</label>
           <select
             value={draft.sharing}
             onChange={(e) =>
               updateFilter({ sharing: e.target.value as SharingType | 'Any' })
             }
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
+            className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-2 text-xs text-[#242824] outline-none focus:border-[#174B3B]"
           >
             <option value="Any">Any</option>
             <option value="Single">Single</option>
@@ -444,7 +444,7 @@ export default function SearchPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#202124]">
+          <label className="text-xs font-semibold text-[#242824]">
             AC / Non-AC
           </label>
           <select
@@ -454,7 +454,7 @@ export default function SearchPage() {
                 acFilter: e.target.value as 'Any' | 'AC' | 'Non-AC',
               })
             }
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-2 text-xs text-[#202124]"
+            className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-2 text-xs text-[#242824] outline-none focus:border-[#174B3B]"
           >
             <option value="Any">Any</option>
             <option value="AC">AC</option>
@@ -463,29 +463,29 @@ export default function SearchPage() {
         </div>
       </div>
 
-      <div className="space-y-2 border-t border-[#F3F4F6] pt-3">
-        <label className="flex items-center gap-2 text-xs font-medium text-[#202124]">
+      <div className="space-y-2 border-t border-[#E9EAE6] pt-3">
+        <label className="flex items-center gap-2 text-xs font-medium text-[#242824]">
           <input
             type="checkbox"
             checked={draft.foodRequired}
             onChange={(e) => updateFilter({ foodRequired: e.target.checked })}
-            className="accent-[#F58220]"
+            className="accent-[#174B3B]"
           />
           Food / Meals Available
         </label>
-        <label className="flex items-center gap-2 text-xs font-medium text-[#202124]">
+        <label className="flex items-center gap-2 text-xs font-medium text-[#242824]">
           <input
             type="checkbox"
             checked={draft.verifiedOnly}
             onChange={(e) => updateFilter({ verifiedOnly: e.target.checked })}
-            className="accent-[#F58220]"
+            className="accent-[#174B3B]"
           />
           Approved Verified Listings Only
         </label>
       </div>
 
       <div>
-        <div className="mb-2 text-xs font-semibold text-[#202124]">
+        <div className="mb-2 text-xs font-semibold text-[#242824]">
           Amenities
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -498,8 +498,8 @@ export default function SearchPage() {
                 onClick={() => toggleDraftFacility(fac)}
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                   active
-                    ? 'border-[#F58220] bg-[#F58220] text-white'
-                    : 'border-[#F3F4F6] bg-[#F9FAFB] text-[#6B7280]'
+                    ? 'border-[#174B3B] bg-[#174B3B] text-white'
+                    : 'border-[#E9EAE6] bg-[#FAF7F0] text-[#777F79] hover:text-[#242824]'
                 }`}
               >
                 {fac}
@@ -518,10 +518,10 @@ export default function SearchPage() {
   return (
     <div className="space-y-6 pb-24 lg:pb-12">
       {/* Search Bar + Suggestions + History + Popular Searches */}
-      <div className="rounded-2xl border border-[#F3F4F6] bg-white p-4 shadow-xs sm:p-5">
+      <div className="rounded-2xl border border-[#E9EAE6] bg-white p-4 shadow-xs sm:p-5">
         <div className="relative flex flex-wrap items-center gap-2">
-          <div className="relative flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 focus-within:border-[#F58220] focus-within:bg-white">
-            <Search className="h-4 w-4 text-[#F58220]" />
+          <div className="relative flex flex-1 items-center gap-2 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 focus-within:border-[#174B3B] focus-within:bg-white">
+            <Search className="h-4 w-4 text-[#E87932]" />
             <input
               type="text"
               value={query}
@@ -538,21 +538,21 @@ export default function SearchPage() {
                 }
               }}
               placeholder="Search city, state, locality, landmark, college, or PIN..."
-              className="w-full bg-transparent text-sm text-[#202124] outline-none"
+              className="w-full bg-transparent text-sm text-[#242824] outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="text-[#6B7280] hover:text-[#202124]"
+                className="text-[#777F79] hover:text-[#242824]"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
 
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute left-0 top-full z-30 mt-2 w-full rounded-2xl border border-[#F3F4F6] bg-white p-2 shadow-xl">
+              <div className="absolute left-0 top-full z-30 mt-2 w-full rounded-2xl border border-[#E9EAE6] bg-white p-2 shadow-xl">
                 {suggestions.map((item) => (
                   <button
                     key={item}
@@ -562,9 +562,9 @@ export default function SearchPage() {
                       addRecentSearch(item);
                       setShowSuggestions(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#202124] hover:bg-[#F3F4F6]"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#242824] hover:bg-[#FAF7F0]"
                   >
-                    <Search className="h-3.5 w-3.5 text-[#F58220]" />
+                    <Search className="h-3.5 w-3.5 text-[#E87932]" />
                     <span>{item}</span>
                   </button>
                 ))}
@@ -589,15 +589,15 @@ export default function SearchPage() {
         </div>
 
         {alertSavedToast && (
-          <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#F58220]">
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#174B3B]">
             <CheckCircle2 className="h-4 w-4" />
             Search alert saved!
           </div>
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 text-[11px] font-semibold text-[#6B7280]">
-            <Flame className="h-3 w-3 text-[#F58220]" /> Popular:
+          <span className="flex items-center gap-1 text-[11px] font-semibold text-[#777F79]">
+            <Flame className="h-3 w-3 text-[#E87932]" /> Popular:
           </span>
           {POPULAR_SEARCHES.map((item) => (
             <button
@@ -607,7 +607,7 @@ export default function SearchPage() {
                 setQuery(item);
                 addRecentSearch(item);
               }}
-              className="rounded-full border border-[#F3F4F6] bg-[#F9FAFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#202124] hover:border-[#F58220] hover:text-[#F58220]"
+              className="rounded-full border border-[#E9EAE6] bg-[#FAF7F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#242824] hover:border-[#174B3B] hover:text-[#174B3B]"
             >
               {item}
             </button>
@@ -615,7 +615,7 @@ export default function SearchPage() {
 
           {recentSearches.length > 0 && (
             <>
-              <span className="ml-2 flex items-center gap-1 text-[11px] font-semibold text-[#6B7280]">
+              <span className="ml-2 flex items-center gap-1 text-[11px] font-semibold text-[#777F79]">
                 <History className="h-3 w-3" /> Recent:
               </span>
               {recentSearches.slice(0, 3).map((item) => (
@@ -623,7 +623,7 @@ export default function SearchPage() {
                   key={item}
                   type="button"
                   onClick={() => setQuery(item)}
-                  className="rounded-full border border-[#F3F4F6] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#6B7280] hover:border-[#F58220] hover:text-[#202124]"
+                  className="rounded-full border border-[#E9EAE6] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#777F79] hover:border-[#174B3B] hover:text-[#242824]"
                 >
                   {item}
                 </button>
@@ -635,14 +635,14 @@ export default function SearchPage() {
 
       {/* Main Content */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <aside className="hidden h-fit rounded-2xl border border-[#F3F4F6] bg-white p-5 shadow-xs lg:col-span-3 lg:block">
+        <aside className="hidden h-fit rounded-2xl border border-[#E9EAE6] bg-white p-5 shadow-xs lg:col-span-3 lg:block">
           {filterForm}
         </aside>
 
         <div className="min-w-0 space-y-4 lg:col-span-9">
           {/* Sort & View Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F3F4F6] bg-white px-4 py-3 shadow-xs">
-            <div className="text-sm font-bold text-[#202124]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E9EAE6] bg-white px-4 py-3 shadow-xs">
+            <div className="text-sm font-bold text-[#242824]">
               {results.length} {results.length === 1 ? 'Stay' : 'Stays'} Found
             </div>
 
@@ -651,7 +651,7 @@ export default function SearchPage() {
                 aria-label="Sort results"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-xs font-semibold text-[#202124]"
+                className="rounded-full border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-1.5 text-xs font-semibold text-[#242824] outline-none focus:border-[#174B3B]"
               >
                 <option value="recommended">Relevance</option>
                 <option value="price_asc">Lowest Price</option>
@@ -662,14 +662,14 @@ export default function SearchPage() {
                 )}
               </select>
 
-              <div className="flex items-center gap-1 rounded-full border border-[#F3F4F6] bg-[#F9FAFB] p-1">
+              <div className="flex items-center gap-1 rounded-full border border-[#E9EAE6] bg-[#FAF7F0] p-1">
                 <button
                   type="button"
                   onClick={() => setViewMode('list')}
-                  className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                  className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
                     viewMode === 'list'
-                      ? 'bg-[#F58220] text-white'
-                      : 'text-[#6B7280]'
+                      ? 'bg-[#174B3B] text-white'
+                      : 'text-[#777F79] hover:text-[#242824]'
                   }`}
                 >
                   <List className="h-3.5 w-3.5" /> List
@@ -677,10 +677,10 @@ export default function SearchPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode('map')}
-                  className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                  className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
                     viewMode === 'map'
-                      ? 'bg-[#F58220] text-white'
-                      : 'text-[#6B7280]'
+                      ? 'bg-[#174B3B] text-white'
+                      : 'text-[#777F79] hover:text-[#242824]'
                   }`}
                 >
                   <MapIcon className="h-3.5 w-3.5" /> Map
@@ -688,10 +688,10 @@ export default function SearchPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode('split')}
-                  className={`hidden items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold md:flex ${
+                  className={`hidden items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition md:flex ${
                     viewMode === 'split'
-                      ? 'bg-[#F58220] text-white'
-                      : 'text-[#6B7280]'
+                      ? 'bg-[#174B3B] text-white'
+                      : 'text-[#777F79] hover:text-[#242824]'
                   }`}
                 >
                   <Columns2 className="h-3.5 w-3.5" /> Split
@@ -754,14 +754,14 @@ export default function SearchPage() {
         <div className="fixed inset-0 z-50 flex items-end bg-black/40 lg:hidden">
           <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
-              <span className="font-heading text-base font-bold text-[#202124]">
+              <span className="font-heading text-base font-bold text-[#242824]">
                 Filter Stays
               </span>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Close filters"
-                className="text-[#6B7280] hover:text-[#202124]"
+                className="text-[#777F79] hover:text-[#242824]"
               >
                 <X className="h-5 w-5" />
               </button>

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "India's 100% free student accommodation discovery platform for PGs and hostels.",
     start_url: '/',
     display: 'standalone',
-    background_color: '#FFF8F0',
-    theme_color: '#F58220',
+    background_color: '#FAF7F0',
+    theme_color: '#174B3B',
     icons: [
       {
         src: '/favicon.ico',
