@@ -35,7 +35,7 @@ export default function HomePage() {
   const [location, setLocation] = useState<string>('All India');
   const [searchQuery, setSearchQuery] = useState('');
   const [stayType, setStayType] = useState('All');
-  const [budgetMax, setBudgetMax] = useState('15000');
+  const [budgetMax, setBudgetMax] = useState('500000');
   const [activeCategory, setActiveCategory] = useState<string>('All');
 
   const visibleProperties = useMemo(
@@ -106,7 +106,15 @@ export default function HomePage() {
   }, [filteredProperties, budgetMax, colleges]);
 
   const newlyListed = useMemo(
-    () => [...filteredProperties].reverse().slice(0, 3),
+    () =>
+      [...filteredProperties]
+        .sort((a, b) => {
+          const aLive = a.isDemo ? 0 : 1;
+          const bLive = b.isDemo ? 0 : 1;
+          if (aLive !== bLive) return bLive - aLive;
+          return (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+        })
+        .slice(0, 6),
     [filteredProperties]
   );
 
@@ -225,6 +233,7 @@ export default function HomePage() {
                 <option value="10000">≤ ₹10,000</option>
                 <option value="15000">≤ ₹15,000</option>
                 <option value="25000">≤ ₹25,000</option>
+                <option value="500000">All Budgets</option>
               </select>
             </div>
 
@@ -257,7 +266,7 @@ export default function HomePage() {
         <button
           type="button"
           onClick={() =>
-            setBudgetMax((b) => (b === '7000' ? '15000' : '7000'))
+            setBudgetMax((b) => (b === '7000' ? '500000' : '7000'))
           }
           className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
             budgetMax === '7000'

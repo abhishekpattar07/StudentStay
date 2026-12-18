@@ -152,6 +152,16 @@ export default function OwnerPropertiesPage() {
                         {vacantBeds} vacant / {totalBeds} total beds •{' '}
                         {p.roomTypes.length} room types
                       </p>
+                      {status === 'Draft' && (
+                        <p className="mt-1 text-[11px] font-medium text-amber-700">
+                          Saved as Draft — hidden from students until you click Activate.
+                        </p>
+                      )}
+                      {p.id.startsWith('pg-') && !p.isDemo && (
+                        <p className="mt-1 text-[11px] font-medium text-rose-600">
+                          Local preview only (not saved in cloud database) — delete and re-add to publish to students.
+                        </p>
+                      )}
                     </div>
                   </div>
 

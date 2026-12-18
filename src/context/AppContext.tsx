@@ -62,6 +62,7 @@ interface AppContextValue {
   setLanguage: (lang: Language) => void;
   colleges: College[];
   properties: Property[];
+  propertiesLoading: boolean;
   savedIds: string[];
   toggleSaved: (id: string) => void;
   recentlyViewedIds: string[];
@@ -205,6 +206,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [language, setLanguageState] = useState<Language>('en');
   const [properties, setProperties] = useState<Property[]>(SEED_PROPERTIES);
+  const [propertiesLoading, setPropertiesLoading] = useState<boolean>(
+    Boolean(isFirebaseConfigured && db)
+  );
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -316,57 +320,131 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     prevUserIdRef.current = currentUid;
   }, [user?.uid]);
 
+  // Real-time Firestore listener for public, owner, and admin property listings
   useEffect(() => {
     if (!isFirebaseConfigured || !db) return;
     let active = true;
+    const buckets: Record<
+      'verified' | 'pending' | 'owner' | 'admin',
+      Map<string, Property>
+    > = {
+      verified: new Map(),
+      pending: new Map(),
+      owner: new Map(),
+      admin: new Map(),
+    };
 
-    async function hydrateFromFirestore() {
-      if (!db) return;
+    const syncBuckets = () => {
+      if (!active) return;
+      const combined = new Map<string, Property>();
+      for (const bucket of [
+        buckets.verified,
+        buckets.pending,
+        buckets.owner,
+        buckets.admin,
+      ]) {
+        bucket.forEach((prop, id) => {
+          combined.set(id, prop);
+        });
+      }
+      const liveProps = Array.from(combined.values()).sort((a, b) =>
+        (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+      );
+      setProperties((prev) => {
+        const liveIds = new Set(liveProps.map((p) => p.id));
+        const localUnsynced = prev.filter(
+          (p) => !p.isDemo && p.id.startsWith('pg-') && !p.id.startsWith('pg-vij-') && p.id !== 'pg-2' && !liveIds.has(p.id)
+        );
+        const seedFiltered = SEED_PROPERTIES.filter((p) => !liveIds.has(p.id));
+        return [...liveProps, ...localUnsynced, ...seedFiltered];
+      });
+      setPropertiesLoading(false);
+    };
+
+    const unsubs: Array<() => void> = [];
+
+    const verifiedPropsQuery = query(
+      collection(db, 'properties'),
+      where('listingStatus', 'in', ['Active', 'Full']),
+      where('verificationStatus', '==', 'Verified')
+    );
+    const pendingPropsQuery = query(
+      collection(db, 'properties'),
+      where('listingStatus', 'in', ['Active', 'Full']),
+      where('verificationStatus', '==', 'Pending')
+    );
+
+    unsubs.push(
+      onSnapshot(
+        verifiedPropsQuery,
+        (snap) => {
+          buckets.verified = new Map(
+            snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+          );
+          syncBuckets();
+        },
+        () => {
+          if (active) setPropertiesLoading(false);
+        }
+      )
+    );
+    unsubs.push(
+      onSnapshot(
+        pendingPropsQuery,
+        (snap) => {
+          buckets.pending = new Map(
+            snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+          );
+          syncBuckets();
+        },
+        () => {
+          if (active) setPropertiesLoading(false);
+        }
+      )
+    );
+
+    if (user) {
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'properties'), where('ownerId', '==', user.uid)),
+          (snap) => {
+            buckets.owner = new Map(
+              snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+            );
+            syncBuckets();
+          },
+          () => {}
+        )
+      );
+      if (profile?.role === 'admin') {
+        unsubs.push(
+          onSnapshot(
+            collection(db, 'properties'),
+            (snap) => {
+              buckets.admin = new Map(
+                snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+              );
+              syncBuckets();
+            },
+            () => {}
+          )
+        );
+      }
+    }
+
+    return () => {
+      active = false;
+      unsubs.forEach((u) => u());
+    };
+  }, [user, profile?.role]);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db || !user) return;
+    let active = true;
+
+    async function hydrateUserCollections() {
+      if (!db || !user) return;
       try {
-        // Rule-compliant public reads: Active/Full properties (Verified + Pending owner listings)
-        const verifiedPropsQuery = query(
-          collection(db, 'properties'),
-          where('listingStatus', 'in', ['Active', 'Full']),
-          where('verificationStatus', '==', 'Verified')
-        );
-        const pendingPropsQuery = query(
-          collection(db, 'properties'),
-          where('listingStatus', 'in', ['Active', 'Full']),
-          where('verificationStatus', '==', 'Pending')
-        );
-        const [verifiedSnap, pendingSnap, ownerSnap, adminSnap] =
-          await Promise.all([
-            getDocs(verifiedPropsQuery).catch(() => null),
-            getDocs(pendingPropsQuery).catch(() => null),
-            user
-              ? getDocs(
-                  query(collection(db, 'properties'), where('ownerId', '==', user.uid))
-                ).catch(() => null)
-              : Promise.resolve(null),
-            user && profile?.role === 'admin'
-              ? getDocs(collection(db, 'properties')).catch(() => null)
-              : Promise.resolve(null),
-          ]);
-        if (!active) return;
-
-        const propMap = new Map<string, Property>();
-        for (const snap of [verifiedSnap, pendingSnap, ownerSnap, adminSnap]) {
-          if (snap && !snap.empty) {
-            for (const d of snap.docs) {
-              propMap.set(d.id, { ...(d.data() as Property), id: d.id });
-            }
-          }
-        }
-        const liveProps = Array.from(propMap.values());
-        if (liveProps.length > 0) {
-          setProperties((prev) => {
-            const liveIds = new Set(liveProps.map((p) => p.id));
-            return [...liveProps, ...prev.filter((p) => !liveIds.has(p.id))];
-          });
-        }
-
-        if (!user) return;
-
         // Scoped authenticated queries compliant with firestore.rules
         const roleFilterField = profile?.role === 'owner' ? 'ownerId' : 'studentId';
         const [enqSnap, bkSnap, notifSnap, userSnap] = await Promise.all([
@@ -448,7 +526,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    hydrateFromFirestore();
+    hydrateUserCollections();
     return () => {
       active = false;
     };
@@ -1241,22 +1319,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const duplicateProperty = (id: string) => {
     if (!user || !isOwnedProperty(id)) return;
+    const source = properties.find((p) => p.id === id);
+    if (!source || !canManageProperty(source, user.uid)) return;
+
+    const now = new Date().toISOString();
+    const copyPayload = {
+      name: `${source.name} (Copy)`.slice(0, 120),
+      ownerId: user.uid,
+      ownerName: source.ownerName,
+      ownerPhone: source.ownerPhone,
+      type: source.type,
+      gender: source.gender,
+      city: source.city,
+      state: source.state ?? '',
+      locality: source.locality,
+      address: source.address,
+      pincode: source.pincode,
+      lat: source.lat,
+      lng: source.lng,
+      nearbyCollegeIds: source.nearbyCollegeIds,
+      description: source.description,
+      foodAvailable: source.foodAvailable,
+      mealTypes: source.mealTypes,
+      facilities: source.facilities,
+      rules: source.rules,
+      photos: source.photos.filter((u) => isSafeHttpsUrl(u)).length > 0
+        ? source.photos.filter((u) => isSafeHttpsUrl(u))
+        : ['https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80'],
+      ...(source.videoUrl && isSafeHttpsUrl(source.videoUrl) ? { videoUrl: source.videoUrl } : {}),
+      roomTypes: source.roomTypes,
+      listingStatus: 'Draft' as const,
+      verificationStatus: 'Pending' as const,
+      isDemo: false,
+      viewCount: 0,
+      reviews: [] as PropertyReview[],
+      lastAvailabilityUpdate: now.slice(0, 10),
+      createdAt: now,
+    };
+
+    if (isFirebaseConfigured && db) {
+      addDoc(collection(db, 'properties'), copyPayload)
+        .then((ref) => {
+          setProperties((prev) => {
+            if (prev.some((p) => p.id === ref.id)) return prev;
+            const next: Property[] = [{ ...copyPayload, id: ref.id }, ...prev];
+            persistCustomProperties(next);
+            return next;
+          });
+        })
+        .catch(() => {});
+      return;
+    }
+
+    const tempId = `pg-${Date.now()}`;
     setProperties((prev) => {
-      const source = prev.find((p) => p.id === id);
-      if (!source || !canManageProperty(source, user.uid)) return prev;
-      const copy: Property = {
-        ...source,
-        id: `pg-${Date.now()}`,
-        ownerId: user.uid,
-        name: `${source.name} (Copy)`,
-        listingStatus: 'Draft',
-        verificationStatus: 'Pending',
-        isDemo: false,
-        viewCount: 0,
-        reviews: [],
-        lastAvailabilityUpdate: 'Just now',
-      };
-      const next = [copy, ...prev];
+      const next: Property[] = [{ ...copyPayload, id: tempId }, ...prev];
       persistCustomProperties(next);
       return next;
     });
@@ -1796,6 +1913,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLanguage,
         colleges: SEED_COLLEGES,
         properties,
+        propertiesLoading,
         savedIds,
         toggleSaved,
         recentlyViewedIds,

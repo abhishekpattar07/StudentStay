@@ -57,8 +57,10 @@ export default function AddPropertyWizardPage() {
   const [name, setName] = useState('');
   const [type, setType] = useState<PropertyType>('PG');
   const [description, setDescription] = useState('');
-  const [ownerName, setOwnerName] = useState(profile?.name || '');
-  const [ownerPhone, setOwnerPhone] = useState(profile?.phone || '');
+  const [ownerNameInput, setOwnerNameInput] = useState<string | null>(null);
+  const [ownerPhoneInput, setOwnerPhoneInput] = useState<string | null>(null);
+  const ownerName = ownerNameInput ?? profile?.name ?? '';
+  const ownerPhone = ownerPhoneInput ?? profile?.phone ?? '';
 
   const [stateName, setStateName] = useState('Karnataka');
   const [city, setCity] = useState('Vijayapura');
@@ -115,45 +117,74 @@ export default function AddPropertyWizardPage() {
       setValidationError('Please sign in with an Owner account to publish listings.');
       return;
     }
-    if (!name.trim() || !city.trim() || !locality.trim() || !pincode.trim()) {
+    const cleanName = name.trim();
+    if (cleanName.length < 2 || cleanName.length > 120) {
+      setValidationError('Property Name must be between 2 and 120 characters.');
+      return;
+    }
+    if (!city.trim() || !locality.trim() || !pincode.trim()) {
       setValidationError('Property Name, City, Locality, and PIN Code are required.');
       return;
     }
+    const cleanPhone = (ownerPhone.trim() || '+91 98000 00000').slice(0, 20);
+    if (cleanPhone.length < 5) {
+      setValidationError('Owner contact phone must be at least 5 characters.');
+      return;
+    }
+    const cleanPincode = pincode.replace(/\D/g, '').slice(0, 10);
+    if (cleanPincode.length < 4) {
+      setValidationError('PIN Code must contain 4 to 10 digits.');
+      return;
+    }
+    const safeTotalBeds = Math.round(Number(totalBeds));
+    if (!Number.isFinite(safeTotalBeds) || safeTotalBeds < 1 || safeTotalBeds > 1000) {
+      setValidationError('Total Available Beds must be at least 1.');
+      return;
+    }
+    const safeMonthlyRent = Math.max(0, Math.min(200000, Math.round(Number(monthlyRent) || 0)));
+    const safeFoodCharge = Math.max(0, Math.min(100000, Math.round(Number(foodCharge) || 0)));
+    const safeDeposit = Math.max(0, Math.min(500000, Math.round(Number(securityDeposit) || 0)));
+
     const trimmedVideo = videoUrl.trim();
-    if (trimmedVideo && !isSafeHttpsUrl(trimmedVideo)) {
-      setValidationError('Video tour URL must start with https://');
+    if (trimmedVideo && (!isSafeHttpsUrl(trimmedVideo) || trimmedVideo.length > 1000)) {
+      setValidationError('Video tour URL must start with https:// and be under 1000 characters.');
       return;
     }
     setPublishing(true);
 
+    const safeRules = rulesText
+      .split('\n')
+      .map((r) => r.trim().slice(0, 200))
+      .filter(Boolean)
+      .slice(0, 10);
+
     const payload = {
-      name: name.trim(),
+      name: cleanName,
       ownerId: user.uid,
-      ownerName: ownerName.trim() || 'Property Owner',
-      ownerPhone: ownerPhone.trim() || '+91 98000 00000',
+      ownerName: (ownerName.trim() || 'Property Owner').slice(0, 100),
+      ownerPhone: cleanPhone,
       type,
       gender,
-      city: city.trim(),
-      state: stateName.trim(),
-      locality: locality.trim(),
-      address:
-        address.trim() || `${locality.trim()}, ${city.trim()}, ${stateName}`,
-      pincode: pincode.trim(),
+      city: city.trim().slice(0, 80),
+      state: stateName.trim().slice(0, 80),
+      locality: locality.trim().slice(0, 120),
+      address: (
+        address.trim() || `${locality.trim()}, ${city.trim()}, ${stateName}`
+      ).slice(0, 250),
+      pincode: cleanPincode,
       lat: 16.8302,
       lng: 75.71,
       nearbyCollegeIds: [],
-      description:
+      description: (
         description.trim() ||
-        `Student-friendly ${gender} ${type} located in ${locality}, ${city}.`,
+        `Student-friendly ${gender} ${type} located in ${locality}, ${city}.`
+      ).slice(0, 2000),
       foodAvailable,
       mealTypes: foodAvailable
         ? (['Veg', 'South Indian'] as ('Veg' | 'South Indian')[])
         : [],
-      facilities,
-      rules: rulesText
-        .split('\n')
-        .map((r) => r.trim())
-        .filter(Boolean),
+      facilities: facilities.slice(0, 10),
+      rules: safeRules,
       photos:
         photos.length > 0
           ? photos
@@ -165,45 +196,56 @@ export default function AddPropertyWizardPage() {
         {
           id: `rm-${Date.now()}`,
           sharing,
-          monthlyRent,
-          foodCharge: foodAvailable ? foodCharge : 0,
+          monthlyRent: safeMonthlyRent,
+          foodCharge: foodAvailable ? safeFoodCharge : 0,
           electricityCharge: 300,
           maintenanceCharge: 200,
           otherCharges: 0,
-          securityDeposit,
-          totalBeds,
-          availableBeds: totalBeds,
+          securityDeposit: safeDeposit,
+          totalBeds: safeTotalBeds,
+          availableBeds: safeTotalBeds,
           maintenanceBeds: 0,
         },
       ],
       listingStatus,
       // Owners cannot falsely self-verify properties
       verificationStatus: 'Pending' as const,
-      verificationNotes: verificationDocRef.trim()
+      verificationNotes: (verificationDocRef.trim()
         ? `Private doc ref submitted (${verificationDocRef.trim()}) — awaiting Admin review`
-        : 'Submitted via Owner Wizard — awaiting verification',
+        : 'Submitted via Owner Wizard — awaiting verification'
+      ).slice(0, 500),
+      createdAt: new Date().toISOString(),
     };
 
     let createdId: string | undefined;
     if (isFirebaseConfigured && db && user) {
       try {
-        const httpsPhotos = payload.photos.filter((u) => isSafeHttpsUrl(u));
+        const httpsPhotos = payload.photos
+          .filter((u) => isSafeHttpsUrl(u) && u.length <= 1000)
+          .slice(0, 10);
         const firestorePhotos =
           httpsPhotos.length > 0
             ? httpsPhotos
             : [
                 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
               ];
-        const cleanPincode = pincode.replace(/\D/g, '').slice(0, 10) || '586101';
         const ref = await addDoc(collection(db, 'properties'), {
           ...payload,
-          pincode: cleanPincode,
           photos: firestorePhotos,
-          createdAt: new Date().toISOString(),
         });
         createdId = ref.id;
-      } catch {
-        // Fallback to local state if Firestore write is rejected
+      } catch (err: unknown) {
+        const code =
+          typeof err === 'object' && err && 'code' in err
+            ? String((err as { code?: string }).code)
+            : '';
+        setValidationError(
+          code === 'permission-denied'
+            ? 'Your listing could not be saved because your Owner account role or property fields failed database permission checks. Please ensure you registered as an Owner and check all fields.'
+            : 'Failed to publish listing to database. Please check your connection and try again.'
+        );
+        setPublishing(false);
+        return;
       }
     }
 
@@ -285,14 +327,14 @@ export default function AddPropertyWizardPage() {
                   type="text"
                   placeholder="Owner Full Name"
                   value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
+                  onChange={(e) => setOwnerNameInput(e.target.value)}
                   className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
                 <input
                   type="tel"
                   placeholder="Owner Contact (+91...)"
                   value={ownerPhone}
-                  onChange={(e) => setOwnerPhone(e.target.value)}
+                  onChange={(e) => setOwnerPhoneInput(e.target.value)}
                   className="rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
                 />
               </div>

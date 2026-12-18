@@ -98,6 +98,7 @@ export interface Property {
   lastAvailabilityUpdate: string;
   viewCount: number;
   isDemo?: boolean;
+  createdAt?: string;
   reviews: PropertyReview[];
 }
 

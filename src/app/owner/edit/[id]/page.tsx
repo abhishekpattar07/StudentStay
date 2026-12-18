@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { canManageProperty } from '@/lib/intelligence';
 import { MultiPhotoUploader } from '@/components/MultiPhotoUploader';
 import { Button } from '@/components/ui/Button';
+import { LoadingSkeleton } from '@/components/ui/States';
 import {
   Facility,
   GenderType,
@@ -31,7 +32,7 @@ const ALL_FACILITIES: Facility[] = [
 export default function EditPropertyPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { properties, updateProperty } = useApp();
+  const { properties, propertiesLoading, updateProperty } = useApp();
   const { user } = useAuth();
 
   const property = properties.find((p) => p.id === params.id);
@@ -60,6 +61,13 @@ export default function EditPropertyPage() {
   const [savedToast, setSavedToast] = useState(false);
 
   if (!property) {
+    if (propertiesLoading) {
+      return (
+        <div className="py-8">
+          <LoadingSkeleton rows={4} />
+        </div>
+      );
+    }
     return (
       <div className="rounded-3xl border border-[#E9EAE6] bg-white p-8 text-center">
         <p className="text-sm text-[#777F79]">Property not found.</p>

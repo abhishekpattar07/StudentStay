@@ -36,6 +36,7 @@ import {
 import { TurnstileWidget } from '@/components/TurnstileWidget';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { LoadingSkeleton } from '@/components/ui/States';
 
 const PropertyMap = dynamic(() => import('@/components/PropertyMap'), {
   ssr: false,
@@ -61,6 +62,7 @@ export default function PropertyDetailPage() {
     language,
     colleges,
     properties,
+    propertiesLoading,
     savedIds,
     toggleSaved,
     compareIds,
@@ -134,6 +136,13 @@ export default function PropertyDetailPage() {
   }, [property, colleges]);
 
   if (!property) {
+    if (propertiesLoading) {
+      return (
+        <div className="py-8">
+          <LoadingSkeleton rows={4} />
+        </div>
+      );
+    }
     return (
       <div className="rounded-3xl border border-[#E9EAE6] bg-white p-10 text-center">
         <p className="text-sm text-[#777F79]">Property not found.</p>
