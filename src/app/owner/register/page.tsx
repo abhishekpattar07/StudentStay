@@ -13,15 +13,14 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Building2, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
-import {
-  getSafeAuthErrorMessage,
-  MIN_PASSWORD_LENGTH,
-} from '@/lib/authErrors';
+import { getSafeAuthErrorMessage, MIN_PASSWORD_LENGTH } from '@/lib/authErrors';
+import { useAuth } from '@/context/AuthContext';
 import { GoogleIcon } from '@/components/GoogleIcon';
 import { Button } from '@/components/ui/Button';
 
 export default function OwnerRegisterPage() {
   const router = useRouter();
+  const { refreshProfile } = useAuth();
   const [name, setName] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [email, setEmail] = useState('');
@@ -41,6 +40,8 @@ export default function OwnerRegisterPage() {
     ownerPhone: string
   ) => {
     if (!db) return;
+    const now = new Date().toISOString();
+    const isComplete = Boolean(ownerPhone.trim());
     await setDoc(
       doc(db, 'users', uid),
       {
@@ -50,8 +51,8 @@ export default function OwnerRegisterPage() {
         phone: ownerPhone,
         city: city.trim(),
         role: 'owner',
-        profileCompleted: true,
-        createdAt: new Date().toISOString(),
+        profileCompleted: isComplete,
+        createdAt: now,
       },
       { merge: true }
     );
@@ -64,7 +65,9 @@ export default function OwnerRegisterPage() {
         email: ownerEmail,
         phone: ownerPhone,
         city: city.trim(),
-        createdAt: new Date().toISOString(),
+        profileCompleted: isComplete,
+        verificationStatus: 'Pending',
+        createdAt: now,
       },
       { merge: true }
     );
@@ -105,6 +108,7 @@ export default function OwnerRegisterPage() {
         email.trim(),
         phone.trim()
       );
+      await refreshProfile();
       router.push('/owner/dashboard');
     } catch (err: unknown) {
       setError(
@@ -137,17 +141,20 @@ export default function OwnerRegisterPage() {
           );
           return;
         }
+        await refreshProfile();
         router.push('/owner/dashboard');
         return;
       }
 
+      const trimmedPhone = phone.trim();
       await saveOwnerRecords(
         cred.user.uid,
         cred.user.displayName || name.trim() || 'Property Owner',
         cred.user.email || '',
-        phone.trim()
+        trimmedPhone
       );
-      router.push('/owner/profile');
+      await refreshProfile();
+      router.push(trimmedPhone ? '/owner/dashboard' : '/owner/profile');
     } catch (err: unknown) {
       setError(
         getSafeAuthErrorMessage(

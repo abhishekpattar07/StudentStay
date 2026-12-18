@@ -20,9 +20,11 @@ import {
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleIcon } from '@/components/GoogleIcon';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/context/AuthContext';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { refreshProfile } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -72,6 +74,7 @@ export default function RegisterPage() {
         profileCompleted: false,
         createdAt: new Date().toISOString(),
       });
+      await refreshProfile();
       router.push('/profile/setup');
     } catch (err: unknown) {
       setError(
@@ -107,6 +110,7 @@ export default function RegisterPage() {
           );
           return;
         }
+        await refreshProfile();
         router.push(snap.data()?.profileCompleted ? '/' : '/profile/setup');
         return;
       }
@@ -119,6 +123,7 @@ export default function RegisterPage() {
         profileCompleted: false,
         createdAt: new Date().toISOString(),
       });
+      await refreshProfile();
       router.push('/profile/setup');
     } catch (err: unknown) {
       setError(

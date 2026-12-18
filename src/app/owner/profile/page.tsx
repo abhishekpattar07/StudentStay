@@ -1,20 +1,61 @@
 'use client';
 
 import React, { useState } from 'react';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { CheckCircle2, LogOut, User } from 'lucide-react';
+import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 
 export default function OwnerProfilePage() {
   const { profile, user, updateProfile, signOut } = useAuth();
-  const [name, setName] = useState(profile?.name || '');
-  const [phone, setPhone] = useState(profile?.phone || '');
-  const [city, setCity] = useState(profile?.city || 'Vijayapura');
+  const [draft, setDraft] = useState<{
+    name?: string;
+    phone?: string;
+    city?: string;
+  }>({});
+  const name = draft.name ?? profile?.name ?? '';
+  const phone = draft.phone ?? profile?.phone ?? '';
+  const city = draft.city ?? profile?.city ?? 'Vijayapura';
   const [saved, setSaved] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updateProfile({ name, phone, city, profileCompleted: true });
+    const cleanName = name.trim();
+    const cleanPhone = phone.trim();
+    const cleanCity = city.trim();
+    await updateProfile({
+      name: cleanName,
+      phone: cleanPhone,
+      city: cleanCity,
+      profileCompleted: true,
+    });
+    if (user && db) {
+      const ownerProfileRef = doc(db, 'owner_profiles', user.uid);
+      const existing = await getDoc(ownerProfileRef);
+      const now = new Date().toISOString();
+      if (existing.exists()) {
+        await updateDoc(ownerProfileRef, {
+          ownerName: cleanName || profile?.name || 'Property Owner',
+          phone: cleanPhone,
+          city: cleanCity,
+          profileCompleted: true,
+          updatedAt: now,
+        });
+      } else {
+        await setDoc(ownerProfileRef, {
+          uid: user.uid,
+          ownerName: cleanName || profile?.name || 'Property Owner',
+          businessName: `${cleanName || 'Owner'} Properties`,
+          email: profile?.email || user.email || '',
+          phone: cleanPhone,
+          city: cleanCity,
+          profileCompleted: true,
+          verificationStatus: 'Pending',
+          createdAt: now,
+        });
+      }
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
@@ -43,7 +84,7 @@ export default function OwnerProfilePage() {
               type="text"
               required
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
               className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
             />
           </div>
@@ -53,7 +94,7 @@ export default function OwnerProfilePage() {
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))}
                 className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
               />
             </div>
@@ -62,7 +103,7 @@ export default function OwnerProfilePage() {
               <input
                 type="text"
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
+                onChange={(e) => setDraft((d) => ({ ...d, city: e.target.value }))}
                 className="mt-1 w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#242824]"
               />
             </div>

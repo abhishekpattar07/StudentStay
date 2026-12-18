@@ -40,7 +40,7 @@ export function UnifiedLoginView({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { continueAsGuest } = useAuth();
+  const { continueAsGuest, refreshProfile } = useAuth();
 
   const roleParam = searchParams.get('role');
   const nextPath = getSafeStudentRedirect(searchParams.get('next'));
@@ -52,16 +52,19 @@ export function UnifiedLoginView({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [needsOwnerSignup, setNeedsOwnerSignup] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const switchRole = (nextRole: LoginRoleTab) => {
     setRole(nextRole);
     setError('');
+    setNeedsOwnerSignup(false);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNeedsOwnerSignup(false);
     if (!isFirebaseConfigured || !auth || !db) {
       setError('Firebase is not configured in .env.local.');
       return;
@@ -78,6 +81,14 @@ export function UnifiedLoginView({
       const userRole = snap.exists() ? snap.data()?.role : undefined;
 
       if (role === 'owner') {
+        if (!snap.exists()) {
+          await signOut(auth);
+          setNeedsOwnerSignup(true);
+          setError(
+            'No Owner account found for this email. Please sign up first as a Property Owner.'
+          );
+          return;
+        }
         if (userRole !== 'owner' && userRole !== 'admin') {
           await signOut(auth);
           setError(
@@ -85,6 +96,7 @@ export function UnifiedLoginView({
           );
           return;
         }
+        await refreshProfile();
         router.push('/owner/dashboard');
         return;
       }
@@ -97,6 +109,7 @@ export function UnifiedLoginView({
         return;
       }
 
+      await refreshProfile();
       router.push(nextPath);
     } catch (err: unknown) {
       setError(
@@ -109,6 +122,7 @@ export function UnifiedLoginView({
 
   const handleGoogleSignIn = async () => {
     setError('');
+    setNeedsOwnerSignup(false);
     if (!isFirebaseConfigured || !auth || !db) {
       setError('Firebase is not configured in .env.local.');
       return;
@@ -122,43 +136,25 @@ export function UnifiedLoginView({
       const snap = await getDoc(userRef);
 
       if (role === 'owner') {
-        if (snap.exists()) {
-          const existingRole = snap.data()?.role;
-          if (existingRole !== 'owner' && existingRole !== 'admin') {
-            await signOut(auth);
-            setError(
-              'This Google account is registered as a Student. Please switch to the Student tab or use another account for Owner Portal.'
-            );
-            return;
-          }
-          router.push('/owner/dashboard');
+        if (!snap.exists()) {
+          await signOut(auth);
+          setNeedsOwnerSignup(true);
+          setError(
+            'No Owner account found for this Google account. You must sign up first before signing in as an Owner.'
+          );
           return;
         }
 
-        const ownerName = cred.user.displayName || 'Property Owner';
-        const ownerEmail = cred.user.email || '';
-        const now = new Date().toISOString();
+        const existingRole = snap.data()?.role;
+        if (existingRole !== 'owner' && existingRole !== 'admin') {
+          await signOut(auth);
+          setError(
+            'This Google account is registered as a Student. Please switch to the Student tab or use another account to register for Owner Portal.'
+          );
+          return;
+        }
 
-        await setDoc(userRef, {
-          uid: cred.user.uid,
-          name: ownerName,
-          email: ownerEmail,
-          phone: '',
-          city: 'Vijayapura',
-          role: 'owner',
-          profileCompleted: true,
-          createdAt: now,
-        });
-        await setDoc(doc(db, 'owner_profiles', cred.user.uid), {
-          uid: cred.user.uid,
-          ownerName,
-          businessName: `${ownerName} Properties`,
-          email: ownerEmail,
-          phone: '',
-          city: 'Vijayapura',
-          verificationStatus: 'Pending',
-          createdAt: now,
-        });
+        await refreshProfile();
         router.push('/owner/dashboard');
         return;
       }
@@ -173,6 +169,7 @@ export function UnifiedLoginView({
           profileCompleted: false,
           createdAt: new Date().toISOString(),
         });
+        await refreshProfile();
         router.push('/profile/setup');
         return;
       }
@@ -186,6 +183,7 @@ export function UnifiedLoginView({
         return;
       }
 
+      await refreshProfile();
       router.push(data?.profileCompleted ? nextPath : '/profile/setup');
     } catch (err: unknown) {
       setError(
@@ -264,7 +262,7 @@ export function UnifiedLoginView({
           <GoogleIcon className="h-4 w-4" />
           {role === 'student'
             ? 'Continue with Google'
-            : 'Continue with Google (Owner)'}
+            : 'Sign in with Google (Owner)'}
         </Button>
 
         <div className="my-4 flex items-center gap-3 text-xs text-[#777F79]">
@@ -275,7 +273,15 @@ export function UnifiedLoginView({
 
         {error && (
           <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-            {error}
+            <p>{error}</p>
+            {needsOwnerSignup && (
+              <Link
+                href="/owner/register"
+                className="mt-2 inline-block font-bold text-[#174B3B] underline hover:text-[#10372C]"
+              >
+                Register Property Account →
+              </Link>
+            )}
           </div>
         )}
 
