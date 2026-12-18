@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { addDoc, collection } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc } from 'firebase/firestore';
 import {
   ArrowLeft,
   ArrowRight,
@@ -220,6 +220,18 @@ export default function AddPropertyWizardPage() {
     let createdId: string | undefined;
     if (isFirebaseConfigured && db && user) {
       try {
+        const userSnap = await getDoc(doc(db, 'users', user.uid));
+        const dbRole = userSnap.exists()
+          ? String(userSnap.data()?.role ?? 'none')
+          : 'missing';
+        if (dbRole !== 'owner' && dbRole !== 'admin') {
+          setValidationError(
+            `Cannot publish listing: your account (${user.email || user.uid}) has Firestore role "${dbRole}" instead of "owner". Please sign out and register a new Property Owner account on Register Property Account.`
+          );
+          setPublishing(false);
+          return;
+        }
+
         const httpsPhotos = payload.photos
           .filter((u) => isSafeHttpsUrl(u) && u.length <= 1000)
           .slice(0, 10);
@@ -229,20 +241,24 @@ export default function AddPropertyWizardPage() {
             : [
                 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80',
               ];
-        const ref = await addDoc(collection(db, 'properties'), {
+        const cleanPayload = {
           ...payload,
           photos: firestorePhotos,
-        });
+          createdAt: new Date().toISOString().slice(0, 19) + 'Z',
+        };
+        const ref = await addDoc(collection(db, 'properties'), cleanPayload);
         createdId = ref.id;
       } catch (err: unknown) {
         const code =
           typeof err === 'object' && err && 'code' in err
             ? String((err as { code?: string }).code)
             : '';
+        const msg = err instanceof Error ? err.message : String(err);
+        const diag = `role=${profile?.role ?? 'unknown'}, nameLen=${cleanName.length}, phoneLen=${cleanPhone.length}, pin=${cleanPincode}, beds=${safeTotalBeds}, rent=${safeMonthlyRent}, rules=${safeRules.length}, facs=${payload.facilities.length}`;
         setValidationError(
           code === 'permission-denied'
-            ? 'Your listing could not be saved because your Owner account role or property fields failed database permission checks. Please ensure you registered as an Owner and check all fields.'
-            : 'Failed to publish listing to database. Please check your connection and try again.'
+            ? `Database permission denied (${msg}). Details: [${diag}]. Ensure Firestore rules from firestore.rules are published on database "${process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID || '(default)'}".`
+            : `Failed to publish listing (${code || 'error'}: ${msg}).`
         );
         setPublishing(false);
         return;
