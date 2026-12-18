@@ -111,6 +111,10 @@ export default function AddPropertyWizardPage() {
 
   const submitListing = async (listingStatus: ListingStatus) => {
     setValidationError('');
+    if (!user) {
+      setValidationError('Please sign in with an Owner account to publish listings.');
+      return;
+    }
     if (!name.trim() || !city.trim() || !locality.trim() || !pincode.trim()) {
       setValidationError('Property Name, City, Locality, and PIN Code are required.');
       return;
@@ -124,7 +128,7 @@ export default function AddPropertyWizardPage() {
 
     const payload = {
       name: name.trim(),
-      ownerId: user?.uid || 'own-local',
+      ownerId: user.uid,
       ownerName: ownerName.trim() || 'Property Owner',
       ownerPhone: ownerPhone.trim() || '+91 98000 00000',
       type,

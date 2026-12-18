@@ -32,7 +32,7 @@ export default function EditPropertyPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { properties, updateProperty } = useApp();
-  const { user, guestRole } = useAuth();
+  const { user } = useAuth();
 
   const property = properties.find((p) => p.id === params.id);
 
@@ -73,8 +73,8 @@ export default function EditPropertyPage() {
     );
   }
 
-  // Strict ownership check: only the property's owner (or guest owner in local preview) may edit
-  const isForeignOwned = !canManageProperty(property, user?.uid, guestRole);
+  // Strict ownership check: only the respective owner may edit their own property
+  const isForeignOwned = !canManageProperty(property, user?.uid);
 
   if (isForeignOwned) {
     return (

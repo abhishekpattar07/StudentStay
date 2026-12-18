@@ -32,7 +32,7 @@ export default function OwnerEnquiriesPage() {
     updateEnquiryOwnerState,
     convertEnquiryToBooking,
   } = useApp();
-  const { user, guestRole } = useAuth();
+  const { user } = useAuth();
   const userUid = user?.uid;
 
   const [tab, setTab] = useState<Tab>('All');
@@ -44,14 +44,14 @@ export default function OwnerEnquiriesPage() {
   const ownerPropIds = useMemo(
     () =>
       new Set(
-        getScopedOwnerProperties(properties, userUid, guestRole).map((p) => p.id)
+        getScopedOwnerProperties(properties, userUid).map((p) => p.id)
       ),
-    [properties, userUid, guestRole]
+    [properties, userUid]
   );
 
   const scopedEnquiries = useMemo(
-    () => getScopedOwnerItems(enquiries, ownerPropIds, userUid, guestRole),
-    [enquiries, ownerPropIds, userUid, guestRole]
+    () => getScopedOwnerItems(enquiries, ownerPropIds, userUid),
+    [enquiries, ownerPropIds, userUid]
   );
 
   const filtered = scopedEnquiries.filter(

@@ -18,11 +18,12 @@ export default function OwnerRoomsPage() {
     updateRoomInProperty,
     deleteRoomFromProperty,
   } = useApp();
-  const { user, guestRole } = useAuth();
+  const { user } = useAuth();
+  const userUid = user?.uid;
 
   const ownerProperties = useMemo(
-    () => getScopedOwnerProperties(properties, user?.uid, guestRole),
-    [properties, user?.uid, guestRole]
+    () => getScopedOwnerProperties(properties, userUid),
+    [properties, userUid]
   );
 
   const initialId =

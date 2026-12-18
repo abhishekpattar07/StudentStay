@@ -347,20 +347,20 @@ export function UnifiedLoginView({
           </Button>
         </form>
 
-        <Button
-          type="button"
-          variant="outline"
-          fullWidth
-          className="mt-2.5 bg-[#FAF7F0]"
-          onClick={() => {
-            continueAsGuest(role);
-            router.push(role === 'owner' ? '/owner/dashboard' : nextPath);
-          }}
-        >
-          {role === 'student'
-            ? 'Continue as Guest (Student)'
-            : 'Continue as Guest (Owner)'}
-        </Button>
+        {role === 'student' && (
+          <Button
+            type="button"
+            variant="outline"
+            fullWidth
+            className="mt-2.5 bg-[#FAF7F0]"
+            onClick={() => {
+              continueAsGuest('student');
+              router.push(nextPath);
+            }}
+          >
+            Continue as Guest (Student)
+          </Button>
+        )}
 
         <p className="mt-5 text-center text-xs text-[#777F79]">
           {role === 'student' ? (

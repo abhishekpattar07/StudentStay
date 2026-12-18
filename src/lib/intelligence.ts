@@ -217,56 +217,38 @@ export function isSafeHttpsUrl(value: string): boolean {
 
 /**
  * Scope Owner Portal property lists strictly to the signed-in owner's UID.
- * In Guest Owner preview mode (unauthenticated), expose only local guest-session
- * listings and sample demos — never another real owner's database properties.
+ * Demo properties and other owners' properties are never returned here.
  */
 export function getScopedOwnerProperties(
   properties: Property[],
-  userUid: string | null | undefined,
-  guestRole: 'student' | 'owner' | null
+  userUid: string | null | undefined
 ): Property[] {
-  if (userUid) {
-    return properties.filter((p) => p.ownerId === userUid);
-  }
-  if (guestRole === 'owner') {
-    return properties.filter((p) => p.ownerId === 'own-local' || p.isDemo);
-  }
-  return [];
+  if (!userUid) return [];
+  return properties.filter((p) => p.ownerId === userUid && !p.isDemo);
 }
 
 /**
- * Scope Owner Portal enquiries/bookings cleanly to properties owned by the
- * active signed-in owner (or Guest Owner preview mode).
+ * Scope Owner Portal enquiries/bookings strictly to the signed-in owner.
  */
 export function getScopedOwnerItems<
   T extends { ownerId?: string; propertyId: string },
 >(
   items: T[],
   ownerPropertyIds: Set<string>,
-  userUid: string | null | undefined,
-  guestRole: 'student' | 'owner' | null
+  userUid: string | null | undefined
 ): T[] {
-  if (userUid) {
-    return items.filter(
-      (item) => item.ownerId === userUid || ownerPropertyIds.has(item.propertyId)
-    );
-  }
-  return guestRole === 'owner' ? items : [];
+  if (!userUid) return [];
+  return items.filter(
+    (item) => item.ownerId === userUid || ownerPropertyIds.has(item.propertyId)
+  );
 }
 
 /**
- * Verify whether the active owner (or guest preview session) may modify a property.
+ * Verify whether the signed-in owner owns and may edit/manage a property.
  */
 export function canManageProperty(
   property: Property,
-  userUid: string | null | undefined,
-  guestRole: 'student' | 'owner' | null
+  userUid: string | null | undefined
 ): boolean {
-  if (userUid) {
-    return property.ownerId === userUid;
-  }
-  if (guestRole === 'owner') {
-    return property.ownerId === 'own-local' || Boolean(property.isDemo);
-  }
-  return false;
+  return Boolean(userUid && property.ownerId === userUid && !property.isDemo);
 }

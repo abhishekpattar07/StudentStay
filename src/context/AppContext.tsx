@@ -22,7 +22,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
-import { isSafeHttpsUrl } from '@/lib/intelligence';
+import { canManageProperty, isSafeHttpsUrl } from '@/lib/intelligence';
 import { useAuth } from '@/context/AuthContext';
 import {
   SEED_COLLEGES,
@@ -170,6 +170,13 @@ const STORAGE_KEYS = {
   supportTickets: 'studentstay_support_tickets',
   language: 'studentstay_language',
 };
+
+function createLocalId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
+  }
+  return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function readStorage<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -748,6 +755,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ): { ok: boolean; error?: string } => {
     const target = bookings.find((b) => b.id === bookingId);
     if (!target) return { ok: false, error: 'Booking not found.' };
+    if (!isOwnedProperty(target.propertyId) && target.ownerId !== user?.uid) {
+      return { ok: false, error: 'Only the property owner can manage this booking.' };
+    }
 
     if (action === 'reject') {
       setBookings((prev) => {
@@ -859,6 +869,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const replyEnquiry = (id: string, reply: string, scheduleVisit?: boolean) => {
+    const existing = enquiries.find((e) => e.id === id);
+    if (!existing || (!isOwnedProperty(existing.propertyId) && existing.ownerId !== user?.uid)) {
+      return;
+    }
     const nextStatus = scheduleVisit ? 'Visit Scheduled' : 'Responded';
     setEnquiries((prev) => {
       const next = prev.map((e) =>
@@ -867,8 +881,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       writeStorage(STORAGE_KEYS.enquiries, next);
       return next;
     });
-    const existing = enquiries.find((e) => e.id === id);
-    if (user && isFirebaseConfigured && db && existing?.persistedToFirestore) {
+    if (user && isFirebaseConfigured && db && existing.persistedToFirestore) {
       updateDoc(doc(db, 'enquiries', id), {
         ownerReply: reply,
         status: nextStatus,
@@ -886,13 +899,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     id: string,
     updates: Partial<Pick<Enquiry, 'status' | 'ownerReply' | 'ownerNotes'>>
   ) => {
+    const existing = enquiries.find((e) => e.id === id);
+    if (!existing || (!isOwnedProperty(existing.propertyId) && existing.ownerId !== user?.uid)) {
+      return;
+    }
     setEnquiries((prev) => {
       const next = prev.map((e) => (e.id === id ? { ...e, ...updates } : e));
       writeStorage(STORAGE_KEYS.enquiries, next);
       return next;
     });
-    const existing = enquiries.find((e) => e.id === id);
-    if (user && isFirebaseConfigured && db && existing?.persistedToFirestore) {
+    if (user && isFirebaseConfigured && db && existing.persistedToFirestore) {
       updateDoc(doc(db, 'enquiries', id), {
         ...updates,
         updatedAt: new Date().toISOString(),
@@ -902,14 +918,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const convertEnquiryToBooking = (enquiryId: string, moveInDate: string) => {
     const enq = enquiries.find((e) => e.id === enquiryId);
-    if (!enq) return;
+    if (!enq || (!isOwnedProperty(enq.propertyId) && enq.ownerId !== user?.uid)) {
+      return;
+    }
     const prop = properties.find((p) => p.id === enq.propertyId);
     const room =
       prop?.roomTypes.find((r) => r.sharing === enq.sharingPreference) ??
       prop?.roomTypes[0];
 
     const newBooking: BookingRequest = {
-      id: `bk-${Date.now()}`,
+      id: createLocalId('bk'),
       propertyId: enq.propertyId,
       propertyName: enq.propertyName,
       sharing: room?.sharing ?? enq.sharingPreference,
@@ -1099,6 +1117,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const isOwnedProperty = (propertyId: string) => {
+    const target = properties.find((p) => p.id === propertyId);
+    return target && canManageProperty(target, user?.uid) ? target : undefined;
+  };
+
   const canPersistProperty = (id: string) =>
     Boolean(
       user &&
@@ -1168,6 +1191,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateProperty = (id: string, updates: Partial<Property>) => {
+    if (!isOwnedProperty(id)) return;
     setProperties((prev) => {
       const next = prev.map((p) =>
         p.id === id
@@ -1184,11 +1208,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setListingStatus = (id: string, status: ListingStatus) => {
-    const target = properties.find((p) => p.id === id);
+    const target = isOwnedProperty(id);
+    if (!target) return;
     const updatedRooms =
-      target && status === 'Full'
+      status === 'Full'
         ? target.roomTypes.map((r) => ({ ...r, availableBeds: 0 }))
-        : target?.roomTypes;
+        : target.roomTypes;
 
     setProperties((prev) => {
       const next = prev.map((p) =>
@@ -1215,12 +1240,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const duplicateProperty = (id: string) => {
+    if (!user || !isOwnedProperty(id)) return;
     setProperties((prev) => {
       const source = prev.find((p) => p.id === id);
-      if (!source) return prev;
+      if (!source || !canManageProperty(source, user.uid)) return prev;
       const copy: Property = {
         ...source,
         id: `pg-${Date.now()}`,
+        ownerId: user.uid,
         name: `${source.name} (Copy)`,
         listingStatus: 'Draft',
         verificationStatus: 'Pending',
@@ -1236,6 +1263,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeProperty = (id: string) => {
+    if (!isOwnedProperty(id)) return;
     setProperties((prev) => {
       const next = prev.filter((p) => p.id !== id);
       persistCustomProperties(next);
@@ -1264,7 +1292,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       maintenanceBeds: safeMaint,
       availableBeds: safeAvail,
     };
-    const target = properties.find((p) => p.id === propertyId);
+    const target = isOwnedProperty(propertyId);
+    if (!target) return;
 
     setProperties((prev) => {
       const next = prev.map((p) => {
@@ -1312,7 +1341,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
-    const target = properties.find((p) => p.id === propertyId);
+    const target = isOwnedProperty(propertyId);
+    if (!target) return;
     setProperties((prev) => {
       const next = prev.map((p) =>
         p.id === propertyId
@@ -1326,16 +1356,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       persistCustomProperties(next);
       return next;
     });
-    if (target) {
-      syncPropertyToFirestore(propertyId, {
-        roomTypes: computeUpdatedRooms(target.roomTypes),
-        lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
-      });
-    }
+    syncPropertyToFirestore(propertyId, {
+      roomTypes: computeUpdatedRooms(target.roomTypes),
+      lastAvailabilityUpdate: new Date().toISOString().slice(0, 10),
+    });
   };
 
   const deleteRoomFromProperty = (propertyId: string, roomId: string) => {
-    const target = properties.find((p) => p.id === propertyId);
+    const target = isOwnedProperty(propertyId);
+    if (!target) return;
     setProperties((prev) => {
       const next = prev.map((p) =>
         p.id === propertyId
@@ -1377,7 +1406,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             }
           : r
       );
-    const target = properties.find((p) => p.id === propertyId);
+    const target = isOwnedProperty(propertyId);
+    if (!target) return;
     setProperties((prev) => {
       const next = prev.map((p) =>
         p.id === propertyId
@@ -1479,6 +1509,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     reviewId: string,
     reply: string
   ) => {
+    if (!isOwnedProperty(propertyId)) return;
     setProperties((prev) =>
       prev.map((p) =>
         p.id === propertyId

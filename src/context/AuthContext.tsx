@@ -28,12 +28,12 @@ export interface StudentUserProfile {
   profileCompleted?: boolean;
 }
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: User | null;
   profile: StudentUserProfile | null;
-  guestRole: 'student' | 'owner' | null;
+  guestRole: 'student' | null;
   loading: boolean;
-  continueAsGuest: (role: 'student' | 'owner') => void;
+  continueAsGuest: (role?: 'student') => void;
   refreshProfile: () => Promise<void>;
   updateProfile: (data: Partial<StudentUserProfile>) => Promise<void>;
   signOut: () => Promise<void>;
@@ -56,7 +56,7 @@ function omitUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [guestRole, setGuestRole] = useState<'student' | 'owner' | null>(null);
+  const [guestRole, setGuestRole] = useState<'student' | null>(null);
   const [profile, setProfile] = useState<StudentUserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -98,8 +98,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const savedRole =
         window.localStorage.getItem(GUEST_ROLE_KEY) ||
         window.sessionStorage.getItem(GUEST_ROLE_KEY);
-      if (savedRole === 'student' || savedRole === 'owner') {
-        setGuestRole(savedRole);
+      if (savedRole === 'student') {
+        setGuestRole('student');
       }
       try {
         const raw = window.localStorage.getItem(GUEST_PROFILE_KEY);
@@ -184,9 +184,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(merged);
   };
 
-  const continueAsGuest = (role: 'student' | 'owner') => {
-    setGuestRole(role);
-    if (profile && profile.role !== role) {
+  const continueAsGuest = (role: 'student' = 'student') => {
+    setGuestRole('student');
+    if (profile && profile.role !== 'student') {
       setProfile(null);
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem(GUEST_PROFILE_KEY);

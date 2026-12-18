@@ -53,7 +53,8 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
     markChatThreadRead,
     subscribeToThreadMessages,
   } = useApp();
-  const { user, guestRole } = useAuth();
+  const { user } = useAuth();
+  const userUid = user?.uid;
 
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(
     threadParam
@@ -74,25 +75,25 @@ export function ChatWorkspace({ role }: { role: 'student' | 'owner' }) {
     [properties]
   );
 
-  // Scope visible threads cleanly per portal
+  // Scope visible threads strictly per portal & respective owner
   const scopedThreads = useMemo(() => {
     if (role === 'owner') {
-      if (user && guestRole !== 'owner') {
-        const ownedPropIds = new Set(
-          properties.filter((p) => p.ownerId === user.uid).map((p) => p.id)
-        );
-        return chatThreads.filter(
-          (t) => t.ownerId === user.uid || ownedPropIds.has(t.propertyId)
-        );
-      }
-      return chatThreads;
+      if (!userUid) return [];
+      const ownedPropIds = new Set(
+        properties
+          .filter((p) => p.ownerId === userUid && !p.isDemo)
+          .map((p) => p.id)
+      );
+      return chatThreads.filter(
+        (t) => t.ownerId === userUid || ownedPropIds.has(t.propertyId)
+      );
     }
 
-    if (user) {
-      return chatThreads.filter((t) => t.studentId === user.uid);
+    if (userUid) {
+      return chatThreads.filter((t) => t.studentId === userUid);
     }
     return chatThreads;
-  }, [chatThreads, properties, role, user, guestRole]);
+  }, [chatThreads, properties, role, userUid]);
 
   // Auto-open or create thread when navigated from /property/[id] with ?property=
   useEffect(() => {

@@ -24,12 +24,12 @@ import { EmptyState } from '@/components/ui/States';
 
 export function OwnerDashboardView() {
   const { properties, enquiries, bookings, updateBedAvailability } = useApp();
-  const { user, guestRole } = useAuth();
+  const { user } = useAuth();
   const userUid = user?.uid;
 
   const ownerProperties = useMemo(
-    () => getScopedOwnerProperties(properties, userUid, guestRole),
-    [properties, userUid, guestRole]
+    () => getScopedOwnerProperties(properties, userUid),
+    [properties, userUid]
   );
 
   const ownerPropIds = useMemo(
@@ -38,13 +38,13 @@ export function OwnerDashboardView() {
   );
 
   const ownerEnquiries = useMemo(
-    () => getScopedOwnerItems(enquiries, ownerPropIds, userUid, guestRole),
-    [enquiries, ownerPropIds, userUid, guestRole]
+    () => getScopedOwnerItems(enquiries, ownerPropIds, userUid),
+    [enquiries, ownerPropIds, userUid]
   );
 
   const ownerBookings = useMemo(
-    () => getScopedOwnerItems(bookings, ownerPropIds, userUid, guestRole),
-    [bookings, ownerPropIds, userUid, guestRole]
+    () => getScopedOwnerItems(bookings, ownerPropIds, userUid),
+    [bookings, ownerPropIds, userUid]
   );
 
   const metrics = useMemo(() => {

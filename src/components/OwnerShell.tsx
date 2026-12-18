@@ -47,8 +47,7 @@ const SIDEBAR_LINKS = [
 export function OwnerShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { chatThreads } = useApp();
-  const { user, profile, guestRole, loading, continueAsGuest, signOut } =
-    useAuth();
+  const { user, profile, loading, signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const unreadOwnerChats = chatThreads.reduce((s, t) => s + t.unreadByOwner, 0);
 
@@ -91,9 +90,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const isGuestOwner = !user && guestRole === 'owner';
-
-  if (!user && !isGuestOwner) {
+  if (!user) {
     return (
       <div className="mx-auto max-w-md py-12">
         <div className="rounded-3xl border border-[#E9EAE6] bg-white p-8 text-center shadow-sm">
@@ -104,8 +101,8 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
             Owner Sign-In Required
           </h1>
           <p className="mt-2 text-sm text-[#777F79]">
-            Sign in with your Property Owner account or continue as a Guest
-            Owner to explore the dashboard.
+            Sign in with your Property Owner account or register a free account
+            to manage your listings, rooms, and student enquiries.
           </p>
           <div className="mt-6 space-y-2.5">
             <Link href="/login?role=owner" className="block">
@@ -118,14 +115,6 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
                 Register Free Owner Account
               </Button>
             </Link>
-            <Button
-              type="button"
-              variant="outline"
-              fullWidth
-              onClick={() => continueAsGuest('owner')}
-            >
-              Continue as Guest Owner
-            </Button>
           </div>
         </div>
       </div>
@@ -177,8 +166,8 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
               StudentStay <span className="text-[#174B3B]">Owner Portal</span>
             </div>
             <div className="text-[11px] text-[#777F79]">
-              {profile?.name || user?.email || 'Guest Owner (Preview Mode)'} •
-              Free Partner Account
+              {profile?.name || user?.email || 'Property Owner'} • Free Partner
+              Account
             </div>
           </div>
         </Link>

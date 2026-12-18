@@ -20,20 +20,20 @@ import { EmptyState } from '@/components/ui/States';
 
 export default function OwnerBookingsPage() {
   const { properties, bookings, processBookingAllocation } = useApp();
-  const { user, guestRole } = useAuth();
+  const { user } = useAuth();
   const userUid = user?.uid;
 
   const ownerPropIds = useMemo(
     () =>
       new Set(
-        getScopedOwnerProperties(properties, userUid, guestRole).map((p) => p.id)
+        getScopedOwnerProperties(properties, userUid).map((p) => p.id)
       ),
-    [properties, userUid, guestRole]
+    [properties, userUid]
   );
 
   const scopedBookings = useMemo(
-    () => getScopedOwnerItems(bookings, ownerPropIds, userUid, guestRole),
-    [bookings, ownerPropIds, userUid, guestRole]
+    () => getScopedOwnerItems(bookings, ownerPropIds, userUid),
+    [bookings, ownerPropIds, userUid]
   );
 
   const [roomPick, setRoomPick] = useState<Record<string, string>>({});

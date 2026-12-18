@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   IndianRupee,
@@ -10,6 +10,11 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import {
+  getScopedOwnerItems,
+  getScopedOwnerProperties,
+} from '@/lib/intelligence';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 
@@ -39,34 +44,40 @@ interface StaffItem {
 
 export default function OwnerTenantsPage() {
   const { properties, bookings } = useApp();
+  const { user } = useAuth();
+  const userUid = user?.uid;
+
+  const ownerProperties = useMemo(
+    () => getScopedOwnerProperties(properties, userUid),
+    [properties, userUid]
+  );
+  const ownerPropIds = useMemo(
+    () => new Set(ownerProperties.map((p) => p.id)),
+    [ownerProperties]
+  );
+  const ownerBookings = useMemo(
+    () => getScopedOwnerItems(bookings, ownerPropIds, userUid),
+    [bookings, ownerPropIds, userUid]
+  );
 
   // Derive active tenants from confirmed bookings + allow owner to add tenants
   const [customTenants, setCustomTenants] = useState<TenantItem[]>([]);
   const [paidIds, setPaidIds] = useState<Record<string, string>>({});
 
   const [tName, setTName] = useState('');
-  const [tProp, setTProp] = useState(properties[0]?.name ?? '');
+  const [tProp, setTProp] = useState(ownerProperties[0]?.name ?? '');
   const [tBed, setTBed] = useState('');
   const [tRent, setTRent] = useState(6500);
 
-  const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([
-    {
-      id: 'mnt-1',
-      propertyName: properties[0]?.name ?? 'Property',
-      issue: 'Wi-Fi router check on 2nd floor',
-      status: 'Open',
-    },
-  ]);
+  const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([]);
   const [newIssue, setNewIssue] = useState('');
 
-  const [staff, setStaff] = useState<StaffItem[]>([
-    { id: 'st-1', name: 'Manjunath K', role: 'Warden', phone: '+91 98450 00112' },
-  ]);
+  const [staff, setStaff] = useState<StaffItem[]>([]);
   const [staffName, setStaffName] = useState('');
   const [staffRole, setStaffRole] = useState('Warden');
   const [staffPhone, setStaffPhone] = useState('');
 
-  const confirmedTenants: TenantItem[] = bookings
+  const confirmedTenants: TenantItem[] = ownerBookings
     .filter((b) => b.status === 'Confirmed')
     .map((b) => ({
       id: b.id,
@@ -87,7 +98,7 @@ export default function OwnerTenantsPage() {
       {
         id: `ten-${Date.now()}`,
         name: tName.trim(),
-        propertyName: tProp || properties[0]?.name || 'Property',
+        propertyName: tProp || ownerProperties[0]?.name || 'My Property',
         bedLabel: tBed.trim(),
         monthlyRent: tRent,
         rentStatus: 'Pending',

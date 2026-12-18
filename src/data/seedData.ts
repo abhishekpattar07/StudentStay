@@ -103,7 +103,7 @@ export const SEED_PROPERTIES: Property[] = [
   {
     id: 'pg-vij-1',
     name: 'Basaveshwar Student Residency (Demo)',
-    ownerId: 'own-v1',
+    ownerId: 'demo-owner-1',
     ownerName: 'Shivakumar Patil',
     ownerPhone: '+91 94481 22334',
     type: 'PG',
@@ -169,7 +169,7 @@ export const SEED_PROPERTIES: Property[] = [
   {
     id: 'pg-2',
     name: 'Lakshmi Blossom Girls Hostel (Demo)',
-    ownerId: 'own-2',
+    ownerId: 'demo-owner-2',
     ownerName: 'Sunita Kulkarni',
     ownerPhone: '+91 99001 44556',
     type: 'Hostel',

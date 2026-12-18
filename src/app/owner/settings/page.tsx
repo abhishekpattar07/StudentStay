@@ -1,19 +1,44 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { BarChart3, CheckCircle2, Settings } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import {
+  getScopedOwnerItems,
+  getScopedOwnerProperties,
+} from '@/lib/intelligence';
 import { Button } from '@/components/ui/Button';
 
 export default function OwnerSettingsPage() {
   const { properties, enquiries, bookings } = useApp();
+  const { user } = useAuth();
+  const userUid = user?.uid;
+
+  const ownerProperties = useMemo(
+    () => getScopedOwnerProperties(properties, userUid),
+    [properties, userUid]
+  );
+  const ownerPropIds = useMemo(
+    () => new Set(ownerProperties.map((p) => p.id)),
+    [ownerProperties]
+  );
+  const ownerEnquiries = useMemo(
+    () => getScopedOwnerItems(enquiries, ownerPropIds, userUid),
+    [enquiries, ownerPropIds, userUid]
+  );
+  const ownerBookings = useMemo(
+    () => getScopedOwnerItems(bookings, ownerPropIds, userUid),
+    [bookings, ownerPropIds, userUid]
+  );
+
   const [enquiryPush, setEnquiryPush] = useState(true);
   const [autoReplyHint, setAutoReplyHint] = useState(
     'Thanks for contacting! Visiting hours are 10 AM – 7 PM.'
   );
   const [saved, setSaved] = useState(false);
 
-  const totalViews = properties.reduce((s, p) => s + p.viewCount, 0);
+  const totalViews = ownerProperties.reduce((s, p) => s + p.viewCount, 0);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-10">
@@ -43,13 +68,13 @@ export default function OwnerSettingsPage() {
           </div>
           <div className="rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4">
             <div className="font-heading text-2xl font-extrabold text-[#E87932]">
-              {enquiries.length}
+              {ownerEnquiries.length}
             </div>
             <div className="text-xs text-[#777F79]">Enquiries Received</div>
           </div>
           <div className="rounded-2xl border border-[#E9EAE6] bg-[#FAF7F0] p-4">
             <div className="font-heading text-2xl font-extrabold text-[#174B3B]">
-              {bookings.filter((b) => b.status === 'Confirmed').length}
+              {ownerBookings.filter((b) => b.status === 'Confirmed').length}
             </div>
             <div className="text-xs text-[#777F79]">Confirmed Bookings</div>
           </div>

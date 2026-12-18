@@ -30,13 +30,14 @@ export default function OwnerPropertiesPage() {
     duplicateProperty,
     removeProperty,
   } = useApp();
-  const { user, guestRole } = useAuth();
+  const { user } = useAuth();
+  const userUid = user?.uid;
   const [tab, setTab] = useState<TabFilter>('All');
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const ownerProperties = useMemo(
-    () => getScopedOwnerProperties(properties, user?.uid, guestRole),
-    [properties, user?.uid, guestRole]
+    () => getScopedOwnerProperties(properties, userUid),
+    [properties, userUid]
   );
 
   const filtered = ownerProperties.filter((p) => {
