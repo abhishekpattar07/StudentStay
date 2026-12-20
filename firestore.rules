@@ -289,15 +289,23 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Check if authenticated user has an admin custom claim (guarded for missing keys)
+    function hasAdminClaim() {
+      let tok = request.auth.token;
+      return ('admin' in tok && tok.admin == true) ||
+        ('role' in tok && tok.role == 'admin');
+    }
+
+    // Check if users/{uid} exists and its role is in allowedRoles (single cached doc read)
+    function hasUserDocRole(allowedRoles) {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) &&
+        get(path).data.get('role', '') in allowedRoles;
+    }
+
     // Check if user is an admin via trusted custom claims or server-managed role field
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        request.auth.token.role == 'admin' ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
-      );
+      return isAuthenticated() && (hasAdminClaim() || hasUserDocRole(['admin']));
     }
 
     // Validate single-segment Firestore document ID (prevents '/' path traversal)
@@ -310,20 +318,18 @@ service cloud.firestore {
         docId != "..";
     }
 
-    // Check if user has an Owner or Admin role in their users/{uid} document
+    // Check if user has an Owner or Admin role (custom claim or users/{uid}.role)
     function isOwnerOrAdminUser() {
-      return isAuthenticated() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['owner', 'admin'];
+      return isAuthenticated() && (hasAdminClaim() || hasUserDocRole(['owner', 'admin']));
     }
 
     // Check if user owns the referenced property document
     function isPropertyOwner(propertyId) {
+      let path = /databases/$(database)/documents/properties/$(propertyId);
       return isAuthenticated() &&
         isValidDocId(propertyId) &&
-        exists(/databases/$(database)/documents/properties/$(propertyId)) &&
-        get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid;
+        exists(path) &&
+        get(path).data.get('ownerId', '') == request.auth.uid;
     }
 
     // Verify UID hasn't been tampered with on create
@@ -354,19 +360,21 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
-    // Validate string length
-    function validStringLength(field, minLen, maxLen) {
-      return request.resource.data[field] is string &&
-        request.resource.data[field].size() >= minLen &&
-        request.resource.data[field].size() <= maxLen;
+    // Validate string value length directly (avoids repeated map lookups)
+    function isStr(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
     }
 
-    // Validate optional string (if present, must be string and within length)
-    function isValidOptionalString(field, minLen, maxLen) {
-      return !(field in request.resource.data) ||
-        (request.resource.data[field] is string &&
-         request.resource.data[field].size() >= minLen &&
-         request.resource.data[field].size() <= maxLen);
+    // Validate string length on a data map (reads data[field] once)
+    function validStringLength(data, field, minLen, maxLen) {
+      return isStr(data[field], minLen, maxLen);
+    }
+
+    // Validate optional string on a data map (reads data[field] at most once)
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isStr(data[field], minLen, maxLen);
     }
 
     // Validate URL format (strictly HTTPS only)
@@ -395,9 +403,14 @@ service cloud.firestore {
       return (val is timestamp) || isValidDateString(val);
     }
 
-    // Validate numeric value within inclusive bounds
+    // Validate numeric value within inclusive bounds (int or float; rejects NaN/Inf)
     function isNumberInRange(val, minVal, maxVal) {
-      return (val is int || val is float) && val >= minVal && val <= maxVal;
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    // Validate non-negative numeric value up to inclusive maxVal
+    function isNonNegNum(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
     }
 
     // Validate sharing enum
@@ -405,161 +418,126 @@ service cloud.firestore {
       return val in ['Single', 'Double', 'Triple', 'Four-Sharing'];
     }
 
-    // Validate list element helpers (bounded size + per-element checks without loops)
-    function isValidBoundedStringAt(listData, idx, minLen, maxLen) {
-      return listData.size() <= idx ||
-        (listData[idx] is string &&
-         listData[idx].size() >= minLen &&
-         listData[idx].size() <= maxLen);
+    // Validate non-empty list of non-empty strings using O(1) join + RE2-safe check.
+    // Note: non-string elements cause join() to error (fail-closed deny).
+    function isValidNonEmptyStringList(listData, minLen, maxLen) {
+      let sz = listData.size();
+      let joined = listData.join('\n');
+      return joined.size() >= sz * minLen + sz - 1 &&
+        joined.size() <= sz * maxLen + sz - 1 &&
+        joined.matches("^[^\\n\\r]+(\\n[^\\n\\r]+)*$");
     }
 
+    // Validate bounded list of strings (0..maxSize items) in O(1) expressions
     function isValidBoundedStringList(listData, maxSize, minLen, maxLen) {
       return listData is list &&
         listData.size() <= maxSize &&
-        isValidBoundedStringAt(listData, 0, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 1, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 2, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 3, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 4, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 5, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 6, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 7, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 8, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 9, minLen, maxLen);
-    }
-
-    function isValidBoundedStringList20(listData, maxSize, minLen, maxLen) {
-      return listData is list &&
-        listData.size() <= maxSize &&
-        isValidBoundedStringAt(listData, 0, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 1, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 2, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 3, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 4, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 5, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 6, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 7, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 8, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 9, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 10, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 11, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 12, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 13, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 14, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 15, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 16, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 17, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 18, minLen, maxLen) &&
-        isValidBoundedStringAt(listData, 19, minLen, maxLen);
+        (listData.size() == 0 || isValidNonEmptyStringList(listData, minLen, maxLen));
     }
 
     function isValidSavedSearchItem(item) {
+      let k = item.keys();
       return item is map &&
-        item.keys().hasOnly(['id', 'label', 'query']) &&
-        item.keys().hasAll(['id', 'label', 'query']) &&
-        item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
-        item.label is string && item.label.size() >= 1 && item.label.size() <= 200 &&
-        item.query is string && item.query.size() <= 300;
+        k.hasOnly(['id', 'label', 'query']) &&
+        k.size() == 3 &&
+        isStr(item.id, 1, 64) &&
+        isStr(item.label, 1, 200) &&
+        isStr(item.query, 0, 300);
     }
 
-    function isValidSavedSearchAt(listData, idx) {
-      return listData.size() <= idx || isValidSavedSearchItem(listData[idx]);
+    function isValidSavedSearchAt(listData, sz, idx) {
+      return sz <= idx || isValidSavedSearchItem(listData[idx]);
+    }
+
+    function isValidSavedSearchesListChecked(listData) {
+      let sz = listData.size();
+      return sz <= 20 &&
+        isValidSavedSearchAt(listData, sz, 0) &&
+        isValidSavedSearchAt(listData, sz, 1) &&
+        isValidSavedSearchAt(listData, sz, 2) &&
+        isValidSavedSearchAt(listData, sz, 3) &&
+        isValidSavedSearchAt(listData, sz, 4) &&
+        isValidSavedSearchAt(listData, sz, 5) &&
+        isValidSavedSearchAt(listData, sz, 6) &&
+        isValidSavedSearchAt(listData, sz, 7) &&
+        isValidSavedSearchAt(listData, sz, 8) &&
+        isValidSavedSearchAt(listData, sz, 9) &&
+        isValidSavedSearchAt(listData, sz, 10) &&
+        isValidSavedSearchAt(listData, sz, 11) &&
+        isValidSavedSearchAt(listData, sz, 12) &&
+        isValidSavedSearchAt(listData, sz, 13) &&
+        isValidSavedSearchAt(listData, sz, 14) &&
+        isValidSavedSearchAt(listData, sz, 15) &&
+        isValidSavedSearchAt(listData, sz, 16) &&
+        isValidSavedSearchAt(listData, sz, 17) &&
+        isValidSavedSearchAt(listData, sz, 18) &&
+        isValidSavedSearchAt(listData, sz, 19);
     }
 
     function isValidSavedSearchesList(listData) {
-      return listData is list &&
-        listData.size() <= 20 &&
-        isValidSavedSearchAt(listData, 0) &&
-        isValidSavedSearchAt(listData, 1) &&
-        isValidSavedSearchAt(listData, 2) &&
-        isValidSavedSearchAt(listData, 3) &&
-        isValidSavedSearchAt(listData, 4) &&
-        isValidSavedSearchAt(listData, 5) &&
-        isValidSavedSearchAt(listData, 6) &&
-        isValidSavedSearchAt(listData, 7) &&
-        isValidSavedSearchAt(listData, 8) &&
-        isValidSavedSearchAt(listData, 9) &&
-        isValidSavedSearchAt(listData, 10) &&
-        isValidSavedSearchAt(listData, 11) &&
-        isValidSavedSearchAt(listData, 12) &&
-        isValidSavedSearchAt(listData, 13) &&
-        isValidSavedSearchAt(listData, 14) &&
-        isValidSavedSearchAt(listData, 15) &&
-        isValidSavedSearchAt(listData, 16) &&
-        isValidSavedSearchAt(listData, 17) &&
-        isValidSavedSearchAt(listData, 18) &&
-        isValidSavedSearchAt(listData, 19);
+      return listData is list && isValidSavedSearchesListChecked(listData);
     }
 
-    function isValidPhotoAt(listData, idx) {
-      return listData.size() <= idx || isValidUrl(listData[idx]);
+    // Validate 1..10 HTTPS-only photo URLs in O(1) expressions (join fails closed on non-strings)
+    function isValidPhotoListChecked(listData) {
+      let sz = listData.size();
+      let joined = listData.join('\n');
+      return sz >= 1 && sz <= 10 &&
+        joined.size() <= sz * 1000 + sz - 1 &&
+        joined.matches("^https://[^\\s]+(\\nhttps://[^\\s]+)*$");
     }
 
     function isValidPhotoList(listData) {
-      return listData is list &&
-        listData.size() >= 1 &&
-        listData.size() <= 10 &&
-        isValidPhotoAt(listData, 0) &&
-        isValidPhotoAt(listData, 1) &&
-        isValidPhotoAt(listData, 2) &&
-        isValidPhotoAt(listData, 3) &&
-        isValidPhotoAt(listData, 4) &&
-        isValidPhotoAt(listData, 5) &&
-        isValidPhotoAt(listData, 6) &&
-        isValidPhotoAt(listData, 7) &&
-        isValidPhotoAt(listData, 8) &&
-        isValidPhotoAt(listData, 9);
+      return listData is list && isValidPhotoListChecked(listData);
     }
 
-    // Validate RoomTypeOption map structure
-    function isValidRoomType(room) {
-      return room is map &&
-        room.keys().hasOnly([
+    // Validate RoomTypeOption map structure (called after confirming room is map)
+    function isValidRoomTypeFields(r) {
+      let k = r.keys();
+      let total = r.get('totalBeds', -1);
+      let avail = r.get('availableBeds', -1);
+      let maint = r.get('maintenanceBeds', 0);
+      return k.hasOnly([
           'id', 'sharing', 'monthlyRent', 'foodCharge', 'electricityCharge',
           'maintenanceCharge', 'otherCharges', 'securityDeposit',
           'totalBeds', 'availableBeds', 'maintenanceBeds'
         ]) &&
-        room.keys().hasAll([
-          'id', 'sharing', 'monthlyRent', 'foodCharge', 'electricityCharge',
-          'maintenanceCharge', 'otherCharges', 'securityDeposit',
-          'totalBeds', 'availableBeds'
-        ]) &&
-        room.id is string && room.id.size() >= 1 && room.id.size() <= 64 &&
-        isValidSharing(room.sharing) &&
-        isNumberInRange(room.monthlyRent, 0, 200000) &&
-        isNumberInRange(room.foodCharge, 0, 100000) &&
-        isNumberInRange(room.electricityCharge, 0, 50000) &&
-        isNumberInRange(room.maintenanceCharge, 0, 50000) &&
-        isNumberInRange(room.otherCharges, 0, 50000) &&
-        isNumberInRange(room.securityDeposit, 0, 500000) &&
-        room.totalBeds is int && room.totalBeds >= 1 && room.totalBeds <= 1000 &&
-        room.availableBeds is int && room.availableBeds >= 0 && room.availableBeds <= room.totalBeds &&
-        (!('maintenanceBeds' in room) || (
-          room.maintenanceBeds is int &&
-          room.maintenanceBeds >= 0 &&
-          room.maintenanceBeds <= room.totalBeds &&
-          room.availableBeds + room.maintenanceBeds <= room.totalBeds
-        ));
+        (k.size() == 11 || (k.size() == 10 && !('maintenanceBeds' in r))) &&
+        isStr(r.id, 1, 64) &&
+        isValidSharing(r.sharing) &&
+        isNonNegNum(r.monthlyRent, 200000) &&
+        isNonNegNum(r.foodCharge, 100000) &&
+        isNonNegNum(r.electricityCharge, 50000) &&
+        isNonNegNum(r.maintenanceCharge, 50000) &&
+        isNonNegNum(r.otherCharges, 50000) &&
+        isNonNegNum(r.securityDeposit, 500000) &&
+        total is int && total >= 1 && total <= 1000 &&
+        avail is int && avail >= 0 && avail <= total &&
+        maint is int && maint >= 0 && avail + maint <= total;
     }
 
-    function isValidRoomTypeAt(listData, idx) {
-      return listData.size() <= idx || isValidRoomType(listData[idx]);
+    function isValidRoomType(room) {
+      return room is map && isValidRoomTypeFields(room);
+    }
+
+    // Nested short-circuiting avoids checking unused indices on 1..10 room types
+    function isValidRoomTypesListChecked(listData) {
+      let sz = listData.size();
+      return sz >= 1 && sz <= 10 &&
+        isValidRoomType(listData[0]) &&
+        (sz <= 1 || (isValidRoomType(listData[1]) &&
+        (sz <= 2 || (isValidRoomType(listData[2]) &&
+        (sz <= 3 || (isValidRoomType(listData[3]) &&
+        (sz <= 4 || (isValidRoomType(listData[4]) &&
+        (sz <= 5 || (isValidRoomType(listData[5]) &&
+        (sz <= 6 || (isValidRoomType(listData[6]) &&
+        (sz <= 7 || (isValidRoomType(listData[7]) &&
+        (sz <= 8 || (isValidRoomType(listData[8]) &&
+        (sz <= 9 || isValidRoomType(listData[9]))))))))))))))))));
     }
 
     function isValidRoomTypesList(listData) {
-      return listData is list &&
-        listData.size() >= 1 &&
-        listData.size() <= 10 &&
-        isValidRoomTypeAt(listData, 0) &&
-        isValidRoomTypeAt(listData, 1) &&
-        isValidRoomTypeAt(listData, 2) &&
-        isValidRoomTypeAt(listData, 3) &&
-        isValidRoomTypeAt(listData, 4) &&
-        isValidRoomTypeAt(listData, 5) &&
-        isValidRoomTypeAt(listData, 6) &&
-        isValidRoomTypeAt(listData, 7) &&
-        isValidRoomTypeAt(listData, 8) &&
-        isValidRoomTypeAt(listData, 9);
+      return listData is list && isValidRoomTypesListChecked(listData);
     }
 
     // ===============================================================
@@ -567,28 +545,29 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidUser(data, userId) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'uid', 'name', 'email', 'phone', 'city', 'college', 'course',
           'currentYear', 'budgetMax', 'genderPreference', 'role',
           'profileCompleted', 'favourites', 'recentlyViewed', 'recentSearches',
           'savedSearches', 'notificationPrefs', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields(['name', 'email', 'role']) &&
+        k.hasAll(['name', 'email', 'role']) &&
         (!('uid' in data) || (data.uid is string && data.uid == userId && data.uid.size() <= 128)) &&
-        validStringLength('name', 1, 100) &&
+        isStr(data.name, 1, 100) &&
         data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)) &&
-        isValidOptionalString('phone', 0, 20) &&
-        isValidOptionalString('city', 0, 80) &&
-        isValidOptionalString('college', 0, 150) &&
-        isValidOptionalString('course', 0, 150) &&
+        isValidOptionalString(data, 'phone', 0, 20) &&
+        isValidOptionalString(data, 'city', 0, 80) &&
+        isValidOptionalString(data, 'college', 0, 150) &&
+        isValidOptionalString(data, 'course', 0, 150) &&
         (!('currentYear' in data) || (data.currentYear is string && data.currentYear in ['1st', '2nd', '3rd', '4th', '5th', 'Other', ''])) &&
         (!('budgetMax' in data) || isNumberInRange(data.budgetMax, 0, 500000)) &&
         (!('genderPreference' in data) || data.genderPreference in ['Boys', 'Girls', 'Co-living']) &&
         data.role in ['student', 'owner', 'admin'] &&
         (!('profileCompleted' in data) || data.profileCompleted is bool) &&
         (!('favourites' in data) || (data.favourites is list && data.favourites.size() <= 100)) &&
-        (!('recentlyViewed' in data) || isValidBoundedStringList20(data.recentlyViewed, 20, 1, 128)) &&
-        (!('recentSearches' in data) || isValidBoundedStringList20(data.recentSearches, 20, 1, 200)) &&
+        (!('recentlyViewed' in data) || isValidBoundedStringList(data.recentlyViewed, 20, 1, 128)) &&
+        (!('recentSearches' in data) || isValidBoundedStringList(data.recentSearches, 20, 1, 200)) &&
         (!('savedSearches' in data) || isValidSavedSearchesList(data.savedSearches)) &&
         (!('notificationPrefs' in data) || (
           data.notificationPrefs is map &&
@@ -601,7 +580,8 @@ service cloud.firestore {
     }
 
     function isValidProperty(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'name', 'ownerId', 'ownerName', 'ownerPhone', 'type', 'gender',
           'city', 'state', 'locality', 'address', 'pincode', 'lat', 'lng',
           'nearbyCollegeIds', 'description', 'foodAvailable', 'mealTypes',
@@ -610,28 +590,22 @@ service cloud.firestore {
           'lastAvailabilityUpdate', 'viewCount', 'isDemo', 'reviews',
           'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
-          'name', 'ownerId', 'ownerName', 'ownerPhone', 'type', 'gender',
-          'city', 'locality', 'address', 'pincode', 'lat', 'lng',
-          'description', 'foodAvailable', 'photos', 'roomTypes',
-          'verificationStatus'
-        ]) &&
-        isValidOptionalString('id', 1, 128) &&
-        validStringLength('name', 2, 120) &&
-        validStringLength('ownerId', 1, 128) &&
-        validStringLength('ownerName', 1, 100) &&
-        validStringLength('ownerPhone', 5, 20) &&
+        (!('id' in data) || isStr(data.id, 1, 128)) &&
+        isStr(data.name, 2, 120) &&
+        isStr(data.ownerId, 1, 128) &&
+        isStr(data.ownerName, 1, 100) &&
+        isStr(data.ownerPhone, 5, 20) &&
         data.type in ['PG', 'Hostel', 'Co-living'] &&
         data.gender in ['Boys', 'Girls', 'Co-living'] &&
-        validStringLength('city', 1, 80) &&
-        isValidOptionalString('state', 0, 80) &&
-        validStringLength('locality', 1, 120) &&
-        validStringLength('address', 1, 250) &&
+        isStr(data.city, 1, 80) &&
+        (!('state' in data) || isStr(data.state, 0, 80)) &&
+        isStr(data.locality, 1, 120) &&
+        isStr(data.address, 1, 250) &&
         data.pincode is string && data.pincode.matches("^[0-9]{4,10}$") &&
         isNumberInRange(data.lat, -90, 90) &&
         isNumberInRange(data.lng, -180, 180) &&
         (!('nearbyCollegeIds' in data) || isValidBoundedStringList(data.nearbyCollegeIds, 10, 1, 64)) &&
-        validStringLength('description', 1, 2000) &&
+        isStr(data.description, 1, 2000) &&
         data.foodAvailable is bool &&
         (!('mealTypes' in data) || (
           data.mealTypes is list &&
@@ -651,10 +625,10 @@ service cloud.firestore {
         (!('videoUrl' in data) || isValidUrl(data.videoUrl)) &&
         isValidRoomTypesList(data.roomTypes) &&
         data.verificationStatus in ['Verified', 'Pending', 'Flagged'] &&
-        isValidOptionalString('verificationNotes', 0, 500) &&
+        (!('verificationNotes' in data) || isStr(data.verificationNotes, 0, 500)) &&
         (!('listingStatus' in data) || data.listingStatus in ['Draft', 'Active', 'Paused', 'Full', 'Archived']) &&
         (!('lastAvailabilityUpdate' in data) || (
-          (data.lastAvailabilityUpdate is string && data.lastAvailabilityUpdate.size() <= 64) ||
+          isStr(data.lastAvailabilityUpdate, 0, 64) ||
           data.lastAvailabilityUpdate is timestamp
         )) &&
         (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0 && data.viewCount <= 100000000)) &&
@@ -665,54 +639,56 @@ service cloud.firestore {
     }
 
     function isValidOwnerProfile(data, userId) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'uid', 'ownerName', 'businessName', 'email', 'phone', 'city',
           'address', 'bio', 'profileCompleted', 'verificationDocRef',
           'verificationStatus', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields(['ownerName', 'email']) &&
+        k.hasAll(['ownerName', 'email']) &&
         (!('uid' in data) || (data.uid is string && data.uid == userId && data.uid.size() <= 128)) &&
-        validStringLength('ownerName', 1, 100) &&
-        isValidOptionalString('businessName', 0, 150) &&
+        isStr(data.ownerName, 1, 100) &&
+        isValidOptionalString(data, 'businessName', 0, 150) &&
         data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)) &&
-        isValidOptionalString('phone', 0, 20) &&
-        isValidOptionalString('city', 0, 80) &&
-        isValidOptionalString('address', 0, 250) &&
-        isValidOptionalString('bio', 0, 500) &&
+        isValidOptionalString(data, 'phone', 0, 20) &&
+        isValidOptionalString(data, 'city', 0, 80) &&
+        isValidOptionalString(data, 'address', 0, 250) &&
+        isValidOptionalString(data, 'bio', 0, 500) &&
         (!('profileCompleted' in data) || data.profileCompleted is bool) &&
-        isValidOptionalString('verificationDocRef', 0, 200) &&
+        isValidOptionalString(data, 'verificationDocRef', 0, 200) &&
         (!('verificationStatus' in data) || data.verificationStatus in ['Pending', 'Verified', 'Flagged']) &&
         (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt)) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
 
     function isValidTenant(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'propertyId', 'propertyName', 'ownerId', 'bookingId', 'studentId',
           'name', 'studentName', 'phone', 'studentPhone', 'email', 'roomId',
           'sharing', 'bedLabel', 'monthlyRent', 'securityDeposit',
           'moveInDate', 'checkInDate', 'checkOutDate', 'rentStatus', 'status',
           'lastPaidDate', 'notes', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'propertyId', 'propertyName', 'bedLabel', 'monthlyRent', 'createdAt'
         ]) &&
-        (('name' in data && validStringLength('name', 1, 100)) ||
-         ('studentName' in data && validStringLength('studentName', 1, 100))) &&
-        isValidOptionalString('id', 1, 128) &&
+        (('name' in data && isStr(data.name, 1, 100)) ||
+         ('studentName' in data && isStr(data.studentName, 1, 100))) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
         isValidDocId(data.propertyId) &&
-        validStringLength('propertyName', 1, 120) &&
-        isValidOptionalString('ownerId', 1, 128) &&
-        isValidOptionalString('bookingId', 1, 128) &&
-        isValidOptionalString('studentId', 1, 128) &&
-        isValidOptionalString('name', 1, 100) &&
-        isValidOptionalString('studentName', 1, 100) &&
-        isValidOptionalString('phone', 0, 20) &&
-        isValidOptionalString('studentPhone', 0, 20) &&
+        isStr(data.propertyName, 1, 120) &&
+        isValidOptionalString(data, 'ownerId', 1, 128) &&
+        isValidOptionalString(data, 'bookingId', 1, 128) &&
+        isValidOptionalString(data, 'studentId', 1, 128) &&
+        isValidOptionalString(data, 'name', 1, 100) &&
+        isValidOptionalString(data, 'studentName', 1, 100) &&
+        isValidOptionalString(data, 'phone', 0, 20) &&
+        isValidOptionalString(data, 'studentPhone', 0, 20) &&
         (!('email' in data) || (data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)))) &&
-        isValidOptionalString('roomId', 1, 64) &&
+        isValidOptionalString(data, 'roomId', 1, 64) &&
         (!('sharing' in data) || isValidSharing(data.sharing)) &&
-        validStringLength('bedLabel', 1, 64) &&
+        isStr(data.bedLabel, 1, 64) &&
         isNumberInRange(data.monthlyRent, 0, 200000) &&
         (!('securityDeposit' in data) || isNumberInRange(data.securityDeposit, 0, 500000)) &&
         (!('moveInDate' in data) || isValidDateString(data.moveInDate)) &&
@@ -721,105 +697,108 @@ service cloud.firestore {
         (!('rentStatus' in data) || data.rentStatus in ['Paid', 'Pending', 'Overdue']) &&
         (!('status' in data) || data.status in ['Active', 'Notice', 'Checked Out', 'Archived']) &&
         (!('lastPaidDate' in data) || isValidTimestampOrDateString(data.lastPaidDate)) &&
-        isValidOptionalString('notes', 0, 500) &&
+        isValidOptionalString(data, 'notes', 0, 500) &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
 
     function isValidPaymentRecord(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'propertyId', 'propertyName', 'ownerId', 'tenantId', 'tenantName',
           'bookingId', 'studentId', 'amount', 'type', 'category', 'paymentMethod',
           'method', 'billingMonth', 'month', 'paidDate', 'paymentDate', 'dueDate',
           'status', 'referenceId', 'transactionId', 'notes', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'propertyId', 'tenantId', 'amount', 'status', 'createdAt'
         ]) &&
-        isValidOptionalString('id', 1, 128) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
         isValidDocId(data.propertyId) &&
-        isValidOptionalString('propertyName', 1, 120) &&
-        isValidOptionalString('ownerId', 1, 128) &&
+        isValidOptionalString(data, 'propertyName', 1, 120) &&
+        isValidOptionalString(data, 'ownerId', 1, 128) &&
         isValidDocId(data.tenantId) &&
-        isValidOptionalString('tenantName', 1, 100) &&
-        isValidOptionalString('bookingId', 1, 128) &&
-        isValidOptionalString('studentId', 1, 128) &&
+        isValidOptionalString(data, 'tenantName', 1, 100) &&
+        isValidOptionalString(data, 'bookingId', 1, 128) &&
+        isValidOptionalString(data, 'studentId', 1, 128) &&
         isNumberInRange(data.amount, 0, 500000) &&
         (!('type' in data) || data.type in ['Rent', 'Deposit', 'Food', 'Electricity', 'Maintenance', 'Refund', 'Other']) &&
         (!('category' in data) || data.category in ['Rent', 'Deposit', 'Food', 'Electricity', 'Maintenance', 'Refund', 'Other']) &&
         (!('paymentMethod' in data) || data.paymentMethod in ['UPI', 'Cash', 'Bank Transfer', 'Card', 'Online', 'Other']) &&
         (!('method' in data) || data.method in ['UPI', 'Cash', 'Bank Transfer', 'Card', 'Online', 'Other']) &&
-        isValidOptionalString('billingMonth', 1, 30) &&
-        isValidOptionalString('month', 1, 30) &&
+        isValidOptionalString(data, 'billingMonth', 1, 30) &&
+        isValidOptionalString(data, 'month', 1, 30) &&
         (!('paidDate' in data) || isValidTimestampOrDateString(data.paidDate)) &&
         (!('paymentDate' in data) || isValidTimestampOrDateString(data.paymentDate)) &&
         (!('dueDate' in data) || isValidTimestampOrDateString(data.dueDate)) &&
         data.status in ['Paid', 'Pending', 'Overdue', 'Refunded', 'Failed', 'Cancelled'] &&
-        isValidOptionalString('referenceId', 0, 128) &&
-        isValidOptionalString('transactionId', 0, 128) &&
-        isValidOptionalString('notes', 0, 500) &&
+        isValidOptionalString(data, 'referenceId', 0, 128) &&
+        isValidOptionalString(data, 'transactionId', 0, 128) &&
+        isValidOptionalString(data, 'notes', 0, 500) &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
 
     function isValidEnquiry(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'propertyId', 'propertyName', 'studentId', 'ownerId',
           'studentName', 'studentPhone', 'collegeName', 'sharingPreference',
           'budget', 'moveInDate', 'message', 'visitDate', 'status',
           'ownerReply', 'ownerNotes', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'propertyId', 'propertyName', 'studentId', 'studentName',
           'studentPhone', 'collegeName', 'sharingPreference', 'message',
           'status', 'createdAt'
         ]) &&
-        isValidOptionalString('id', 1, 128) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
         isValidDocId(data.propertyId) &&
-        validStringLength('propertyName', 1, 120) &&
-        validStringLength('studentId', 1, 128) &&
-        isValidOptionalString('ownerId', 1, 128) &&
-        validStringLength('studentName', 1, 100) &&
-        validStringLength('studentPhone', 5, 20) &&
-        validStringLength('collegeName', 1, 150) &&
+        isStr(data.propertyName, 1, 120) &&
+        isStr(data.studentId, 1, 128) &&
+        isValidOptionalString(data, 'ownerId', 1, 128) &&
+        isStr(data.studentName, 1, 100) &&
+        isStr(data.studentPhone, 5, 20) &&
+        isStr(data.collegeName, 1, 150) &&
         isValidSharing(data.sharingPreference) &&
         (!('budget' in data) || isNumberInRange(data.budget, 0, 500000)) &&
         (!('moveInDate' in data) || isValidDateString(data.moveInDate)) &&
-        validStringLength('message', 1, 1000) &&
+        isStr(data.message, 1, 1000) &&
         (!('visitDate' in data) || isValidDateString(data.visitDate)) &&
         data.status in ['Pending', 'Contacted', 'Responded', 'Visit Scheduled', 'Closed', 'Cancelled'] &&
-        isValidOptionalString('ownerReply', 1, 1000) &&
-        isValidOptionalString('ownerNotes', 0, 1000) &&
+        isValidOptionalString(data, 'ownerReply', 1, 1000) &&
+        isValidOptionalString(data, 'ownerNotes', 0, 1000) &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
 
     function isValidBooking(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'propertyId', 'propertyName', 'studentId', 'ownerId',
           'sharing', 'moveInDate', 'monthlyRent', 'securityDeposit',
           'studentName', 'studentPhone', 'allocatedRoomId',
           'allocatedBedLabel', 'checkInDate', 'checkOutDate',
           'status', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'propertyId', 'propertyName', 'studentId', 'sharing', 'moveInDate',
           'monthlyRent', 'securityDeposit', 'studentName', 'studentPhone',
           'status', 'createdAt'
         ]) &&
-        isValidOptionalString('id', 1, 128) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
         isValidDocId(data.propertyId) &&
-        validStringLength('propertyName', 1, 120) &&
-        validStringLength('studentId', 1, 128) &&
-        isValidOptionalString('ownerId', 1, 128) &&
+        isStr(data.propertyName, 1, 120) &&
+        isStr(data.studentId, 1, 128) &&
+        isValidOptionalString(data, 'ownerId', 1, 128) &&
         isValidSharing(data.sharing) &&
         isValidDateString(data.moveInDate) &&
         isNumberInRange(data.monthlyRent, 0, 200000) &&
         isNumberInRange(data.securityDeposit, 0, 500000) &&
-        validStringLength('studentName', 1, 100) &&
-        validStringLength('studentPhone', 5, 20) &&
-        isValidOptionalString('allocatedRoomId', 1, 64) &&
-        isValidOptionalString('allocatedBedLabel', 1, 64) &&
+        isStr(data.studentName, 1, 100) &&
+        isStr(data.studentPhone, 5, 20) &&
+        isValidOptionalString(data, 'allocatedRoomId', 1, 64) &&
+        isValidOptionalString(data, 'allocatedBedLabel', 1, 64) &&
         (!('checkInDate' in data) || isValidDateString(data.checkInDate)) &&
         (!('checkOutDate' in data) || isValidDateString(data.checkOutDate)) &&
         data.status in ['Requested', 'Owner Review', 'Confirmed', 'Cancelled', 'Rejected'] &&
@@ -828,67 +807,70 @@ service cloud.firestore {
     }
 
     function isValidReview(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'propertyId', 'studentId', 'studentName', 'collegeName',
           'stayDuration', 'cleanliness', 'food', 'internet', 'facilities',
           'ownerResponsiveness', 'comment', 'ownerReply', 'status',
           'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'propertyId', 'studentId', 'studentName', 'collegeName',
           'stayDuration', 'cleanliness', 'food', 'internet', 'facilities',
           'ownerResponsiveness', 'comment', 'status', 'createdAt'
         ]) &&
-        isValidOptionalString('id', 1, 128) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
         isValidDocId(data.propertyId) &&
-        validStringLength('studentId', 1, 128) &&
-        validStringLength('studentName', 1, 100) &&
-        validStringLength('collegeName', 1, 150) &&
-        validStringLength('stayDuration', 1, 50) &&
+        isStr(data.studentId, 1, 128) &&
+        isStr(data.studentName, 1, 100) &&
+        isStr(data.collegeName, 1, 150) &&
+        isStr(data.stayDuration, 1, 50) &&
         isNumberInRange(data.cleanliness, 1, 5) &&
         isNumberInRange(data.food, 1, 5) &&
         isNumberInRange(data.internet, 1, 5) &&
         isNumberInRange(data.facilities, 1, 5) &&
         isNumberInRange(data.ownerResponsiveness, 1, 5) &&
-        validStringLength('comment', 1, 2000) &&
-        isValidOptionalString('ownerReply', 1, 1000) &&
+        isStr(data.comment, 1, 2000) &&
+        isValidOptionalString(data, 'ownerReply', 1, 1000) &&
         data.status in ['Approved', 'Pending', 'Removed'] &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
 
     function isValidReport(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'propertyId', 'propertyName', 'reason', 'reportedBy',
           'reporterId', 'status', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'propertyId', 'propertyName', 'reason', 'reportedBy',
           'status', 'createdAt'
         ]) &&
-        isValidOptionalString('id', 1, 128) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
         isValidDocId(data.propertyId) &&
-        validStringLength('propertyName', 1, 120) &&
-        validStringLength('reason', 3, 1000) &&
-        validStringLength('reportedBy', 1, 128) &&
-        isValidOptionalString('reporterId', 1, 128) &&
+        isStr(data.propertyName, 1, 120) &&
+        isStr(data.reason, 3, 1000) &&
+        isStr(data.reportedBy, 1, 128) &&
+        isValidOptionalString(data, 'reporterId', 1, 128) &&
         data.status in ['Open', 'Resolved', 'Dismissed'] &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
     }
 
     function isValidNotification(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'userId', 'title', 'message', 'type', 'read',
           'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'userId', 'title', 'message', 'type', 'read', 'createdAt'
         ]) &&
-        isValidOptionalString('id', 1, 128) &&
-        validStringLength('userId', 1, 128) &&
-        validStringLength('title', 1, 120) &&
-        validStringLength('message', 1, 500) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
+        isStr(data.userId, 1, 128) &&
+        isStr(data.title, 1, 120) &&
+        isStr(data.message, 1, 500) &&
         data.type in ['enquiry', 'availability', 'saved', 'verification'] &&
         data.read is bool &&
         isValidTimestampOrDateString(data.createdAt) &&
@@ -896,16 +878,17 @@ service cloud.firestore {
     }
 
     function isValidSupportTicket(data) {
-      return hasOnlyAllowedFields([
+      let k = data.keys();
+      return k.hasOnly([
           'id', 'userId', 'subject', 'details', 'status', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields([
+        k.hasAll([
           'subject', 'details', 'status', 'createdAt'
         ]) &&
-        isValidOptionalString('id', 1, 128) &&
-        isValidOptionalString('userId', 1, 128) &&
-        validStringLength('subject', 2, 150) &&
-        validStringLength('details', 5, 2000) &&
+        isValidOptionalString(data, 'id', 1, 128) &&
+        isValidOptionalString(data, 'userId', 1, 128) &&
+        isStr(data.subject, 2, 150) &&
+        isStr(data.details, 5, 2000) &&
         data.status in ['Open', 'Resolved'] &&
         isValidTimestampOrDateString(data.createdAt) &&
         (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
@@ -1023,8 +1006,7 @@ service cloud.firestore {
         (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
         isAdmin();
 
-      allow create: if isAuthenticated() &&
-        (isOwnerOrAdminUser() || isAdmin()) &&
+      allow create: if isOwnerOrAdminUser() &&
         request.resource.data.ownerId == request.auth.uid &&
         isValidProperty(request.resource.data) &&
         request.resource.data.verificationStatus == 'Pending' &&
@@ -1032,8 +1014,7 @@ service cloud.firestore {
         (!('reviews' in request.resource.data) || request.resource.data.reviews.size() == 0);
 
       allow update: if (
-          isAuthenticated() &&
-          (isOwnerOrAdminUser() || isAdmin()) &&
+          isOwnerOrAdminUser() &&
           resource.data.ownerId == request.auth.uid &&
           isValidProperty(request.resource.data) &&
           areImmutableFieldsUnchanged(['id', 'ownerId', 'verificationStatus', 'verificationNotes', 'viewCount', 'reviews', 'createdAt'])
@@ -1043,7 +1024,7 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verificationStatus', 'verificationNotes', 'updatedAt'])
         );
 
-      allow delete: if (isAuthenticated() && (isOwnerOrAdminUser() || isAdmin()) && resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow delete: if (isOwnerOrAdminUser() && resource.data.ownerId == request.auth.uid) || isAdmin();
     }
 
     // enquiries/{enquiryId}:
