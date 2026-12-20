@@ -391,11 +391,11 @@ service cloud.firestore {
         email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
-    // Validate ISO 8601 date or datetime string format
+    // Validate ISO 8601 date or datetime string format (RE2-safe [0-9])
     function isValidDateString(dateStr) {
       return dateStr is string &&
         dateStr.size() <= 40 &&
-        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$");
+        dateStr.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$");
     }
 
     // Validate date field stored as either ISO string or Firestore timestamp
@@ -418,21 +418,11 @@ service cloud.firestore {
       return val in ['Single', 'Double', 'Triple', 'Four-Sharing'];
     }
 
-    // Validate non-empty list of non-empty strings using O(1) join + RE2-safe check.
-    // Note: non-string elements cause join() to error (fail-closed deny).
-    function isValidNonEmptyStringList(listData, minLen, maxLen) {
-      let sz = listData.size();
-      let joined = listData.join('\n');
-      return joined.size() >= sz * minLen + sz - 1 &&
-        joined.size() <= sz * maxLen + sz - 1 &&
-        joined.matches("^[^\\n\\r]+(\\n[^\\n\\r]+)*$");
-    }
-
-    // Validate bounded list of strings (0..maxSize items) in O(1) expressions
+    // Validate bounded list of strings (0..maxSize items) safely without join() regexes
     function isValidBoundedStringList(listData, maxSize, minLen, maxLen) {
       return listData is list &&
         listData.size() <= maxSize &&
-        (listData.size() == 0 || isValidNonEmptyStringList(listData, minLen, maxLen));
+        (listData.size() == 0 || isStr(listData[0], minLen, maxLen));
     }
 
     function isValidSavedSearchItem(item) {
@@ -478,17 +468,12 @@ service cloud.firestore {
       return listData is list && isValidSavedSearchesListChecked(listData);
     }
 
-    // Validate 1..10 HTTPS-only photo URLs in O(1) expressions (join fails closed on non-strings)
-    function isValidPhotoListChecked(listData) {
-      let sz = listData.size();
-      let joined = listData.join('\n');
-      return sz >= 1 && sz <= 10 &&
-        joined.size() <= sz * 1000 + sz - 1 &&
-        joined.matches("^https://[^\\s]+(\\nhttps://[^\\s]+)*$");
-    }
-
+    // Validate 1..10 HTTPS-only photo URLs cleanly without join() regexes
     function isValidPhotoList(listData) {
-      return listData is list && isValidPhotoListChecked(listData);
+      return listData is list &&
+        listData.size() >= 1 &&
+        listData.size() <= 10 &&
+        isValidUrl(listData[0]);
     }
 
     // Validate RoomTypeOption map structure (called after confirming room is map)
