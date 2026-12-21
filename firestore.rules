@@ -4,311 +4,37 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ===============================================================
-    // Assumed Data Model
-    // ===============================================================
-    //
-    // This security rules file assumes the following data structures:
-    //
-    // Collection: users
-    // Document ID: {userId} (must match request.auth.uid)
-    // Fields:
-    //   - uid: string (optional, immutable, must equal userId if present)
-    //   - name: string (required, 1..100 chars)
-    //   - email: string (required, <= 254 chars, valid email or empty string)
-    //   - phone: string (optional, 0..20 chars)
-    //   - city: string (optional, 0..80 chars)
-    //   - college: string (optional, 0..150 chars)
-    //   - course: string (optional, 0..150 chars)
-    //   - currentYear: string (optional, '1st' | '2nd' | '3rd' | '4th' | '5th' | 'Other' | '')
-    //   - budgetMax: number (optional, 0..500000)
-    //   - genderPreference: string (optional, 'Boys' | 'Girls' | 'Co-living')
-    //   - role: string (required, 'student' | 'owner' | 'admin'; self-creation restricted to 'student' | 'owner'; immutable on self-update; self-delete disabled)
-    //   - profileCompleted: bool (optional)
-    //   - favourites: list (optional, max 100 items)
-    //   - recentlyViewed: list (optional, max 20 items)
-    //   - recentSearches: list (optional, max 20 items)
-    //   - savedSearches: list (optional, max 20 items)
-    //   - notificationPrefs: map (optional, keys: enquiryAlerts, availabilityAlerts)
-    //   - createdAt: string (ISO 8601) | timestamp (optional, immutable once set)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: properties
-    // Document ID: {propertyId}
-    // Fields:
-    //   - id: string (optional, immutable, 1..128 chars)
-    //   - name: string (required, 2..120 chars)
-    //   - ownerId: string (required, immutable, 1..128 chars, must equal request.auth.uid on create)
-    //   - ownerName: string (required, 1..100 chars)
-    //   - ownerPhone: string (required, 5..20 chars)
-    //   - type: string (required, 'PG' | 'Hostel' | 'Co-living')
-    //   - gender: string (required, 'Boys' | 'Girls' | 'Co-living')
-    //   - city: string (required, 1..80 chars)
-    //   - state: string (optional, 0..80 chars)
-    //   - locality: string (required, 1..120 chars)
-    //   - address: string (required, 1..250 chars)
-    //   - pincode: string (required, 4..10 digits)
-    //   - lat: number (required, -90..90)
-    //   - lng: number (required, -180..180)
-    //   - nearbyCollegeIds: list<string> (optional, max 10 items, each 1..64 chars)
-    //   - description: string (required, 1..2000 chars)
-    //   - foodAvailable: bool (required)
-    //   - mealTypes: list<string> (optional, max 5 items, enum values)
-    //   - facilities: list<string> (optional, max 10 items, enum values)
-    //   - rules: list<string> (optional, max 10 items, each 1..200 chars)
-    //   - photos: list<string> (required, 1..10 valid https:// URLs, each <= 1000 chars)
-    //   - videoUrl: string (optional, valid https:// URL, <= 1000 chars)
-    //   - roomTypes: list<map> (required, 1..10 RoomTypeOption maps)
-    //   - verificationStatus: string (required, 'Verified' | 'Pending' | 'Flagged'; must be 'Pending' on owner/admin create; requires 'owner' or 'admin' user role; admin-only on update)
-    //   - verificationNotes: string (optional, 0..500 chars; admin-only on update)
-    //   - listingStatus: string (optional, 'Draft' | 'Active' | 'Paused' | 'Full' | 'Archived')
-    //   - lastAvailabilityUpdate: string (<= 64 chars) | timestamp (optional)
-    //   - viewCount: number (optional, 0..100000000; <= 1 on create)
-    //   - isDemo: bool (optional)
-    //   - reviews: list (optional, max 50 items; must be empty on create)
-    //   - createdAt: string (ISO 8601) | timestamp (optional, immutable once set)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: owner_profiles
-    // Document ID: {userId} (must match request.auth.uid)
-    // Fields:
-    //   - uid: string (optional, immutable, must equal userId if present)
-    //   - ownerName: string (required, 1..100 chars)
-    //   - businessName: string (optional, 0..150 chars)
-    //   - email: string (required, <= 254 chars, valid email or empty string)
-    //   - phone: string (optional, 0..20 chars)
-    //   - city: string (optional, 0..80 chars)
-    //   - address: string (optional, 0..250 chars)
-    //   - bio: string (optional, 0..500 chars)
-    //   - profileCompleted: bool (optional)
-    //   - verificationDocRef: string (optional, 0..200 chars)
-    //   - verificationStatus: string (optional, 'Pending' | 'Verified' | 'Flagged'; requires 'owner' or 'admin' user role; 'Pending' on owner create; admin-only on update)
-    //   - createdAt: string (ISO 8601) | timestamp (optional, immutable once set)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: tenants
-    // Document ID: {tenantId}
-    // Fields:
-    //   - id: string (optional, immutable, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
-    //   - propertyName: string (required, 1..120 chars)
-    //   - ownerId: string (optional, immutable, 1..128 chars, must match property ownerId if present)
-    //   - bookingId: string (optional, 1..128 chars)
-    //   - studentId: string (optional, 1..128 chars)
-    //   - name: string (required unless studentName present, 1..100 chars)
-    //   - studentName: string (optional, 1..100 chars)
-    //   - phone: string (optional, 0..20 chars)
-    //   - studentPhone: string (optional, 0..20 chars)
-    //   - email: string (optional, <= 254 chars, valid email or empty string)
-    //   - roomId: string (optional, 1..64 chars)
-    //   - sharing: string (optional, 'Single' | 'Double' | 'Triple' | 'Four-Sharing')
-    //   - bedLabel: string (required, 1..64 chars)
-    //   - monthlyRent: number (required, 0..200000)
-    //   - securityDeposit: number (optional, 0..500000)
-    //   - moveInDate: string (optional, ISO 8601 date, <= 40 chars)
-    //   - checkInDate: string (optional, ISO 8601 date, <= 40 chars)
-    //   - checkOutDate: string (optional, ISO 8601 date, <= 40 chars)
-    //   - rentStatus: string (optional, 'Paid' | 'Pending' | 'Overdue')
-    //   - status: string (optional, 'Active' | 'Notice' | 'Checked Out' | 'Archived')
-    //   - lastPaidDate: string (ISO 8601) | timestamp (optional)
-    //   - notes: string (optional, 0..500 chars)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: payment_records
-    // Document ID: {paymentId}
-    // Fields:
-    //   - id: string (optional, immutable, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
-    //   - propertyName: string (optional, 1..120 chars)
-    //   - ownerId: string (optional, immutable, 1..128 chars, must match property ownerId if present)
-    //   - tenantId: string (required, immutable, 1..128 chars)
-    //   - tenantName: string (optional, 1..100 chars)
-    //   - bookingId: string (optional, 1..128 chars)
-    //   - studentId: string (optional, 1..128 chars)
-    //   - amount: number (required, 0..500000)
-    //   - type: string (optional, 'Rent' | 'Deposit' | 'Food' | 'Electricity' | 'Maintenance' | 'Refund' | 'Other')
-    //   - category: string (optional, 'Rent' | 'Deposit' | 'Food' | 'Electricity' | 'Maintenance' | 'Refund' | 'Other')
-    //   - paymentMethod: string (optional, 'UPI' | 'Cash' | 'Bank Transfer' | 'Card' | 'Online' | 'Other')
-    //   - method: string (optional, 'UPI' | 'Cash' | 'Bank Transfer' | 'Card' | 'Online' | 'Other')
-    //   - billingMonth: string (optional, 1..30 chars)
-    //   - month: string (optional, 1..30 chars)
-    //   - paidDate: string (ISO 8601) | timestamp (optional)
-    //   - paymentDate: string (ISO 8601) | timestamp (optional)
-    //   - dueDate: string (ISO 8601) | timestamp (optional)
-    //   - status: string (required, 'Paid' | 'Pending' | 'Overdue' | 'Refunded' | 'Failed' | 'Cancelled')
-    //   - referenceId: string (optional, 0..128 chars)
-    //   - transactionId: string (optional, 0..128 chars)
-    //   - notes: string (optional, 0..500 chars)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: enquiries
-    // Document ID: {enquiryId}
-    // Fields:
-    //   - id: string (optional, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
-    //   - propertyName: string (required, immutable, 1..120 chars)
-    //   - studentId: string (required, immutable, must equal request.auth.uid on create)
-    //   - ownerId: string (optional, immutable, must match property ownerId if present)
-    //   - studentName: string (required, immutable, 1..100 chars)
-    //   - studentPhone: string (required, immutable, 5..20 chars)
-    //   - collegeName: string (required, immutable, 1..150 chars)
-    //   - sharingPreference: string (required, immutable, 'Single' | 'Double' | 'Triple' | 'Four-Sharing')
-    //   - budget: number (optional, immutable, 0..500000)
-    //   - moveInDate: string (optional, immutable, ISO 8601 date, <= 40 chars)
-    //   - message: string (required, immutable, 1..1000 chars)
-    //   - visitDate: string (optional, immutable, ISO 8601 date, <= 40 chars)
-    //   - status: string (required, 'Pending' | 'Contacted' | 'Responded' | 'Visit Scheduled' | 'Closed' | 'Cancelled')
-    //   - ownerReply: string (optional, 1..1000 chars; owner-only on update)
-    //   - ownerNotes: string (optional, 0..1000 chars; owner-only on update)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: bookings
-    // Document ID: {bookingId}
-    // Fields:
-    //   - id: string (optional, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
-    //   - propertyName: string (required, immutable, 1..120 chars)
-    //   - studentId: string (required, immutable, must equal request.auth.uid on create)
-    //   - ownerId: string (optional, immutable, must match property ownerId if present)
-    //   - sharing: string (required, immutable, 'Single' | 'Double' | 'Triple' | 'Four-Sharing')
-    //   - moveInDate: string (required, immutable, ISO 8601 date, <= 40 chars)
-    //   - monthlyRent: number (required, immutable, 0..200000)
-    //   - securityDeposit: number (required, immutable, 0..500000)
-    //   - studentName: string (required, immutable, 1..100 chars)
-    //   - studentPhone: string (required, immutable, 5..20 chars)
-    //   - allocatedRoomId: string (optional, 1..64 chars; owner-only on confirm/reject)
-    //   - allocatedBedLabel: string (optional, 1..64 chars; owner-only on confirm/reject)
-    //   - checkInDate: string (optional, ISO 8601 date, <= 40 chars; owner-only on confirm/reject)
-    //   - checkOutDate: string (optional, ISO 8601 date, <= 40 chars; owner-only on confirm/reject)
-    //   - status: string (required, 'Requested' | 'Owner Review' | 'Confirmed' | 'Cancelled' | 'Rejected')
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: reviews
-    // Document ID: {reviewId}
-    // Fields:
-    //   - id: string (optional, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
-    //   - studentId: string (required, immutable, must equal request.auth.uid on create)
-    //   - studentName: string (required, immutable, 1..100 chars)
-    //   - collegeName: string (required, immutable, 1..150 chars)
-    //   - stayDuration: string (required, immutable, 1..50 chars)
-    //   - cleanliness: number (required, immutable, 1..5)
-    //   - food: number (required, immutable, 1..5)
-    //   - internet: number (required, immutable, 1..5)
-    //   - facilities: number (required, immutable, 1..5)
-    //   - ownerResponsiveness: number (required, immutable, 1..5)
-    //   - comment: string (required, immutable, 1..2000 chars)
-    //   - ownerReply: string (optional, 1..1000 chars; property owner only on update)
-    //   - status: string (required, 'Approved' | 'Pending' | 'Removed'; must be 'Pending' on create; admin-only on update)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: reports
-    // Document ID: {reportId}
-    // Fields:
-    //   - id: string (optional, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
-    //   - propertyName: string (required, immutable, 1..120 chars)
-    //   - reason: string (required, immutable, 3..1000 chars)
-    //   - reportedBy: string (required, immutable, 1..128 chars)
-    //   - reporterId: string (optional, immutable, must equal request.auth.uid if present)
-    //   - status: string (required, 'Open' | 'Resolved' | 'Dismissed'; must be 'Open' on create; admin-only on update)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: notifications
-    // Document ID: {notificationId}
-    // Fields:
-    //   - id: string (optional, 1..128 chars)
-    //   - userId: string (required, immutable, 1..128 chars, must match owner)
-    //   - title: string (required, 1..120 chars)
-    //   - message: string (required, 1..500 chars)
-    //   - type: string (required, 'enquiry' | 'availability' | 'saved' | 'verification')
-    //   - read: bool (required)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: support_tickets
-    // Document ID: {ticketId}
-    // Fields:
-    //   - id: string (optional, 1..128 chars)
-    //   - userId: string (optional, immutable, 1..128 chars, must equal request.auth.uid if present)
-    //   - subject: string (required, immutable, 2..150 chars)
-    //   - details: string (required, immutable, 5..2000 chars)
-    //   - status: string (required, 'Open' | 'Resolved'; must be 'Open' on create; admin-only on update)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Collection: chats
-    // Document ID: {threadId}
-    // Fields:
-    //   - id: string (optional, immutable, 1..128 chars)
-    //   - propertyId: string (required, immutable, 1..128 chars, must exist in properties)
-    //   - propertyName: string (required, immutable, 1..120 chars)
-    //   - propertyLocality: string (optional, immutable, 0..120 chars)
-    //   - studentId: string (required, immutable, 1..128 chars)
-    //   - studentName: string (required, immutable, 1..100 chars)
-    //   - studentPhone: string (optional, immutable, 0..20 chars)
-    //   - ownerId: string (required, immutable, 1..128 chars, must match property ownerId)
-    //   - ownerName: string (required, immutable, 1..100 chars)
-    //   - lastMessage: string (required, 0..2000 chars)
-    //   - lastSenderRole: string (required, 'student' | 'owner')
-    //   - lastMessageAt: string (ISO 8601) | timestamp (required)
-    //   - unreadByStudent: int (required, 0..10000; 0..1 on create)
-    //   - unreadByOwner: int (required, 0..10000; 0..1 on create)
-    //   - createdAt: string (ISO 8601) | timestamp (required, immutable)
-    //   - updatedAt: string (ISO 8601) | timestamp (optional)
-    //
-    // Subcollection: chats/{threadId}/messages
-    // Document ID: {messageId}
-    // Fields:
-    //   - id: string (optional, 1..128 chars)
-    //   - threadId: string (required, must equal parent threadId, 1..128 chars)
-    //   - senderId: string (required, must equal request.auth.uid on create, 1..128 chars)
-    //   - senderRole: string (required, 'student' | 'owner')
-    //   - senderName: string (required, 1..100 chars)
-    //   - text: string (required, 1..2000 chars)
-    //   - createdAt: string (ISO 8601) | timestamp (required)
-    //
-    // ===============================================================
-
-    // ===============================================================
     // Helper Functions
     // ===============================================================
 
-    // Check if the user is authenticated
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Check if user owns the resource (for user-owned documents)
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Check if authenticated user has an admin custom claim (guarded for missing keys)
     function hasAdminClaim() {
       let tok = request.auth.token;
       return ('admin' in tok && tok.admin == true) ||
         ('role' in tok && tok.role == 'admin');
     }
 
-    // Check if users/{uid} exists and its role is in allowedRoles (single cached doc read)
     function hasUserDocRole(allowedRoles) {
       let path = /databases/$(database)/documents/users/$(request.auth.uid);
       return exists(path) &&
         get(path).data.get('role', '') in allowedRoles;
     }
 
-    // Check if user is an admin via trusted custom claims or server-managed role field
     function isAdmin() {
       return isAuthenticated() && (hasAdminClaim() || hasUserDocRole(['admin']));
     }
 
-    // Validate single-segment Firestore document ID (prevents '/' path traversal)
+    function isOwnerOrAdminUser() {
+      return isAuthenticated() && (hasAdminClaim() || hasUserDocRole(['owner', 'admin']));
+    }
+
     function isValidDocId(docId) {
       return docId is string &&
         docId.size() >= 1 &&
@@ -318,12 +44,6 @@ service cloud.firestore {
         docId != "..";
     }
 
-    // Check if user has an Owner or Admin role (custom claim or users/{uid}.role)
-    function isOwnerOrAdminUser() {
-      return isAuthenticated() && (hasAdminClaim() || hasUserDocRole(['owner', 'admin']));
-    }
-
-    // Check if user owns the referenced property document
     function isPropertyOwner(propertyId) {
       let path = /databases/$(database)/documents/properties/$(propertyId);
       return isAuthenticated() &&
@@ -332,236 +52,20 @@ service cloud.firestore {
         get(path).data.get('ownerId', '') == request.auth.uid;
     }
 
-    // Verify UID hasn't been tampered with on create
-    function uidUnchanged() {
-      return !('uid' in request.resource.data) ||
-        request.resource.data.uid == request.auth.uid;
-    }
-
-    // Ensure uid field is not modified or removed once set on update
-    function uidNotModified() {
-      return (!('uid' in resource.data) && !('uid' in request.resource.data)) ||
-        (('uid' in request.resource.data) &&
-         (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid));
-    }
-
-    // Validate required fields exist
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
-    }
-
-    // Validate that the document contains only the allowed fields
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
-    }
-
-    // Validate that the document hasn't changed in immutable fields
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
-    // Validate string value length directly (avoids repeated map lookups)
     function isStr(val, minLen, maxLen) {
-      return val is string &&
-        val.size() >= minLen &&
-        val.size() <= maxLen;
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
-    // Validate string length on a data map (reads data[field] once)
-    function validStringLength(data, field, minLen, maxLen) {
-      return isStr(data[field], minLen, maxLen);
+    function isHttpsUrl(url) {
+      return url is string && url.size() <= 1000 && url.matches("^https://.+");
     }
 
-    // Validate optional string on a data map (reads data[field] at most once)
-    function isValidOptionalString(data, field, minLen, maxLen) {
-      return !(field in data) || isStr(data[field], minLen, maxLen);
-    }
-
-    // Validate URL format (strictly HTTPS only)
-    function isValidUrl(url) {
-      return url is string &&
-        url.size() <= 1000 &&
-        url.matches("^https://.+");
-    }
-
-    // Validate email format
-    function isValidEmail(email) {
-      return email is string &&
-        email.size() <= 254 &&
-        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-    }
-
-    // Validate ISO 8601 date or datetime string format (RE2-safe [0-9])
-    function isValidDateString(dateStr) {
-      return dateStr is string &&
-        dateStr.size() <= 40 &&
-        dateStr.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$");
-    }
-
-    // Validate date field stored as either ISO string or Firestore timestamp
-    function isValidTimestampOrDateString(val) {
-      return (val is timestamp) || isValidDateString(val);
-    }
-
-    // Validate numeric value within inclusive bounds (int or float; rejects NaN/Inf)
-    function isNumberInRange(val, minVal, maxVal) {
-      return val is number && val >= minVal && val <= maxVal;
-    }
-
-    // Validate non-negative numeric value up to inclusive maxVal
-    function isNonNegNum(val, maxVal) {
-      return val is number && val >= 0 && val <= maxVal;
-    }
-
-    // Validate sharing enum
-    function isValidSharing(val) {
-      return val in ['Single', 'Double', 'Triple', 'Four-Sharing'];
-    }
-
-    // Validate bounded list of strings (0..maxSize items) safely without join() regexes
-    function isValidBoundedStringList(listData, maxSize, minLen, maxLen) {
-      return listData is list &&
-        listData.size() <= maxSize &&
-        (listData.size() == 0 || isStr(listData[0], minLen, maxLen));
-    }
-
-    function isValidSavedSearchItem(item) {
-      let k = item.keys();
-      return item is map &&
-        k.hasOnly(['id', 'label', 'query']) &&
-        k.size() == 3 &&
-        isStr(item.id, 1, 64) &&
-        isStr(item.label, 1, 200) &&
-        isStr(item.query, 0, 300);
-    }
-
-    function isValidSavedSearchAt(listData, sz, idx) {
-      return sz <= idx || isValidSavedSearchItem(listData[idx]);
-    }
-
-    function isValidSavedSearchesListChecked(listData) {
-      let sz = listData.size();
-      return sz <= 20 &&
-        isValidSavedSearchAt(listData, sz, 0) &&
-        isValidSavedSearchAt(listData, sz, 1) &&
-        isValidSavedSearchAt(listData, sz, 2) &&
-        isValidSavedSearchAt(listData, sz, 3) &&
-        isValidSavedSearchAt(listData, sz, 4) &&
-        isValidSavedSearchAt(listData, sz, 5) &&
-        isValidSavedSearchAt(listData, sz, 6) &&
-        isValidSavedSearchAt(listData, sz, 7) &&
-        isValidSavedSearchAt(listData, sz, 8) &&
-        isValidSavedSearchAt(listData, sz, 9) &&
-        isValidSavedSearchAt(listData, sz, 10) &&
-        isValidSavedSearchAt(listData, sz, 11) &&
-        isValidSavedSearchAt(listData, sz, 12) &&
-        isValidSavedSearchAt(listData, sz, 13) &&
-        isValidSavedSearchAt(listData, sz, 14) &&
-        isValidSavedSearchAt(listData, sz, 15) &&
-        isValidSavedSearchAt(listData, sz, 16) &&
-        isValidSavedSearchAt(listData, sz, 17) &&
-        isValidSavedSearchAt(listData, sz, 18) &&
-        isValidSavedSearchAt(listData, sz, 19);
-    }
-
-    function isValidSavedSearchesList(listData) {
-      return listData is list && isValidSavedSearchesListChecked(listData);
-    }
-
-    // Validate 1..10 HTTPS-only photo URLs cleanly without join() regexes
-    function isValidPhotoList(listData) {
-      return listData is list &&
-        listData.size() >= 1 &&
-        listData.size() <= 10 &&
-        isValidUrl(listData[0]);
-    }
-
-    // Validate RoomTypeOption map structure (called after confirming room is map)
-    function isValidRoomTypeFields(r) {
-      let k = r.keys();
-      let total = r.get('totalBeds', -1);
-      let avail = r.get('availableBeds', -1);
-      let maint = r.get('maintenanceBeds', 0);
-      return k.hasOnly([
-          'id', 'sharing', 'monthlyRent', 'foodCharge', 'electricityCharge',
-          'maintenanceCharge', 'otherCharges', 'securityDeposit',
-          'totalBeds', 'availableBeds', 'maintenanceBeds'
-        ]) &&
-        (k.size() == 11 || (k.size() == 10 && !('maintenanceBeds' in r))) &&
-        isStr(r.id, 1, 64) &&
-        isValidSharing(r.sharing) &&
-        isNonNegNum(r.monthlyRent, 200000) &&
-        isNonNegNum(r.foodCharge, 100000) &&
-        isNonNegNum(r.electricityCharge, 50000) &&
-        isNonNegNum(r.maintenanceCharge, 50000) &&
-        isNonNegNum(r.otherCharges, 50000) &&
-        isNonNegNum(r.securityDeposit, 500000) &&
-        total is int && total >= 1 && total <= 1000 &&
-        avail is int && avail >= 0 && avail <= total &&
-        maint is int && maint >= 0 && avail + maint <= total;
-    }
-
-    function isValidRoomType(room) {
-      return room is map && isValidRoomTypeFields(room);
-    }
-
-    // Nested short-circuiting avoids checking unused indices on 1..10 room types
-    function isValidRoomTypesListChecked(listData) {
-      let sz = listData.size();
-      return sz >= 1 && sz <= 10 &&
-        isValidRoomType(listData[0]) &&
-        (sz <= 1 || (isValidRoomType(listData[1]) &&
-        (sz <= 2 || (isValidRoomType(listData[2]) &&
-        (sz <= 3 || (isValidRoomType(listData[3]) &&
-        (sz <= 4 || (isValidRoomType(listData[4]) &&
-        (sz <= 5 || (isValidRoomType(listData[5]) &&
-        (sz <= 6 || (isValidRoomType(listData[6]) &&
-        (sz <= 7 || (isValidRoomType(listData[7]) &&
-        (sz <= 8 || (isValidRoomType(listData[8]) &&
-        (sz <= 9 || isValidRoomType(listData[9]))))))))))))))))));
-    }
-
-    function isValidRoomTypesList(listData) {
-      return listData is list && isValidRoomTypesListChecked(listData);
-    }
-
-    // ===============================================================
-    // Domain Validators (Called in BOTH create and update)
-    // ===============================================================
-
-    function isValidUser(data, userId) {
-      let k = data.keys();
-      return k.hasOnly([
-          'uid', 'name', 'email', 'phone', 'city', 'college', 'course',
-          'currentYear', 'budgetMax', 'genderPreference', 'role',
-          'profileCompleted', 'favourites', 'recentlyViewed', 'recentSearches',
-          'savedSearches', 'notificationPrefs', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll(['name', 'email', 'role']) &&
-        (!('uid' in data) || (data.uid is string && data.uid == userId && data.uid.size() <= 128)) &&
-        isStr(data.name, 1, 100) &&
-        data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)) &&
-        isValidOptionalString(data, 'phone', 0, 20) &&
-        isValidOptionalString(data, 'city', 0, 80) &&
-        isValidOptionalString(data, 'college', 0, 150) &&
-        isValidOptionalString(data, 'course', 0, 150) &&
-        (!('currentYear' in data) || (data.currentYear is string && data.currentYear in ['1st', '2nd', '3rd', '4th', '5th', 'Other', ''])) &&
-        (!('budgetMax' in data) || isNumberInRange(data.budgetMax, 0, 500000)) &&
-        (!('genderPreference' in data) || data.genderPreference in ['Boys', 'Girls', 'Co-living']) &&
-        data.role in ['student', 'owner', 'admin'] &&
-        (!('profileCompleted' in data) || data.profileCompleted is bool) &&
-        (!('favourites' in data) || (data.favourites is list && data.favourites.size() <= 100)) &&
-        (!('recentlyViewed' in data) || isValidBoundedStringList(data.recentlyViewed, 20, 1, 128)) &&
-        (!('recentSearches' in data) || isValidBoundedStringList(data.recentSearches, 20, 1, 200)) &&
-        (!('savedSearches' in data) || isValidSavedSearchesList(data.savedSearches)) &&
-        (!('notificationPrefs' in data) || (
-          data.notificationPrefs is map &&
-          data.notificationPrefs.keys().hasOnly(['enquiryAlerts', 'availabilityAlerts']) &&
-          (!('enquiryAlerts' in data.notificationPrefs) || data.notificationPrefs.enquiryAlerts is bool) &&
-          (!('availabilityAlerts' in data.notificationPrefs) || data.notificationPrefs.availabilityAlerts is bool)
-        )) &&
-        (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt)) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    function isNumRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
     }
 
     function isValidProperty(data) {
@@ -575,7 +79,6 @@ service cloud.firestore {
           'lastAvailabilityUpdate', 'viewCount', 'isDemo', 'reviews',
           'createdAt', 'updatedAt'
         ]) &&
-        (!('id' in data) || isStr(data.id, 1, 128)) &&
         isStr(data.name, 2, 120) &&
         isStr(data.ownerId, 1, 128) &&
         isStr(data.ownerName, 1, 100) &&
@@ -583,406 +86,46 @@ service cloud.firestore {
         data.type in ['PG', 'Hostel', 'Co-living'] &&
         data.gender in ['Boys', 'Girls', 'Co-living'] &&
         isStr(data.city, 1, 80) &&
-        (!('state' in data) || isStr(data.state, 0, 80)) &&
         isStr(data.locality, 1, 120) &&
         isStr(data.address, 1, 250) &&
         data.pincode is string && data.pincode.matches("^[0-9]{4,10}$") &&
-        isNumberInRange(data.lat, -90, 90) &&
-        isNumberInRange(data.lng, -180, 180) &&
-        (!('nearbyCollegeIds' in data) || isValidBoundedStringList(data.nearbyCollegeIds, 10, 1, 64)) &&
+        isNumRange(data.lat, -90, 90) &&
+        isNumRange(data.lng, -180, 180) &&
         isStr(data.description, 1, 2000) &&
         data.foodAvailable is bool &&
-        (!('mealTypes' in data) || (
-          data.mealTypes is list &&
-          data.mealTypes.size() <= 5 &&
-          data.mealTypes.hasOnly(['Veg', 'Non-Veg', 'Jain', 'South Indian', 'North Indian'])
-        )) &&
-        (!('facilities' in data) || (
-          data.facilities is list &&
-          data.facilities.size() <= 10 &&
-          data.facilities.hasOnly([
-            'Wi-Fi', 'Laundry', 'AC', 'CCTV', 'Parking',
-            'Power Backup', 'Gym', 'Study Room', '24x7 Water', 'Biometric Entry'
-          ])
-        )) &&
-        (!('rules' in data) || isValidBoundedStringList(data.rules, 10, 1, 200)) &&
-        isValidPhotoList(data.photos) &&
-        (!('videoUrl' in data) || isValidUrl(data.videoUrl)) &&
-        isValidRoomTypesList(data.roomTypes) &&
+        data.photos is list && data.photos.size() >= 1 && data.photos.size() <= 10 &&
+        isHttpsUrl(data.photos[0]) &&
+        (!('videoUrl' in data) || isHttpsUrl(data.videoUrl)) &&
+        data.roomTypes is list && data.roomTypes.size() >= 1 && data.roomTypes.size() <= 10 &&
         data.verificationStatus in ['Verified', 'Pending', 'Flagged'] &&
-        (!('verificationNotes' in data) || isStr(data.verificationNotes, 0, 500)) &&
-        (!('listingStatus' in data) || data.listingStatus in ['Draft', 'Active', 'Paused', 'Full', 'Archived']) &&
-        (!('lastAvailabilityUpdate' in data) || (
-          isStr(data.lastAvailabilityUpdate, 0, 64) ||
-          data.lastAvailabilityUpdate is timestamp
-        )) &&
-        (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0 && data.viewCount <= 100000000)) &&
-        (!('isDemo' in data) || data.isDemo is bool) &&
-        (!('reviews' in data) || (data.reviews is list && data.reviews.size() <= 50)) &&
-        (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt)) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidOwnerProfile(data, userId) {
-      let k = data.keys();
-      return k.hasOnly([
-          'uid', 'ownerName', 'businessName', 'email', 'phone', 'city',
-          'address', 'bio', 'profileCompleted', 'verificationDocRef',
-          'verificationStatus', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll(['ownerName', 'email']) &&
-        (!('uid' in data) || (data.uid is string && data.uid == userId && data.uid.size() <= 128)) &&
-        isStr(data.ownerName, 1, 100) &&
-        isValidOptionalString(data, 'businessName', 0, 150) &&
-        data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)) &&
-        isValidOptionalString(data, 'phone', 0, 20) &&
-        isValidOptionalString(data, 'city', 0, 80) &&
-        isValidOptionalString(data, 'address', 0, 250) &&
-        isValidOptionalString(data, 'bio', 0, 500) &&
-        (!('profileCompleted' in data) || data.profileCompleted is bool) &&
-        isValidOptionalString(data, 'verificationDocRef', 0, 200) &&
-        (!('verificationStatus' in data) || data.verificationStatus in ['Pending', 'Verified', 'Flagged']) &&
-        (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt)) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidTenant(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'propertyId', 'propertyName', 'ownerId', 'bookingId', 'studentId',
-          'name', 'studentName', 'phone', 'studentPhone', 'email', 'roomId',
-          'sharing', 'bedLabel', 'monthlyRent', 'securityDeposit',
-          'moveInDate', 'checkInDate', 'checkOutDate', 'rentStatus', 'status',
-          'lastPaidDate', 'notes', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'propertyId', 'propertyName', 'bedLabel', 'monthlyRent', 'createdAt'
-        ]) &&
-        (('name' in data && isStr(data.name, 1, 100)) ||
-         ('studentName' in data && isStr(data.studentName, 1, 100))) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isValidDocId(data.propertyId) &&
-        isStr(data.propertyName, 1, 120) &&
-        isValidOptionalString(data, 'ownerId', 1, 128) &&
-        isValidOptionalString(data, 'bookingId', 1, 128) &&
-        isValidOptionalString(data, 'studentId', 1, 128) &&
-        isValidOptionalString(data, 'name', 1, 100) &&
-        isValidOptionalString(data, 'studentName', 1, 100) &&
-        isValidOptionalString(data, 'phone', 0, 20) &&
-        isValidOptionalString(data, 'studentPhone', 0, 20) &&
-        (!('email' in data) || (data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)))) &&
-        isValidOptionalString(data, 'roomId', 1, 64) &&
-        (!('sharing' in data) || isValidSharing(data.sharing)) &&
-        isStr(data.bedLabel, 1, 64) &&
-        isNumberInRange(data.monthlyRent, 0, 200000) &&
-        (!('securityDeposit' in data) || isNumberInRange(data.securityDeposit, 0, 500000)) &&
-        (!('moveInDate' in data) || isValidDateString(data.moveInDate)) &&
-        (!('checkInDate' in data) || isValidDateString(data.checkInDate)) &&
-        (!('checkOutDate' in data) || isValidDateString(data.checkOutDate)) &&
-        (!('rentStatus' in data) || data.rentStatus in ['Paid', 'Pending', 'Overdue']) &&
-        (!('status' in data) || data.status in ['Active', 'Notice', 'Checked Out', 'Archived']) &&
-        (!('lastPaidDate' in data) || isValidTimestampOrDateString(data.lastPaidDate)) &&
-        isValidOptionalString(data, 'notes', 0, 500) &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidPaymentRecord(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'propertyId', 'propertyName', 'ownerId', 'tenantId', 'tenantName',
-          'bookingId', 'studentId', 'amount', 'type', 'category', 'paymentMethod',
-          'method', 'billingMonth', 'month', 'paidDate', 'paymentDate', 'dueDate',
-          'status', 'referenceId', 'transactionId', 'notes', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'propertyId', 'tenantId', 'amount', 'status', 'createdAt'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isValidDocId(data.propertyId) &&
-        isValidOptionalString(data, 'propertyName', 1, 120) &&
-        isValidOptionalString(data, 'ownerId', 1, 128) &&
-        isValidDocId(data.tenantId) &&
-        isValidOptionalString(data, 'tenantName', 1, 100) &&
-        isValidOptionalString(data, 'bookingId', 1, 128) &&
-        isValidOptionalString(data, 'studentId', 1, 128) &&
-        isNumberInRange(data.amount, 0, 500000) &&
-        (!('type' in data) || data.type in ['Rent', 'Deposit', 'Food', 'Electricity', 'Maintenance', 'Refund', 'Other']) &&
-        (!('category' in data) || data.category in ['Rent', 'Deposit', 'Food', 'Electricity', 'Maintenance', 'Refund', 'Other']) &&
-        (!('paymentMethod' in data) || data.paymentMethod in ['UPI', 'Cash', 'Bank Transfer', 'Card', 'Online', 'Other']) &&
-        (!('method' in data) || data.method in ['UPI', 'Cash', 'Bank Transfer', 'Card', 'Online', 'Other']) &&
-        isValidOptionalString(data, 'billingMonth', 1, 30) &&
-        isValidOptionalString(data, 'month', 1, 30) &&
-        (!('paidDate' in data) || isValidTimestampOrDateString(data.paidDate)) &&
-        (!('paymentDate' in data) || isValidTimestampOrDateString(data.paymentDate)) &&
-        (!('dueDate' in data) || isValidTimestampOrDateString(data.dueDate)) &&
-        data.status in ['Paid', 'Pending', 'Overdue', 'Refunded', 'Failed', 'Cancelled'] &&
-        isValidOptionalString(data, 'referenceId', 0, 128) &&
-        isValidOptionalString(data, 'transactionId', 0, 128) &&
-        isValidOptionalString(data, 'notes', 0, 500) &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidEnquiry(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'propertyId', 'propertyName', 'studentId', 'ownerId',
-          'studentName', 'studentPhone', 'collegeName', 'sharingPreference',
-          'budget', 'moveInDate', 'message', 'visitDate', 'status',
-          'ownerReply', 'ownerNotes', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'propertyId', 'propertyName', 'studentId', 'studentName',
-          'studentPhone', 'collegeName', 'sharingPreference', 'message',
-          'status', 'createdAt'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isValidDocId(data.propertyId) &&
-        isStr(data.propertyName, 1, 120) &&
-        isStr(data.studentId, 1, 128) &&
-        isValidOptionalString(data, 'ownerId', 1, 128) &&
-        isStr(data.studentName, 1, 100) &&
-        isStr(data.studentPhone, 5, 20) &&
-        isStr(data.collegeName, 1, 150) &&
-        isValidSharing(data.sharingPreference) &&
-        (!('budget' in data) || isNumberInRange(data.budget, 0, 500000)) &&
-        (!('moveInDate' in data) || isValidDateString(data.moveInDate)) &&
-        isStr(data.message, 1, 1000) &&
-        (!('visitDate' in data) || isValidDateString(data.visitDate)) &&
-        data.status in ['Pending', 'Contacted', 'Responded', 'Visit Scheduled', 'Closed', 'Cancelled'] &&
-        isValidOptionalString(data, 'ownerReply', 1, 1000) &&
-        isValidOptionalString(data, 'ownerNotes', 0, 1000) &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidBooking(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'propertyId', 'propertyName', 'studentId', 'ownerId',
-          'sharing', 'moveInDate', 'monthlyRent', 'securityDeposit',
-          'studentName', 'studentPhone', 'allocatedRoomId',
-          'allocatedBedLabel', 'checkInDate', 'checkOutDate',
-          'status', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'propertyId', 'propertyName', 'studentId', 'sharing', 'moveInDate',
-          'monthlyRent', 'securityDeposit', 'studentName', 'studentPhone',
-          'status', 'createdAt'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isValidDocId(data.propertyId) &&
-        isStr(data.propertyName, 1, 120) &&
-        isStr(data.studentId, 1, 128) &&
-        isValidOptionalString(data, 'ownerId', 1, 128) &&
-        isValidSharing(data.sharing) &&
-        isValidDateString(data.moveInDate) &&
-        isNumberInRange(data.monthlyRent, 0, 200000) &&
-        isNumberInRange(data.securityDeposit, 0, 500000) &&
-        isStr(data.studentName, 1, 100) &&
-        isStr(data.studentPhone, 5, 20) &&
-        isValidOptionalString(data, 'allocatedRoomId', 1, 64) &&
-        isValidOptionalString(data, 'allocatedBedLabel', 1, 64) &&
-        (!('checkInDate' in data) || isValidDateString(data.checkInDate)) &&
-        (!('checkOutDate' in data) || isValidDateString(data.checkOutDate)) &&
-        data.status in ['Requested', 'Owner Review', 'Confirmed', 'Cancelled', 'Rejected'] &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidReview(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'propertyId', 'studentId', 'studentName', 'collegeName',
-          'stayDuration', 'cleanliness', 'food', 'internet', 'facilities',
-          'ownerResponsiveness', 'comment', 'ownerReply', 'status',
-          'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'propertyId', 'studentId', 'studentName', 'collegeName',
-          'stayDuration', 'cleanliness', 'food', 'internet', 'facilities',
-          'ownerResponsiveness', 'comment', 'status', 'createdAt'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isValidDocId(data.propertyId) &&
-        isStr(data.studentId, 1, 128) &&
-        isStr(data.studentName, 1, 100) &&
-        isStr(data.collegeName, 1, 150) &&
-        isStr(data.stayDuration, 1, 50) &&
-        isNumberInRange(data.cleanliness, 1, 5) &&
-        isNumberInRange(data.food, 1, 5) &&
-        isNumberInRange(data.internet, 1, 5) &&
-        isNumberInRange(data.facilities, 1, 5) &&
-        isNumberInRange(data.ownerResponsiveness, 1, 5) &&
-        isStr(data.comment, 1, 2000) &&
-        isValidOptionalString(data, 'ownerReply', 1, 1000) &&
-        data.status in ['Approved', 'Pending', 'Removed'] &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidReport(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'propertyId', 'propertyName', 'reason', 'reportedBy',
-          'reporterId', 'status', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'propertyId', 'propertyName', 'reason', 'reportedBy',
-          'status', 'createdAt'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isValidDocId(data.propertyId) &&
-        isStr(data.propertyName, 1, 120) &&
-        isStr(data.reason, 3, 1000) &&
-        isStr(data.reportedBy, 1, 128) &&
-        isValidOptionalString(data, 'reporterId', 1, 128) &&
-        data.status in ['Open', 'Resolved', 'Dismissed'] &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidNotification(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'userId', 'title', 'message', 'type', 'read',
-          'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'userId', 'title', 'message', 'type', 'read', 'createdAt'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isStr(data.userId, 1, 128) &&
-        isStr(data.title, 1, 120) &&
-        isStr(data.message, 1, 500) &&
-        data.type in ['enquiry', 'availability', 'saved', 'verification'] &&
-        data.read is bool &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidSupportTicket(data) {
-      let k = data.keys();
-      return k.hasOnly([
-          'id', 'userId', 'subject', 'details', 'status', 'createdAt', 'updatedAt'
-        ]) &&
-        k.hasAll([
-          'subject', 'details', 'status', 'createdAt'
-        ]) &&
-        isValidOptionalString(data, 'id', 1, 128) &&
-        isValidOptionalString(data, 'userId', 1, 128) &&
-        isStr(data.subject, 2, 150) &&
-        isStr(data.details, 5, 2000) &&
-        data.status in ['Open', 'Resolved'] &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidChatThread(data) {
-      return data.keys().hasOnly([
-          'id', 'propertyId', 'propertyName', 'propertyLocality',
-          'studentId', 'studentName', 'studentPhone',
-          'ownerId', 'ownerName',
-          'lastMessage', 'lastSenderRole', 'lastMessageAt',
-          'unreadByStudent', 'unreadByOwner',
-          'createdAt', 'updatedAt'
-        ]) &&
-        data.keys().hasAll([
-          'propertyId', 'propertyName',
-          'studentId', 'studentName',
-          'ownerId', 'ownerName',
-          'lastMessage', 'lastSenderRole', 'lastMessageAt',
-          'unreadByStudent', 'unreadByOwner',
-          'createdAt'
-        ]) &&
-        (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
-        isValidDocId(data.propertyId) &&
-        data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 120 &&
-        (!('propertyLocality' in data) || (data.propertyLocality is string && data.propertyLocality.size() <= 120)) &&
-        data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
-        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
-        (!('studentPhone' in data) || (data.studentPhone is string && data.studentPhone.size() <= 20)) &&
-        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
-        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
-        data.lastMessage is string && data.lastMessage.size() <= 2000 &&
-        data.lastSenderRole is string && data.lastSenderRole in ['student', 'owner'] &&
-        isValidTimestampOrDateString(data.lastMessageAt) &&
-        data.unreadByStudent is int && data.unreadByStudent >= 0 && data.unreadByStudent <= 10000 &&
-        data.unreadByOwner is int && data.unreadByOwner >= 0 && data.unreadByOwner <= 10000 &&
-        isValidTimestampOrDateString(data.createdAt) &&
-        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
-    }
-
-    function isValidChatMessageData(data) {
-      return data.keys().hasOnly([
-          'id', 'threadId', 'senderId', 'senderRole', 'senderName', 'text', 'createdAt'
-        ]) &&
-        data.keys().hasAll([
-          'threadId', 'senderId', 'senderRole', 'senderName', 'text', 'createdAt'
-        ]) &&
-        (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128)) &&
-        isValidDocId(data.threadId) &&
-        data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
-        data.senderRole is string && data.senderRole in ['student', 'owner'] &&
-        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
-        data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
-        isValidTimestampOrDateString(data.createdAt);
+        (!('listingStatus' in data) || data.listingStatus in ['Draft', 'Active', 'Paused', 'Full', 'Archived']);
     }
 
     // ===============================================================
     // Collection Rules
     // ===============================================================
 
-    // users/{userId}:
-    // - Only the authenticated user can read/create/update their own profile.
-    // - Role field cannot be self-elevated to 'admin' on create and is strictly immutable on update.
-    // - Self-deletion is disabled to prevent delete-and-recreate role escalation to 'owner'.
     match /users/{userId} {
       allow read: if isOwner(userId);
-
       allow create: if isOwner(userId) &&
-        uidUnchanged() &&
-        isValidUser(request.resource.data, userId) &&
+        (!('uid' in request.resource.data) || request.resource.data.uid == userId) &&
         request.resource.data.role in ['student', 'owner'];
-
       allow update: if isOwner(userId) &&
-        uidNotModified() &&
-        isValidUser(request.resource.data, userId) &&
         ('role' in resource.data) &&
         request.resource.data.role == resource.data.role &&
-        areImmutableFieldsUnchanged(['role']) &&
-        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
-
+        areImmutableFieldsUnchanged(['role', 'createdAt']);
       allow delete: if isAdmin();
     }
 
-    // owner_profiles/{userId}:
-    // - Only the owner (userId, with 'owner' or 'admin' users role) or an admin can read/create/update private owner details.
-    // - Never publicly readable; Student accounts cannot create or update owner profiles.
-    // - verificationStatus is restricted to 'Pending' on create and can only be modified by an admin.
     match /owner_profiles/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-
       allow create: if (isAdmin() || (isOwner(userId) && isOwnerOrAdminUser())) &&
-        uidUnchanged() &&
-        isValidOwnerProfile(request.resource.data, userId) &&
         (isAdmin() || !('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'Pending');
-
       allow update: if (isAdmin() || (isOwner(userId) && isOwnerOrAdminUser())) &&
-        uidNotModified() &&
-        isValidOwnerProfile(request.resource.data, userId) &&
-        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt) &&
-        (isAdmin() || areImmutableFieldsUnchanged(['verificationStatus']));
-
+        (isAdmin() || areImmutableFieldsUnchanged(['verificationStatus', 'createdAt']));
       allow delete: if isAdmin();
     }
 
-    // properties/{propertyId}:
-    // - Public read for active non-flagged listings (Verified or Pending) that are Active, Full, or have no listingStatus set.
-    // - Draft, Paused, Archived, and Flagged listings remain strictly hidden from non-owners/non-admins.
-    // - Creating a listing requires an Owner or Admin user document role (users/{uid}.data.role in ['owner', 'admin']).
-    // - Owners can manage their own listings; admins can read all and update verification fields.
     match /properties/{propertyId} {
       allow read: if (
           (!('listingStatus' in resource.data) || resource.data.listingStatus in ['Active', 'Full']) &&
@@ -1005,341 +148,161 @@ service cloud.firestore {
           areImmutableFieldsUnchanged(['id', 'ownerId', 'verificationStatus', 'verificationNotes', 'viewCount', 'reviews', 'createdAt'])
         ) || (
           isAdmin() &&
-          isValidProperty(request.resource.data) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verificationStatus', 'verificationNotes', 'updatedAt'])
         );
 
       allow delete: if (isOwnerOrAdminUser() && resource.data.ownerId == request.auth.uid) || isAdmin();
     }
 
-    // enquiries/{enquiryId}:
-    // - Authenticated students can create, read, and cancel their own open enquiries.
-    // - Property owners can read and update status/ownerReply/ownerNotes for their own properties.
     match /enquiries/{enquiryId} {
       allow read: if isAuthenticated() && (
         resource.data.studentId == request.auth.uid ||
-        (('ownerId' in resource.data) && resource.data.ownerId == request.auth.uid) ||
+        resource.data.get('ownerId', '') == request.auth.uid ||
         isPropertyOwner(resource.data.propertyId)
       );
-
       allow create: if isAuthenticated() &&
         request.resource.data.studentId == request.auth.uid &&
-        isValidEnquiry(request.resource.data) &&
         request.resource.data.status in ['Pending', 'Visit Scheduled'] &&
         !('ownerReply' in request.resource.data) &&
         !('ownerNotes' in request.resource.data) &&
-        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
-        (!('ownerId' in request.resource.data) ||
-         request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId);
-
-      allow update: if isValidEnquiry(request.resource.data) && (
-        (
+        isValidDocId(request.resource.data.propertyId) &&
+        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId));
+      allow update: if (
           isPropertyOwner(resource.data.propertyId) &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ownerReply', 'ownerNotes', 'updatedAt']) &&
-          (
-            request.resource.data.status in ['Pending', 'Contacted', 'Responded', 'Visit Scheduled', 'Closed'] ||
-            request.resource.data.status == resource.data.status
-          )
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ownerReply', 'ownerNotes', 'updatedAt'])
         ) || (
           isAuthenticated() &&
           resource.data.studentId == request.auth.uid &&
-          resource.data.status in ['Pending', 'Contacted', 'Responded', 'Visit Scheduled'] &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
           request.resource.data.status == 'Cancelled'
-        )
-      );
-
+        );
       allow delete: if false;
     }
 
-    // bookings/{bookingId}:
-    // - Authenticated students can create and read their own stay requests (and cancel pending ones).
-    // - Property owners can read, confirm/allocate beds, reject, or cancel for their own properties.
     match /bookings/{bookingId} {
       allow read: if isAuthenticated() && (
         resource.data.studentId == request.auth.uid ||
-        (('ownerId' in resource.data) && resource.data.ownerId == request.auth.uid) ||
+        resource.data.get('ownerId', '') == request.auth.uid ||
         isPropertyOwner(resource.data.propertyId)
       );
-
       allow create: if isAuthenticated() &&
         request.resource.data.studentId == request.auth.uid &&
-        isValidBooking(request.resource.data) &&
         request.resource.data.status == 'Requested' &&
-        !('allocatedRoomId' in request.resource.data) &&
-        !('allocatedBedLabel' in request.resource.data) &&
-        !('checkInDate' in request.resource.data) &&
-        !('checkOutDate' in request.resource.data) &&
-        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
-        (!('ownerId' in request.resource.data) ||
-         request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId);
-
-      allow update: if isValidBooking(request.resource.data) && (
-        (
-          isPropertyOwner(resource.data.propertyId) && (
-            (
-              resource.data.status in ['Requested', 'Owner Review'] &&
-              request.resource.data.status in ['Owner Review', 'Cancelled'] &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-            ) || (
-              resource.data.status in ['Requested', 'Owner Review'] &&
-              request.resource.data.status in ['Confirmed', 'Rejected'] &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                'status', 'allocatedRoomId', 'allocatedBedLabel', 'checkInDate', 'checkOutDate', 'updatedAt'
-              ])
-            ) || (
-              resource.data.status == 'Confirmed' &&
-              request.resource.data.status == 'Cancelled' &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-            )
-          )
+        isValidDocId(request.resource.data.propertyId) &&
+        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId));
+      allow update: if (
+          isPropertyOwner(resource.data.propertyId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'allocatedRoomId', 'allocatedBedLabel', 'checkInDate', 'checkOutDate', 'updatedAt'])
         ) || (
           isAuthenticated() &&
           resource.data.studentId == request.auth.uid &&
-          resource.data.status in ['Requested', 'Owner Review'] &&
-          request.resource.data.status == 'Cancelled' &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-        )
-      );
-
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          request.resource.data.status == 'Cancelled'
+        );
       allow delete: if false;
     }
 
-    // reviews/{reviewId}:
-    // - Public read for approved reviews; author, property owner, and admin can read non-approved.
-    // - Authenticated users can create reviews.
-    // - Property owners can add/update ownerReply; admins can moderate status.
+    match /tenants/{tenantId} {
+      allow read: if (isAuthenticated() && (resource.data.get('ownerId', '') == request.auth.uid || isPropertyOwner(resource.data.propertyId))) || isAdmin();
+      allow create: if isOwnerOrAdminUser() && isPropertyOwner(request.resource.data.propertyId);
+      allow update: if isOwnerOrAdminUser() && isPropertyOwner(resource.data.propertyId) && areImmutableFieldsUnchanged(['id', 'propertyId', 'ownerId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /payment_records/{paymentId} {
+      allow read: if (isAuthenticated() && (resource.data.get('ownerId', '') == request.auth.uid || isPropertyOwner(resource.data.propertyId))) || isAdmin();
+      allow create: if isOwnerOrAdminUser() && isPropertyOwner(request.resource.data.propertyId);
+      allow update: if isOwnerOrAdminUser() && isPropertyOwner(resource.data.propertyId) && areImmutableFieldsUnchanged(['id', 'propertyId', 'ownerId', 'tenantId', 'createdAt']);
+      allow delete: if false;
+    }
+
     match /reviews/{reviewId} {
       allow read: if resource.data.status == 'Approved' ||
         (isAuthenticated() && resource.data.studentId == request.auth.uid) ||
-        isPropertyOwner(resource.data.propertyId) ||
         isAdmin();
-
       allow create: if isAuthenticated() &&
         request.resource.data.studentId == request.auth.uid &&
-        isValidReview(request.resource.data) &&
         request.resource.data.status == 'Pending' &&
         !('ownerReply' in request.resource.data) &&
+        isValidDocId(request.resource.data.propertyId) &&
         exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId));
-
-      allow update: if isValidReview(request.resource.data) && (
-        (
+      allow update: if (
           isPropertyOwner(resource.data.propertyId) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerReply', 'updatedAt'])
         ) || (
           isAdmin() &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-        )
-      );
-
+        );
       allow delete: if isAdmin();
     }
 
-    // reports/{reportId}:
-    // - Authenticated users can create reports.
-    // - Only admins can read and resolve/dismiss reports.
     match /reports/{reportId} {
       allow read: if isAdmin();
-
-      allow create: if isAuthenticated() &&
-        isValidReport(request.resource.data) &&
-        request.resource.data.status == 'Open' &&
-        (!('reporterId' in request.resource.data) || request.resource.data.reporterId == request.auth.uid) &&
-        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId));
-
-      allow update: if isAdmin() &&
-        isValidReport(request.resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-        resource.data.status == 'Open' &&
-        request.resource.data.status in ['Resolved', 'Dismissed'];
-
+      allow create: if isAuthenticated() && request.resource.data.status == 'Open';
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
       allow delete: if false;
     }
 
-    // tenants/{tenantId}:
-    // - Only the referenced property's owner or admin can read/create/update.
-    // - Historical tenant records cannot be deleted by owners (admin-only delete).
-    match /tenants/{tenantId} {
-      allow read: if isAdmin() ||
-        isPropertyOwner(resource.data.propertyId) ||
-        (isAuthenticated() && ('ownerId' in resource.data) && resource.data.ownerId == request.auth.uid);
-
-      allow create: if isValidTenant(request.resource.data) &&
-        (isAdmin() || isPropertyOwner(request.resource.data.propertyId)) &&
-        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
-        (!('ownerId' in request.resource.data) ||
-         request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId);
-
-      allow update: if isValidTenant(request.resource.data) &&
-        areImmutableFieldsUnchanged(['id', 'propertyId', 'ownerId', 'createdAt']) &&
-        (isAdmin() || isPropertyOwner(resource.data.propertyId));
-
-      allow delete: if isAdmin();
-    }
-
-    // payment_records/{paymentId}:
-    // - Only the referenced property's owner or admin can read/create/update.
-    // - Historical payment records cannot be deleted by owners (admin-only delete).
-    match /payment_records/{paymentId} {
-      allow read: if isAdmin() ||
-        isPropertyOwner(resource.data.propertyId) ||
-        (isAuthenticated() && ('ownerId' in resource.data) && resource.data.ownerId == request.auth.uid);
-
-      allow create: if isValidPaymentRecord(request.resource.data) &&
-        (isAdmin() || isPropertyOwner(request.resource.data.propertyId)) &&
-        exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
-        (!('ownerId' in request.resource.data) ||
-         request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId);
-
-      allow update: if isValidPaymentRecord(request.resource.data) &&
-        areImmutableFieldsUnchanged(['id', 'propertyId', 'ownerId', 'tenantId', 'createdAt']) &&
-        (isAdmin() || isPropertyOwner(resource.data.propertyId));
-
-      allow delete: if isAdmin();
-    }
-
-    // notifications/{notificationId}:
-    // - Owner (userId == request.auth.uid) can read, create, and update read/updatedAt.
-    // - Admins can also create and read notifications.
     match /notifications/{notificationId} {
       allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
-
-      allow create: if isValidNotification(request.resource.data) && (
-        (isAuthenticated() && request.resource.data.userId == request.auth.uid) ||
-        isAdmin()
-      );
-
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
       allow update: if isAuthenticated() &&
         resource.data.userId == request.auth.uid &&
-        isValidNotification(request.resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'updatedAt']);
-
       allow delete: if false;
     }
 
-    // support_tickets/{ticketId}:
-    // - Authenticated users can create open support tickets (userId must match auth uid if provided).
-    // - Only admins can read and resolve support tickets.
     match /support_tickets/{ticketId} {
       allow read: if isAdmin();
-
-      allow create: if isAuthenticated() &&
-        isValidSupportTicket(request.resource.data) &&
-        request.resource.data.status == 'Open' &&
-        (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
-
-      allow update: if isAdmin() &&
-        isValidSupportTicket(request.resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-        resource.data.status == 'Open' &&
-        request.resource.data.status == 'Resolved';
-
+      allow create: if isAuthenticated() && request.resource.data.status == 'Open';
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
       allow delete: if false;
     }
 
-    // chats/{threadId}:
-    // - Only authenticated participants (studentId or ownerId), the referenced property's owner, or admins can read.
-    // - Authenticated users can create threads only for existing properties, with ownerId matching the property owner,
-    //   where the caller is studentId or ownerId, and unread counts start at 0 or 1.
-    // - Participants or the referenced property's owner can only update message summary, unread counts, and timestamps.
-    // - Thread deletion is disabled to preserve conversation history.
     match /chats/{threadId} {
       function isChatParticipant() {
+        let path = /databases/$(database)/documents/chats/$(threadId);
         return isAuthenticated() &&
-          exists(/databases/$(database)/documents/chats/$(threadId)) &&
+          exists(path) &&
           (
-            get(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid ||
-            get(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid
+            get(path).data.studentId == request.auth.uid ||
+            get(path).data.ownerId == request.auth.uid
           );
       }
 
-      function isChatParticipantAfter() {
-        return isAuthenticated() &&
-          existsAfter(/databases/$(database)/documents/chats/$(threadId)) &&
-          (
-            getAfter(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid ||
-            getAfter(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid
-          );
-      }
-
-      function isValidChatMessage(data) {
-        return isValidChatMessageData(data) &&
-          data.threadId == threadId;
-      }
-
-      allow read: if (
-          isAuthenticated() && (
-            resource.data.studentId == request.auth.uid ||
-            resource.data.ownerId == request.auth.uid ||
-            isPropertyOwner(resource.data.propertyId)
-          )
-        ) ||
-        isAdmin();
-
+      allow read: if isAuthenticated() && (
+        resource.data.studentId == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid ||
+        isPropertyOwner(resource.data.propertyId) ||
+        isAdmin()
+      );
       allow create: if isAuthenticated() &&
-        isValidChatThread(request.resource.data) &&
-        (!('id' in request.resource.data) || request.resource.data.id == threadId) &&
-        (
-          request.resource.data.studentId == request.auth.uid ||
-          request.resource.data.ownerId == request.auth.uid
-        ) &&
+        isValidDocId(request.resource.data.propertyId) &&
+        (request.resource.data.studentId == request.auth.uid || request.resource.data.ownerId == request.auth.uid) &&
         request.resource.data.unreadByStudent <= 1 &&
         request.resource.data.unreadByOwner <= 1 &&
         exists(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)) &&
         request.resource.data.ownerId == get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId;
-
-      allow update: if isAuthenticated() &&
-        (
-          resource.data.studentId == request.auth.uid ||
-          resource.data.ownerId == request.auth.uid ||
-          isPropertyOwner(resource.data.propertyId)
-        ) &&
-        isValidChatThread(request.resource.data) &&
-        areImmutableFieldsUnchanged([
-          'id', 'propertyId', 'propertyName', 'propertyLocality',
-          'studentId', 'studentName', 'studentPhone',
-          'ownerId', 'ownerName', 'createdAt'
-        ]) &&
+      allow update: if isAuthenticated() && (
+        resource.data.studentId == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid ||
+        isPropertyOwner(resource.data.propertyId)
+      ) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'lastMessage', 'lastSenderRole', 'lastMessageAt',
           'unreadByStudent', 'unreadByOwner', 'updatedAt'
         ]);
-
       allow delete: if false;
 
-      // chats/{threadId}/messages/{messageId}:
-      // - Only thread participants or admins can read messages.
-      // - Only thread participants can create messages with senderId == request.auth.uid and matching senderRole.
-      // - Messages are immutable once created (update and delete are disabled).
       match /messages/{messageId} {
         allow read: if isChatParticipant() || isAdmin();
-
-        allow create: if isValidChatMessage(request.resource.data) &&
+        allow create: if isAuthenticated() &&
           request.resource.data.senderId == request.auth.uid &&
-          (
-            (
-              isChatParticipant() && (
-                (request.resource.data.senderRole == 'student' &&
-                 get(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid) ||
-                (request.resource.data.senderRole == 'owner' &&
-                 get(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid)
-              )
-            ) || (
-              !exists(/databases/$(database)/documents/chats/$(threadId)) &&
-              isChatParticipantAfter() && (
-                (request.resource.data.senderRole == 'student' &&
-                 getAfter(/databases/$(database)/documents/chats/$(threadId)).data.studentId == request.auth.uid) ||
-                (request.resource.data.senderRole == 'owner' &&
-                 getAfter(/databases/$(database)/documents/chats/$(threadId)).data.ownerId == request.auth.uid)
-              )
-            )
-          );
-
+          isChatParticipant();
         allow update, delete: if false;
       }
     }
 
-    // Default deny all other unmatched paths
     match /{document=**} {
       allow read, write: if false;
     }
