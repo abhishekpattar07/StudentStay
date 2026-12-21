@@ -175,11 +175,12 @@ export default function PropertyDetailPage() {
     0
   );
 
+  const safeReviews = Array.isArray(property.reviews) ? property.reviews : [];
   const avgRating =
-    property.reviews.length > 0
+    safeReviews.length > 0
       ? (
-          property.reviews.reduce((sum, r) => sum + r.cleanliness, 0) /
-          property.reviews.length
+          safeReviews.reduce((sum, r) => sum + r.cleanliness, 0) /
+          safeReviews.length
         ).toFixed(1)
       : null;
 
@@ -467,7 +468,7 @@ export default function PropertyDetailPage() {
                   <Star className="h-4 w-4 fill-[#E87932] text-[#E87932]" />
                   <span>{avgRating}</span>
                   <span className="font-normal text-[#777F79]">
-                    ({property.reviews.length} reviews)
+                    ({safeReviews.length} reviews)
                   </span>
                 </div>
               )}
@@ -510,7 +511,7 @@ export default function PropertyDetailPage() {
                   { id: 'about', label: 'About' },
                   { id: 'rooms', label: `Rooms (${property.roomTypes.length})` },
                   { id: 'location', label: 'Location' },
-                  { id: 'reviews', label: `Reviews (${property.reviews.length})` },
+                  { id: 'reviews', label: `Reviews (${safeReviews.length})` },
                 ] as { id: DetailTab; label: string }[]
               ).map((tab) => (
                 <button

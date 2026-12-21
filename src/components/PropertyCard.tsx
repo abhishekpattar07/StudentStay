@@ -38,11 +38,11 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
   const minDeposit = property.roomTypes.length
     ? Math.min(...property.roomTypes.map((r) => r.securityDeposit))
     : 0;
+  const reviews = Array.isArray(property.reviews) ? property.reviews : [];
   const avgRating =
-    property.reviews.length > 0
+    reviews.length > 0
       ? (
-          property.reviews.reduce((s, r) => s + r.cleanliness, 0) /
-          property.reviews.length
+          reviews.reduce((s, r) => s + r.cleanliness, 0) / reviews.length
         ).toFixed(1)
       : null;
   const isGenuinelyVerified =

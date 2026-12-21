@@ -179,6 +179,32 @@ function createLocalId(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function normalizeFirestoreProperty(
+  id: string,
+  raw: Partial<Property>
+): Property {
+  const defaultPhoto =
+    'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80';
+  return {
+    ...(raw as Property),
+    id,
+    nearbyCollegeIds: Array.isArray(raw.nearbyCollegeIds)
+      ? raw.nearbyCollegeIds
+      : [],
+    mealTypes: Array.isArray(raw.mealTypes) ? raw.mealTypes : [],
+    facilities: Array.isArray(raw.facilities) ? raw.facilities : [],
+    rules: Array.isArray(raw.rules) ? raw.rules : [],
+    photos:
+      Array.isArray(raw.photos) && raw.photos.length > 0
+        ? raw.photos
+        : [defaultPhoto],
+    roomTypes: Array.isArray(raw.roomTypes) ? raw.roomTypes : [],
+    reviews: Array.isArray(raw.reviews) ? raw.reviews : [],
+    viewCount: typeof raw.viewCount === 'number' ? raw.viewCount : 0,
+    lastAvailabilityUpdate: raw.lastAvailabilityUpdate || 'Just now',
+  };
+}
+
 function readStorage<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
   try {
@@ -379,7 +405,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         verifiedPropsQuery,
         (snap) => {
           buckets.verified = new Map(
-            snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+            snap.docs.map((d) => [
+              d.id,
+              normalizeFirestoreProperty(d.id, d.data() as Partial<Property>),
+            ])
           );
           syncBuckets();
         },
@@ -393,7 +422,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         pendingPropsQuery,
         (snap) => {
           buckets.pending = new Map(
-            snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+            snap.docs.map((d) => [
+              d.id,
+              normalizeFirestoreProperty(d.id, d.data() as Partial<Property>),
+            ])
           );
           syncBuckets();
         },
@@ -409,7 +441,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           query(collection(db, 'properties'), where('ownerId', '==', user.uid)),
           (snap) => {
             buckets.owner = new Map(
-              snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+              snap.docs.map((d) => [
+                d.id,
+                normalizeFirestoreProperty(d.id, d.data() as Partial<Property>),
+              ])
             );
             syncBuckets();
           },
@@ -422,7 +457,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             collection(db, 'properties'),
             (snap) => {
               buckets.admin = new Map(
-                snap.docs.map((d) => [d.id, { ...(d.data() as Property), id: d.id }])
+                snap.docs.map((d) => [
+                  d.id,
+                  normalizeFirestoreProperty(
+                    d.id,
+                    d.data() as Partial<Property>
+                  ),
+                ])
               );
               syncBuckets();
             },

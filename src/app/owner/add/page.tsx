@@ -244,6 +244,9 @@ export default function AddPropertyWizardPage() {
         const cleanPayload = {
           ...payload,
           photos: firestorePhotos,
+          reviews: [],
+          viewCount: 0,
+          lastAvailabilityUpdate: 'Just now',
           createdAt: new Date().toISOString().slice(0, 19) + 'Z',
         };
         const ref = await addDoc(collection(db, 'properties'), cleanPayload);

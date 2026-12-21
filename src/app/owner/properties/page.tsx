@@ -18,7 +18,7 @@ import { useAuth } from '@/context/AuthContext';
 import { getScopedOwnerProperties } from '@/lib/intelligence';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/States';
+import { EmptyState, LoadingSkeleton } from '@/components/ui/States';
 import { ListingStatus } from '@/types/studentstay';
 
 type TabFilter = 'All' | ListingStatus;
@@ -26,6 +26,7 @@ type TabFilter = 'All' | ListingStatus;
 export default function OwnerPropertiesPage() {
   const {
     properties,
+    propertiesLoading,
     setListingStatus,
     duplicateProperty,
     removeProperty,
@@ -87,7 +88,9 @@ export default function OwnerPropertiesPage() {
         )}
       </div>
 
-      {filtered.length === 0 ? (
+      {propertiesLoading && ownerProperties.length === 0 ? (
+        <LoadingSkeleton rows={3} />
+      ) : filtered.length === 0 ? (
         <EmptyState
           title="No properties in this status"
           description="Create a new listing or switch tabs to view your other PGs and hostels."
