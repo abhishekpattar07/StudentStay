@@ -97,11 +97,17 @@ export function UnifiedLoginView({
           return;
         }
         await refreshProfile();
-        router.push('/owner/dashboard');
+        router.push(userRole === 'admin' ? '/admin' : '/owner/dashboard');
         return;
       }
 
-      if (userRole === 'owner' || userRole === 'admin') {
+      if (userRole === 'admin') {
+        await refreshProfile();
+        router.push('/admin');
+        return;
+      }
+
+      if (userRole === 'owner') {
         await signOut(auth);
         setError(
           'This email belongs to a Property Owner account. Switch to the Owner tab on the right to sign in.'
@@ -155,7 +161,7 @@ export function UnifiedLoginView({
         }
 
         await refreshProfile();
-        router.push('/owner/dashboard');
+        router.push(existingRole === 'admin' ? '/admin' : '/owner/dashboard');
         return;
       }
 
@@ -175,7 +181,12 @@ export function UnifiedLoginView({
       }
 
       const data = snap.data();
-      if (data?.role === 'owner' || data?.role === 'admin') {
+      if (data?.role === 'admin') {
+        await refreshProfile();
+        router.push('/admin');
+        return;
+      }
+      if (data?.role === 'owner') {
         await signOut(auth);
         setError(
           'This Google account is a Property Owner account. Switch to the Owner tab on the right to sign in.'
