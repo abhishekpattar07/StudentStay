@@ -39,7 +39,16 @@ export function Navbar() {
   const t = translations[hydrated ? language : 'en'];
   const [notifOpen, setNotifOpen] = useState(false);
 
-  if (pathname.startsWith('/owner')) {
+  const hideNavbarRoutes = [
+    '/owner',
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/splash',
+    '/onboarding',
+  ];
+  if (hideNavbarRoutes.some((route) => pathname.startsWith(route))) {
     return null;
   }
 
