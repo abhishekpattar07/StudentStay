@@ -49,13 +49,15 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
     property.verificationStatus === 'Verified' && !property.isDemo;
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-[#E9EAE6] bg-white shadow-xs transition hover:border-[#174B3B]/40 hover:shadow-md">
-      <div className="relative h-48 w-full overflow-hidden bg-[#FAF7F0]">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#E9EAE6] bg-white transition duration-200 ease-out hover:border-[#174B3B]/45 hover:-translate-y-0.5">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FAF7F0]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={property.photos[0]}
-          alt={property.name}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          alt={`${property.name} in ${property.locality}, ${property.city}`}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition duration-300 ease-out group-hover:scale-[1.03]"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-[#10372C]/90 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur">
@@ -77,12 +79,13 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
         <button
           type="button"
           onClick={() => toggleSaved(property.id)}
-          aria-label="Save property"
-          className="absolute right-3 top-3 rounded-full bg-white/95 p-2 text-[#242824] shadow-xs transition hover:bg-white"
+          aria-label={isSaved ? `Remove ${property.name} from saved` : `Save ${property.name}`}
+          aria-pressed={isSaved}
+          className="absolute right-3 top-3 rounded-full bg-white/95 p-2 text-[#242824] transition duration-150 hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174B3B]"
         >
           <Heart
             className={`h-4 w-4 ${
-              isSaved ? 'fill-[#E87932] text-[#E87932]' : 'text-[#777F79]'
+              isSaved ? 'fill-[#E87932] text-[#E87932]' : 'text-[#5B635D]'
             }`}
           />
         </button>
@@ -107,8 +110,8 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
           )}
         </div>
 
-        <div className="mt-1 flex items-center gap-1 text-xs text-[#777F79]">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E87932]" />
+        <div className="mt-1 flex items-center gap-1 text-xs text-[#5B635D]">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C65D24]" />
           <span className="line-clamp-1">
             {property.locality}, {property.city} – {property.pincode}
           </span>
@@ -116,7 +119,7 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {property.foodAvailable && (
-            <span className="flex items-center gap-1 rounded-lg bg-[#174B3B]/10 px-2 py-0.5 text-[11px] font-medium text-[#174B3B]">
+            <span className="flex items-center gap-1 rounded-lg bg-[#174B3B]/10 px-2 py-0.5 text-[11px] font-medium text-[#10372C]">
               <Utensils className="h-3 w-3" />
               Food
             </span>
@@ -124,7 +127,7 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
           {property.facilities.slice(0, 3).map((fac) => (
             <span
               key={fac}
-              className="rounded-lg border border-[#E9EAE6] bg-[#FAF7F0] px-2 py-0.5 text-[11px] text-[#777F79]"
+              className="rounded-lg border border-[#E9EAE6] bg-[#FAF7F0] px-2 py-0.5 text-[11px] text-[#5B635D]"
             >
               {fac}
             </span>
@@ -134,28 +137,28 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
         <div className="mt-auto pt-4">
           <div className="flex items-baseline justify-between border-t border-[#E9EAE6] pt-3">
             <div>
-              <div className="font-heading text-lg font-extrabold text-[#242824]">
+              <div className="font-heading text-lg font-extrabold tabular-nums text-[#242824]">
                 ₹{lowestMonthly.toLocaleString('en-IN')}
-                <span className="text-xs font-normal text-[#777F79]">
+                <span className="text-xs font-normal text-[#5B635D]">
                   {' '}
                   /month
                 </span>
               </div>
-              <div className="text-[11px] text-[#777F79]">
+              <div className="text-[11px] tabular-nums text-[#5B635D]">
                 Deposit: ₹{minDeposit.toLocaleString('en-IN')}
               </div>
             </div>
             <div className="text-right">
               <div
-                className={`text-xs font-semibold ${
-                  totalAvailableBeds > 0 ? 'text-[#174B3B]' : 'text-rose-600'
+                className={`text-xs font-semibold tabular-nums ${
+                  totalAvailableBeds > 0 ? 'text-[#174B3B]' : 'text-rose-700'
                 }`}
               >
                 {totalAvailableBeds > 0
                   ? `${totalAvailableBeds} ${t.bedsLeft}`
                   : t.noBedsLeft}
               </div>
-              <div className="text-[10px] text-[#777F79]">
+              <div className="text-[11px] text-[#5B635D]">
                 {property.roomTypes
                   .map((r) => r.sharing)
                   .slice(0, 2)
@@ -167,7 +170,7 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
           <div className="mt-3 flex items-center gap-2">
             <Link
               href={`/property/${property.id}`}
-              className="flex flex-1 items-center justify-center gap-1 rounded-full bg-[#E87932] px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#C65D24]"
+              className="flex flex-1 items-center justify-center gap-1 rounded-full bg-[#C65D24] px-3 py-2 text-xs font-semibold text-white transition duration-150 ease-out hover:bg-[#AE4F1B] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C65D24] focus-visible:ring-offset-2"
             >
               <span>View Details</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -175,10 +178,11 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
             <button
               type="button"
               onClick={() => toggleCompare(property.id)}
-              className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+              aria-pressed={isCompared}
+              className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-semibold transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174B3B] focus-visible:ring-offset-2 ${
                 isCompared
-                  ? 'border-[#174B3B] bg-[#174B3B]/10 text-[#174B3B]'
-                  : 'border-[#E9EAE6] text-[#777F79] hover:border-[#174B3B]/40 hover:bg-[#FAF7F0] hover:text-[#242824]'
+                  ? 'border-[#174B3B] bg-[#174B3B]/10 text-[#10372C]'
+                  : 'border-[#E9EAE6] text-[#5B635D] hover:border-[#174B3B]/45 hover:bg-[#FAF7F0] hover:text-[#242824]'
               }`}
             >
               <GitCompare className="h-3.5 w-3.5" />
@@ -187,6 +191,6 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

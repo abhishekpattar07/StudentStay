@@ -17,14 +17,14 @@ interface BadgeProps {
 }
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
-  orange: 'bg-[#E87932] text-white',
-  subtle: 'bg-[#E87932]/12 text-[#C65D24]',
+  orange: 'bg-[#C65D24] text-white',
+  subtle: 'bg-[#E87932]/14 text-[#964215]',
   neutral: 'bg-[#FAF7F0] text-[#242824] border border-[#E9EAE6]',
-  danger: 'bg-rose-50 text-rose-700 border border-rose-200',
-  peach: 'bg-[#E87932]/12 text-[#C65D24]',
-  sage: 'bg-[#174B3B]/10 text-[#174B3B]',
+  danger: 'bg-rose-50 text-rose-800 border border-rose-200',
+  peach: 'bg-[#E87932]/14 text-[#964215]',
+  sage: 'bg-[#174B3B]/10 text-[#10372C]',
   forest: 'bg-[#174B3B] text-white',
-  amber: 'bg-[#E87932]/12 text-[#C65D24]',
+  amber: 'bg-[#E87932]/14 text-[#964215]',
 };
 
 export function Badge({

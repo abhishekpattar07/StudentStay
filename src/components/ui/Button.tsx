@@ -11,15 +11,15 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#E87932] text-white hover:bg-[#C65D24] active:bg-[#C65D24] shadow-sm focus-visible:ring-[#E87932]',
+    'bg-[#C65D24] text-white hover:bg-[#AE4F1B] active:bg-[#964215] focus-visible:ring-[#C65D24]',
   secondary:
-    'bg-[#174B3B] text-white hover:bg-[#10372C] active:bg-[#10372C] shadow-sm focus-visible:ring-[#174B3B]',
+    'bg-[#174B3B] text-white hover:bg-[#10372C] active:bg-[#0B261E] focus-visible:ring-[#174B3B]',
   outline:
-    'border border-[#E9EAE6] bg-white text-[#242824] hover:border-[#174B3B]/40 hover:bg-[#FAF7F0] focus-visible:ring-[#174B3B]',
+    'border border-[#E9EAE6] bg-white text-[#242824] hover:border-[#174B3B]/45 hover:bg-[#FAF7F0] focus-visible:ring-[#174B3B]',
   ghost:
     'bg-transparent text-[#174B3B] hover:bg-[#174B3B]/8 focus-visible:ring-[#174B3B]',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-600',
+    'bg-rose-700 text-white hover:bg-rose-800 focus-visible:ring-rose-700',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -38,7 +38,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...props}
     >
       {children}

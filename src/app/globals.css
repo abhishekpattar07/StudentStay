@@ -8,11 +8,12 @@
   --dark-green: #10372C;
   --primary-orange: #E87932;
   --dark-orange: #C65D24;
+  --orange-deep: #AE4F1B;
   --warm-cream: #FAF7F0;
   --pure-white: #FFFFFF;
   --light-grey: #F3F4F6;
   --dark-text: #242824;
-  --secondary-text: #777F79;
+  --secondary-text: #5B635D;
   --border-subtle: #E9EAE6;
 }
 
@@ -27,6 +28,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
@@ -34,10 +36,65 @@ body {
   color: var(--dark-text);
   font-family: var(--font-sans);
   overflow-x: hidden;
+  caret-color: var(--forest-green);
 }
 
 h1, h2, h3, h4, .font-heading {
   font-family: var(--font-heading);
+  text-wrap: balance;
+}
+
+h1, h2 {
+  letter-spacing: -0.02em;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+::selection {
+  background: rgba(232, 121, 50, 0.2);
+  color: var(--dark-green);
+}
+
+/* Crisp, subtle palette-matched scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 75, 59, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(23, 75, 59, 0.38);
+}
+
+/* High-contrast accessible focus ring fallback */
+:focus-visible {
+  outline: 2px solid var(--forest-green);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .pb-safe {
@@ -47,5 +104,5 @@ h1, h2, h3, h4, .font-heading {
 .forest-dock {
   background: #10372C;
   border: 1px solid #174B3B;
-  box-shadow: 0 14px 34px rgba(16, 55, 44, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 28px rgba(16, 55, 44, 0.3);
 }
