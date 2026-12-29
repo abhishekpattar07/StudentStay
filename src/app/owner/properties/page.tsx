@@ -144,17 +144,24 @@ export default function OwnerPropertiesPage() {
                             p.verificationStatus === 'Verified' ? 'sage' : 'amber'
                           }
                         >
-                          {p.verificationStatus}
+                          {p.verificationStatus === 'Pending'
+                            ? 'Pending Review'
+                            : p.verificationStatus}
                         </Badge>
                       </div>
-                      <p className="mt-1 text-xs text-[#777F79]">
+                      <p className="mt-1 text-xs text-[#5B635D]">
                         {p.gender} • {p.type} • {p.locality}, {p.city} –{' '}
                         {p.pincode}
                       </p>
-                      <p className="mt-1 text-xs font-semibold text-[#174B3B]">
+                      <p className="mt-1 text-xs font-semibold tabular-nums text-[#174B3B]">
                         {vacantBeds} vacant / {totalBeds} total beds •{' '}
                         {p.roomTypes.length} room types
                       </p>
+                      {p.verificationStatus === 'Pending' && status === 'Active' && (
+                        <p className="mt-1 text-[11px] font-medium text-[#5B635D]">
+                          Live for students now — awaiting Admin verification badge.
+                        </p>
+                      )}
                       {status === 'Draft' && (
                         <p className="mt-1 text-[11px] font-medium text-amber-700">
                           Saved as Draft — hidden from students until you click Activate.
