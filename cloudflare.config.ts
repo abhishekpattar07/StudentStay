@@ -20,6 +20,9 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      IMAGES_KV: bindings.kv({
+        id: "6e25a86f2475442889627afdb8dffa5e",
+      }),
       TURNSTILE_ALLOWED_HOSTNAMES: bindings.text(
         "studentstay.pattarabhishek11.workers.dev"
       ),

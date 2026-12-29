@@ -47,7 +47,7 @@ export function MultiPhotoUploader({
         .filter(
           (r): r is PromiseFulfilledResult<{
             url: string;
-            storageMode: 'firebase-storage' | 'local-preview';
+            storageMode: 'cloudflare-kv' | 'firebase-storage' | 'local-preview';
           }> => r.status === 'fulfilled'
         )
         .map((r) => r.value);
@@ -66,12 +66,14 @@ export function MultiPhotoUploader({
       if (uploaded.length > 0) {
         onChange([...photos, ...uploaded.map((u) => u.url)].slice(0, maxPhotos));
         const usedCloud = uploaded.every(
-          (u) => u.storageMode === 'firebase-storage'
+          (u) =>
+            u.storageMode === 'cloudflare-kv' ||
+            u.storageMode === 'firebase-storage'
         );
         setUploadNote(
           usedCloud
-            ? 'Photos uploaded to Firebase Storage (HTTPS URLs ready for Firestore).'
-            : 'Stored as local compressed preview. Sign in as Owner with Firebase Storage enabled or add HTTPS image URLs for live publishing.'
+            ? 'Photos saved permanently to StudentStay Cloud Storage and ready for live publishing.'
+            : 'Stored as local compressed preview only (not saved permanently). Please sign in as Owner or paste an https:// image URL.'
         );
       }
     } finally {
@@ -118,14 +120,14 @@ export function MultiPhotoUploader({
           <div className="text-xs font-bold text-[#242824]">
             Property Photos ({photos.length} / {maxPhotos})
           </div>
-          <div className="text-[11px] text-[#777F79]">
+          <div className="text-[11px] text-[#5B635D]">
             Upload up to {maxPhotos} photos (rooms, building, mess, washroom).
             Photo #1 is the cover image.
           </div>
         </div>
 
         <label
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#E87932] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#C65D24] ${
+          className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#C65D24] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#AE4F1B] ${
             photos.length >= maxPhotos ? 'pointer-events-none opacity-50' : ''
           }`}
         >
