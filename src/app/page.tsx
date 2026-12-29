@@ -173,7 +173,7 @@ export default function HomePage() {
       </div>
 
       {/* Hero Photo Banner */}
-      <section className="relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-3xl border border-[#174B3B] bg-[#10372C] text-white shadow-md sm:min-h-[360px]">
+      <section className="relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-3xl border border-[#174B3B] bg-[#10372C] text-white shadow-md sm:min-h-[300px] lg:min-h-[340px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1400&q=80"
@@ -182,9 +182,9 @@ export default function HomePage() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#10372C]/95 via-[#10372C]/70 to-[#174B3B]/35" />
 
-        <div className="relative z-10 flex flex-col justify-end p-5 pt-10 sm:p-8 sm:pt-14">
+        <div className="relative z-10 flex flex-col justify-end p-5 pt-8 sm:p-7 sm:pt-10 lg:p-8 lg:pt-12">
           <div className="max-w-2xl">
-            <h1 className="font-heading text-2xl font-extrabold leading-tight sm:text-4xl">
+            <h1 className="font-heading text-2xl font-extrabold leading-tight sm:text-3xl lg:text-4xl">
               Your next home is closer than you think.
             </h1>
             <p className="mt-1.5 text-xs text-white/90 sm:text-sm">
@@ -195,10 +195,10 @@ export default function HomePage() {
 
           <form
             onSubmit={handleHeroSearch}
-            className="mt-4 grid gap-2 rounded-2xl bg-white p-2.5 text-[#242824] shadow-lg md:grid-cols-12"
+            className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-white p-2 text-[#242824] shadow-lg lg:grid-cols-12"
           >
-            <div className="flex items-center gap-2 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 md:col-span-6">
-              <Search className="h-4 w-4 shrink-0 text-[#E87932]" />
+            <div className="col-span-2 flex min-h-[42px] items-center gap-2 rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 lg:col-span-6">
+              <Search className="h-4 w-4 shrink-0 text-[#C65D24]" />
               <input
                 type="text"
                 value={searchQuery}
@@ -208,12 +208,12 @@ export default function HomePage() {
               />
             </div>
 
-            <div className="md:col-span-2">
+            <div className="col-span-1 lg:col-span-2">
               <select
                 aria-label="Category"
                 value={stayType}
                 onChange={(e) => setStayType(e.target.value)}
-                className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-[#242824] outline-none"
+                className="min-h-[42px] w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-[#242824] outline-none"
               >
                 <option value="All">PG / Hostel</option>
                 <option value="PG">PG</option>
@@ -222,12 +222,12 @@ export default function HomePage() {
               </select>
             </div>
 
-            <div className="md:col-span-2">
+            <div className="col-span-1 lg:col-span-2">
               <select
                 aria-label="Budget"
                 value={budgetMax}
                 onChange={(e) => setBudgetMax(e.target.value)}
-                className="w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-[#242824] outline-none"
+                className="min-h-[42px] w-full rounded-xl border border-[#E9EAE6] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-[#242824] outline-none"
               >
                 <option value="7000">≤ ₹7,000</option>
                 <option value="10000">≤ ₹10,000</option>
@@ -237,8 +237,13 @@ export default function HomePage() {
               </select>
             </div>
 
-            <div className="md:col-span-2">
-              <Button type="submit" fullWidth size="sm" className="h-full py-2">
+            <div className="col-span-2 lg:col-span-2">
+              <Button
+                type="submit"
+                fullWidth
+                size="sm"
+                className="min-h-[42px] py-2"
+              >
                 Search
               </Button>
             </div>
@@ -255,7 +260,7 @@ export default function HomePage() {
             onClick={() => setActiveCategory(cat)}
             className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
               activeCategory === cat
-                ? 'border-[#174B3B] bg-[#174B3B] text-white shadow-xs'
+                ? 'border-[#174B3B] bg-[#174B3B] text-white'
                 : 'border-[#E9EAE6] bg-white text-[#242824] hover:border-[#174B3B]'
             }`}
           >
@@ -270,8 +275,8 @@ export default function HomePage() {
           }
           className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
             budgetMax === '7000'
-              ? 'border-[#E87932] bg-[#E87932]/12 text-[#C65D24]'
-              : 'border-[#E9EAE6] bg-white text-[#242824] hover:border-[#E87932]'
+              ? 'border-[#C65D24] bg-[#E87932]/14 text-[#964215]'
+              : 'border-[#E9EAE6] bg-white text-[#242824] hover:border-[#C65D24]'
           }`}
         >
           Budget-Friendly ≤ ₹7,000
