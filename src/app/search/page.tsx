@@ -736,7 +736,7 @@ export default function SearchPage() {
               </div>
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2">
               {results.map(({ property, match }) => (
                 <PropertyCard
                   key={property.id}

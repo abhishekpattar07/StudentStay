@@ -50,7 +50,7 @@ export function PropertyCard({ property, match }: PropertyCardProps) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#E9EAE6] bg-white transition duration-200 ease-out hover:border-[#174B3B]/45 hover:-translate-y-0.5">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FAF7F0]">
+      <div className="relative h-44 w-full overflow-hidden bg-[#FAF7F0]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={property.photos[0]}

@@ -302,7 +302,15 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <div
+          className={`grid gap-4 ${
+            citySummary.length <= 2
+              ? 'max-w-2xl grid-cols-2'
+              : citySummary.length <= 3
+              ? 'sm:grid-cols-3'
+              : 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5'
+          }`}
+        >
           {citySummary.map(({ city, state, count, photo }) => (
             <button
               key={city}

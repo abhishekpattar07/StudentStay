@@ -62,7 +62,7 @@ export function Navbar() {
 
   const navItems = [
     { href: '/', label: 'Home', icon: Home },
-    { href: '/search', label: 'Explore Stays', icon: Search },
+    { href: '/search', label: 'Explore', icon: Search },
     { href: '/colleges', label: 'Colleges', icon: GraduationCap },
     { href: '/saved', label: `Saved (${savedCount})`, icon: Heart },
     {
@@ -80,9 +80,9 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E9EAE6] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5">
         <Link href="/" className="shrink-0">
-          <BrandLogo tagline={t.brandTagline} />
+          <BrandLogo size={34} />
         </Link>
 
         <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
@@ -93,13 +93,13 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition xl:px-3.5 xl:text-sm ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition ${
                   active
-                    ? 'bg-[#174B3B] text-white shadow-xs'
+                    ? 'bg-[#174B3B] text-white'
                     : 'text-[#242824] hover:bg-[#FAF7F0] hover:text-[#174B3B]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0 xl:h-4 xl:w-4" />
+                <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{item.label}</span>
               </Link>
             );
