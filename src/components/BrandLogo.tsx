@@ -23,46 +23,60 @@ export function BrandLogo({
         aria-hidden="true"
         className="shrink-0"
       >
-        {/* Graduation Cap */}
+        {/* Crisp rounded squircle mark frame */}
+        <rect
+          width="48"
+          height="48"
+          rx="13"
+          fill={isDark ? '#1A5241' : '#10372C'}
+        />
+
+        {/* Subtle warm-cream inner roof base shadow for depth */}
         <path
-          d="M24 6L4 15.5L24 25L44 15.5L24 6Z"
+          d="M12.5 23.5V35.2C12.5 36.75 13.75 38 15.3 38H32.7C34.25 38 35.5 36.75 35.5 35.2V23.5L24 28.8L12.5 23.5Z"
+          fill="#FAF7F0"
+        />
+
+        {/* Negative-space doorway arch */}
+        <path
+          d="M20.25 38V31.75C20.25 29.68 21.93 28 24 28C26.07 28 27.75 29.68 27.75 31.75V38H20.25Z"
+          fill={isDark ? '#1A5241' : '#10372C'}
+        />
+
+        {/* Bold architectural graduation-cap / roofline */}
+        <path
+          d="M24 9.5L7.5 18.2L24 26.2L40.5 18.2L24 9.5Z"
           fill="#E87932"
         />
+
+        {/* Crisp corner highlight facet on cap for optical craft */}
         <path
-          d="M40 17.5V27"
-          stroke="#C65D24"
-          strokeWidth="2.5"
-          strokeLinecap="round"
+          d="M24 9.5L40.5 18.2L24 21.6V9.5Z"
+          fill="#F29452"
+          fillOpacity="0.45"
         />
-        <circle cx="40" cy="28" r="2.2" fill="#C65D24" />
-        {/* House Silhouette */}
-        <path
-          d="M12 24.5V39C12 40.1 12.9 41 14 41H34C35.1 41 36 40.1 36 39V24.5L24 30L12 24.5Z"
-          fill={isDark ? '#FFFFFF' : '#174B3B'}
-        />
-        <rect
-          x="20.5"
-          y="32"
-          width="7"
-          height="9"
-          rx="1.5"
-          fill={isDark ? '#10372C' : '#FFFFFF'}
-        />
+
+        {/* Bold geometric tassel node (reads cleanly even at 16px) */}
+        <rect x="37.2" y="19.8" width="3" height="8" rx="1.5" fill="#E87932" />
+        <circle cx="38.7" cy="29.4" r="2.2" fill="#FAF7F0" />
       </svg>
 
       {showText && (
         <div>
           <div
-            className={`font-heading text-lg font-extrabold leading-tight ${
+            className={`font-heading text-[19px] font-extrabold leading-none tracking-[-0.03em] ${
               isDark ? 'text-white' : 'text-[#10372C]'
             }`}
           >
-            Student<span className="text-[#E87932]">Stay</span>
+            Student
+            <span className={isDark ? 'text-[#E87932]' : 'text-[#C65D24]'}>
+              Stay
+            </span>
           </div>
           {tagline && (
             <div
-              className={`hidden text-[11px] xl:block ${
-                isDark ? 'text-[#D4DDD8]' : 'text-[#777F79]'
+              className={`mt-0.5 hidden text-[11px] font-medium leading-tight xl:block ${
+                isDark ? 'text-[#D4DDD8]' : 'text-[#5B635D]'
               }`}
             >
               {tagline}
